@@ -1,4 +1,4 @@
--- VCMod compatability functions
+-- VCMod compatibility functions
 
 -- If VCMod appears to be installed
 -- Photon2.IsVCModInstalled = true
