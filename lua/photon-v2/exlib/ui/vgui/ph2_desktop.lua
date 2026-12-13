@@ -129,7 +129,18 @@ function PANEL:SetupRenderOptions()
 	form:AddDivider()
 	form:CreateCheckBoxProperty( { "ph2_enable_subtractive_sprites", "Bool" }, "Subtractive 2D", true, { Descriptor = "Draw subtractive sprites" } )
 	form:CreateCheckBoxProperty( { "ph2_enable_additive_sprites", "Bool" }, "Additive 2D", true, { Descriptor = "Draw additive sprites" } )
-	form:AddParagraph( "Subtractive rendering increases light color saturation, while additive rendering enhances bloom intensity. You can disable these options for slightly better performance. (Applies to 2D lights only.)" )
+	form:CreateCheckBoxProperty( { "ph2_enable_overexposure_sprites", "Bool" }, "Overexposure 2D", true, { Descriptor = "Simulate overexposure" } )
+
+	form:AddParagraph( "Subtractive rendering increases light color saturation, while additive rendering enhances bloom intensity. Overexposure simulation makes lights appear less saturated in dark areas. You can disable these options for slightly better performance. (Applies to 2D lights only.)" )
+	form:AddDivider()
+	form:AddParagraph( "Legacy is the original bloom effect. Experimental is a new shader-based bloom that is still being tested. If it cannot load on your system, Legacy is used instead." )
+	form:CreateComboBoxProperty( { "ph2_bloom_shader", "String" }, "Bloom Shader", "Legacy", {
+		{ "Legacy", "0" },
+		{ "Experimental", "1" },
+	} )
+
+	-- Only the settings of the bloom shader in use are shown.
+	local legacySection = form:BeginSection()
 	form:AddDivider()
 	form:AddParagraph( "Bloom intensity affects the amount of additive color saturation. Higher values are more expensive to render and may introduce minor artifacting." )
 	form:CreateNumericSlider( { "ph2_bloom_add_src_passes", "Int" }, "Source Intensity", 0, 0, 32, 0, { Descriptor = "Adjust the intensity of the effect" } )
@@ -143,6 +154,29 @@ function PANEL:SetupRenderOptions()
 	form:CreateNumericSlider( { "ph2_bloom_inner_blur_passes", "Int" }, "Inner Blur Passes", 0, 0, 16, 0, { Descriptor = "Adjust the intensity of the effect" } )
 	form:CreateNumericSlider( { "ph2_bloom_inner_blur_x", "Int" }, "Inner Blur Width", 0, 0, 16, 0, { Descriptor = "Adjust the intensity of the effect" } )
 	form:CreateNumericSlider( { "ph2_bloom_inner_blur_y", "Int" }, "Inner Blur Height", 0, 0, 16, 0, { Descriptor = "Adjust the intensity of the effect" } )
+	form:EndSection()
+
+	local shaderSection = form:BeginSection()
+	form:AddDivider()
+	form:AddParagraph( "Intensity sets the strength of the glow, and Source Intensity the brightness of the lights themselves. Soft Clip keeps bright lights from washing out at high intensity.\n\nSpread balances a tight glow around each light (lower) against a wide halo (higher). Radius widens each blur step, and Levels sets how far the glow can reach.\n\nGraphics Presets do not change these settings." )
+	form:CreateNumericSlider( { "ph2_bloom_shader_intensity", "Float" }, "Intensity", 0, 0, 32, 2 )
+	form:CreateNumericSlider( { "ph2_bloom_shader_source", "Float" }, "Source Intensity", 0, 0, 8, 2 )
+	form:CreateNumericSlider( { "ph2_bloom_shader_shoulder", "Float" }, "Soft Clip", 0, 0, 1, 2 )
+	form:CreateNumericSlider( { "ph2_bloom_shader_spread", "Float" }, "Spread", 0, 0, 2, 2 )
+	form:CreateNumericSlider( { "ph2_bloom_shader_radius", "Float" }, "Radius", 0, 0, 4, 2 )
+	local maxLevels = ( Photon2.RenderBloomShader and Photon2.RenderBloomShader.MaxLevels ) or 8
+	form:CreateNumericSlider( { "ph2_bloom_shader_levels", "Int" }, "Levels", 0, 1, maxLevels, 0 )
+	form:EndSection()
+
+	-- Follows the ConVar rather than the combo box, so the menu bar toggle and the console
+	-- switch the sections too.
+	local function showBloomShaderSettings( value )
+		local experimental = ( tonumber( value ) or 0 ) ~= 0
+		form:SetSectionVisible( legacySection, not experimental )
+		form:SetSectionVisible( shaderSection, experimental )
+	end
+	showBloomShaderSettings( GetConVar( "ph2_bloom_shader" ):GetString() )
+	form:WatchCVar( "ph2_bloom_shader", showBloomShaderSettings )
 end
 
 function PANEL:SetupHudOptions()

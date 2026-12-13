@@ -1,0 +1,8 @@
+// Shaders built by build_shaders.bat. Names must end in _ps2x.hlsl.
+// Output is ../shaders/fxc/<name>_v<SHADER_VERSION>_ps20b.vcs, where SHADER_VERSION
+// is read from lua/photon-v2/cl_render_bloom_shader.lua.
+
+photon2_bloom_down_ps2x.hlsl
+photon2_bloom_up_ps2x.hlsl
+photon2_bloom_composite_ps2x.hlsl
+photon2_bloom_debug_ps2x.hlsl

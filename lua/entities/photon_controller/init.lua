@@ -5,6 +5,7 @@ AddCSLuaFile("cl_init.lua")
 
 ---@class sv_PhotonController : PhotonController
 ---@field IsLinkedToStandardVehicle boolean
+---@---@field IsLinkedToGlideVehicle boolean
 ENT = ENT
 
 local globalEngineIdleEnabled = GetConVar( "ph2_engine_idle_enabled" )
@@ -158,9 +159,14 @@ function ENT:PlayerExitedLinkedVehicle( ply, vehicle )
 	self:UpdateVehicleReversing( false )
 	self:SetChannelMode( "Vehicle.Transmission", "PARK" )
 	if ( not self:GetEngineRunning() ) then
-		if ( self:GetChannelMode( "Vehicle.Lights" ) == "AUTO" ) then
-			self:SetChannelMode( "Vehicle.Lights", "OFF" )
-		end
+		--super basic 'coming home lights feature'
+		timer.Simple(10, function()
+			if not IsValid(self) then return end
+			if self:GetEngineRunning() then return end
+			if ( self:GetChannelMode( "Vehicle.Lights" ) == "AUTO" ) then
+				self:SetChannelMode( "Vehicle.Lights", "OFF" )
+			end
+		end)
 	end
 end
 
@@ -171,6 +177,13 @@ function ENT:ParentSubMaterialChanged()
 end
 
 function ENT:Think()
+	local thinkVehicle = self:GetParent() --[[@as Vehicle]]
+	if IsValid( thinkVehicle ) then
+		local driver = thinkVehicle:GetDriver()
+		if IsValid( driver ) then
+			self:UpdateVehicleParameters( driver, thinkVehicle )
+		end
+	end
 	if ( self.DoHardReload ) then
 		self:HardReload()
 	end

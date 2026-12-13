@@ -89,18 +89,39 @@ function Photon2.OnPlayerLeaveVehicle( ply, vehicle )
 			vehicle:Fire( "steer", increment )
 		end
 	end
+	timer.Simple(0.1, function()
+		if IsValid(controller) then
+			controller:UpdateVehicleBraking( false )
+			controller:UpdateVehicleReversing( false )
+		end
+	end)
+	
 
 end
 hook.Add( "PlayerLeaveVehicle", "Photon2:OnPlayerLeaveVehicle", Photon2.OnPlayerLeaveVehicle )
 
-function Photon2.OnVehicleMove( ply, vehicle, moveData )
-	if ( IsValid( vehicle:GetPhotonController() ) ) then
-		vehicle:GetPhotonController():UpdateVehicleParameters( ply, vehicle, moveData )
-		vehicle.PhotonLastVehicleSteering = vehicle:GetSteeringDegrees() * vehicle:GetSteering()
+timer.Simple(5, function()
+	if Glide then
+		hook.Add("Glide_CanSwitchSeat", "Photon2:GlideSwitchSeat", function (ply, seat)
+			local controller = ply:GetVehicle():GetPhotonControllerFromAncestor()
+			if IsValid(controller) then
+				local vehicle = controller:GetParent()
+				if IsValid(ply:GetVehicle():GetPhotonControllerFromAncestor()) and IsValid(vehicle) then
+					if vehicle:GetSeatDriver(1) == ply then
+						return false
+					end
+				end
+			end
+		end)
 	end
-end
-hook.Add( "VehicleMove", "Photon2:OnVehicleMove", Photon2.OnVehicleMove )
-
+end)
+-- function Photon2.OnVehicleMove( ply, vehicle, moveData )
+-- 	if ( IsValid( vehicle:GetPhotonController() ) ) then
+-- 		vehicle:GetPhotonController():UpdateVehicleParameters( ply, vehicle, moveData )
+-- 		vehicle.PhotonLastVehicleSteering = vehicle:GetSteeringDegrees() * vehicle:GetSteering()
+-- 	end
+-- end
+-- hook.Add( "VehicleMove", "Photon2:OnVehicleMove", Photon2.OnVehicleMove )
 
 local lastModelAttachScanTime = 0
 local modelAttachScanRate = 1

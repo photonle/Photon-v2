@@ -14,9 +14,7 @@
 		"*.bak",
 		"*.tga",
 		"*.tx",
-		".annotations*",
-		".vscode*",
-		".git*",
+		".*",
 		"*.txt"
 		
 	]

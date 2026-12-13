@@ -1,0 +1,8 @@
+# Shader compiler binaries: not committed. See .src/shadersrc/build_shaders.bat for where to get them.
+.src/shadersrc/bin/
+# Scratch folder used by .src/shadersrc/build_shaders.ps1
+.src/shadersrc/build/
+
+CLAUDE.md
+CLAUDE.local.md
+.claude/

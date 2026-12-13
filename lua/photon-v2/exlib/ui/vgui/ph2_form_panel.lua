@@ -22,8 +22,71 @@ function PANEL:Init()
 	self:SetPaintBackground( false )
 end
 
+-- Where new items are created: the section opened by BeginSection(), or the form itself.
+function PANEL:GetItemParent()
+	if ( IsValid( self.CurrentSection ) ) then return self.CurrentSection end
+	return self
+end
+
+---@class Photon2UIFormSection : Panel
+---@field Hidden boolean?
+---@field PerformLayout fun( self: Photon2UIFormSection )
+
+---Starts a section. Every item added until EndSection() goes into one container, so the
+---group can be shown or hidden as a unit with SetSectionVisible().
+---@return Photon2UIFormSection section
+function PANEL:BeginSection()
+	local section = vgui.Create( "DPanel", self ) --[[@as Photon2UIFormSection]]
+	section:Dock( TOP )
+	section:SetPaintBackground( false )
+	function section:PerformLayout()
+		if ( self.Hidden ) then return end
+		self:SizeToChildren( false, true )
+	end
+	self.CurrentSection = section
+	return section
+end
+
+function PANEL:EndSection()
+	self.CurrentSection = nil
+end
+
+---@param section Photon2UIFormSection A section returned by BeginSection().
+---@param visible boolean
+function PANEL:SetSectionVisible( section, visible )
+	section.Hidden = not visible
+	section:SetVisible( visible )
+	if ( visible ) then
+		section:InvalidateLayout()
+	else
+		-- Also zero height, so the scroll canvas never leaves room for a hidden section.
+		section:SetTall( 0 )
+	end
+	-- Re-docks the items and resizes the scrollable area.
+	self:GetCanvas():InvalidateLayout()
+end
+
+---Calls onChange with the ConVar's new value whenever it changes, whether from this form, the
+---console or anywhere else, for as long as the form exists.
+---@param name string
+---@param onChange fun( value: string )
+function PANEL:WatchCVar( name, onChange )
+	callbackIndex = callbackIndex + 1
+	local identifier = tostring( callbackIndex )
+	cvars.AddChangeCallback( name, function( convar, oldValue, newValue )
+		if ( not IsValid( self ) ) then
+			-- Delayed for the same reason as in RegisterCVarProperty.
+			timer.Simple( 0.1, function()
+				cvars.RemoveChangeCallback( convar, identifier )
+			end )
+			return
+		end
+		onChange( newValue )
+	end, identifier )
+end
+
 function PANEL:AddDivider()
-	local panel = vgui.Create( "DPanel", self )
+	local panel = vgui.Create( "DPanel", self:GetItemParent() )
 	panel:Dock( TOP )
 	panel:SetHeight( 1 )
 	panel:SetPaintBackground( false )
@@ -47,7 +110,7 @@ function PANEL:CreateBaseProperty( property, labelText )
 		self.Items[property]:Remove()
 	end
 
-	local panel = vgui.Create( "DPanel", self )
+	local panel = vgui.Create( "DPanel", self:GetItemParent() )
 	panel:SetHeight( self.ItemHeight )
 	panel:Dock( TOP )
 	panel:SetPaintBackground( false )
@@ -286,7 +349,7 @@ function PANEL:CreateNumericSlider( property, labelText, currentValue, min, max,
 end
 
 function PANEL:AddButton( text, callback, icon )
-	local panel = vgui.Create( "DPanel", self )
+	local panel = vgui.Create( "DPanel", self:GetItemParent() )
 	panel:Dock( TOP )
 	panel:SetHeight( self.ItemHeight )
 	panel:SetPaintBackground( false )
@@ -306,7 +369,7 @@ function PANEL:AddButton( text, callback, icon )
 end
 
 function PANEL:AddParagraph( text )
-	local panel = vgui.Create( "DLabel", self )
+	local panel = vgui.Create( "DLabel", self:GetItemParent() )
 	panel:DockMargin( 8, 16, 8, 16 )
 	panel:Dock( TOP )
 	panel:SetAutoStretchVertical( true )
