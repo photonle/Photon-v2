@@ -14,6 +14,13 @@ COMPONENT.Features = {
 	AutomaticHeadlights = true
 }
 
+COMPONENT.Materials = {
+    ["sentry/13fpiu/lights_refract"] = {
+        EmissiveRefract = true,
+        EmissiveRefractTint = Vector( 1, 1, 1 )
+    },
+}
+
 COMPONENT.Templates = {
 	["Mesh"] = {
 		Mesh = {

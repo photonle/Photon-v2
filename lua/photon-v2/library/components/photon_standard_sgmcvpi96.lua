@@ -15,6 +15,21 @@ COMPONENT.ElementStates = {
 
 }
 
+COMPONENT.Materials = {
+    ["sentry/96cvpi/red_glass"] = {
+        EmissiveRefract = true,
+        EmissiveRefractTint = Vector( 2, 10, 10 )
+    },
+	["sentry/96cvpi/headlight_ref"] = {
+        EmissiveRefract = true,
+        EmissiveRefractTint = Vector( 1, 1, 1 )
+    },
+	["sentry/96cvpi/glass_ridges"] = {
+        EmissiveRefract = true,
+        EmissiveRefractTint = Vector( 1, 1, 1 )
+    },
+}
+
 COMPONENT.Templates = {
 	["Sub"] = {
 		SubMaterial = {}
