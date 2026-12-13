@@ -17,6 +17,7 @@ include("cl_render_light_mesh.lua")
 include("cl_render_light_bone.lua")
 include("cl_render_bloom.lua")
 include("cl_render_bloom_shader.lua")
+include("cl_render_bloom_refract.lua")
 include("sh_input.lua")
 include("cl_input.lua")
 

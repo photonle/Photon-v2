@@ -14,7 +14,8 @@
 // (Direct3D 9 half-pixel convention). That samples up to one texel off at the far
 // corner. The remap below puts destination pixel k at (k + 0.5) / size.
 //
-// Not verified in GMod, so it is switched by ph2_bloom_shader_uvfix (enabled = 0 or 1).
+// Not verified in GMod, so it is switched by UV_FIX in cl_render_bloom_shader.lua
+// (enabled = 0 or 1). It is currently off.
 float2 FixUV( float2 uv, float2 destSize, float enabled )
 {
 	float2 halfTexel = 0.5 / destSize;

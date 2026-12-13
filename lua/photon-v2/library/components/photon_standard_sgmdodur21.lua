@@ -16,6 +16,13 @@ COMPONENT.Features = {
 	AutomaticHeadlights = true
 }
 
+COMPONENT.Materials = {
+	["sentry/21durango/ridges_ref"] = {
+        EmissiveRefract = true,
+        EmissiveRefractTint = Vector( 1, 1, 1 )
+    },
+}
+
 COMPONENT.States = {
 	[1] = "R",
 	[2] = "B"

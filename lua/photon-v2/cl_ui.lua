@@ -490,7 +490,6 @@ function Photon2.UI.PopulateMenuBar()
 		local shaderBloomDebugMenu = shaderBloomDebugOption:AddSubMenu()
 		shaderBloomDebugMenu:SetDeleteSelf( false )
 
-		shaderBloomDebugMenu:AddCVar( "Half-Pixel UV Fix", "ph2_bloom_shader_uvfix", "1", "0" )
 		shaderBloomDebugMenu:AddCVar( "Float Targets", "ph2_bloom_shader_float", "1", "0" )
 		shaderBloomDebugMenu:AddSpacer()
 

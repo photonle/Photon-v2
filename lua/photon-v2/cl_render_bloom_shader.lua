@@ -74,7 +74,6 @@ local cvarRadius = GetConVar( "ph2_bloom_shader_radius" )
 local cvarShoulder = GetConVar( "ph2_bloom_shader_shoulder" )
 local cvarLevels = GetConVar( "ph2_bloom_shader_levels" )
 local cvarFloat = GetConVar( "ph2_bloom_shader_float" )
-local cvarUVFix = GetConVar( "ph2_bloom_shader_uvfix" )
 local cvarDebug = GetConVar( "ph2_bloom_shader_debug" )
 
 -- Screen size the chain is built for. Captured outside rendering because ScrW()/ScrH() inside
@@ -368,16 +367,20 @@ function Photon2.RenderBloomShader.BuildChain()
 	return this.Ready
 end
 
+-- Half-pixel UV correction in the shaders: 1 on, 0 off. It is off because the bloom lines up
+-- without it, and with it on the bloom is offset the other way.
+local UV_FIX = 0
+
 -- Per-frame values, reused to avoid allocating every frame.
 local tunables = {
-	UVFix = 1,
+	UVFix = UV_FIX,
 	Spread = 0,
 	Intensity = 0,
 }
 
 -- Pushes the global tunables into the chain's materials.
 local function applyTunables( chain, destinationWidth, destinationHeight )
-	local uvFix = cvarUVFix:GetBool() and 1 or 0
+	local uvFix = UV_FIX
 	local spread = math.max( cvarSpread:GetFloat(), 0 )
 	local radius = math.max( cvarRadius:GetFloat(), 0 )
 	local intensity = cvarIntensity:GetFloat() / sumOfSpreadPowers( spread, chain.Levels )
@@ -470,14 +473,34 @@ function Photon2.RenderBloomShader.Render()
 	-- 1. Capture the emitters in place, on black, depth-tested against the real scene.
 	render.CopyRenderTargetToTexture( chain.Store )
 	render.Clear( 0, 0, 0, 255, false, true )
-	cam.Start3D()
-		Photon2.RenderLightMesh.Render()
-		-- Mesh lights alone, before DrawBloom() redraws the same meshes in their flat bloom
-		-- colour over the top (same point as rtMeshSource in the standard path).
-		render.CopyRenderTargetToTexture( chain.MeshSource )
-		Photon2.RenderLightMesh.DrawBloom()
-		Photon2.RenderLight2D.DrawBloom()
-	cam.End3D()
+	local refract = Photon2.RenderBloomRefract
+	if ( refract and refract.IsActive() ) then
+		-- Lens refraction (ph2_bloom_shader_refract, cl_render_bloom_refract.lua): the lens surfaces
+		-- are redrawn over the emitters, so each lens bends and tints the light behind it
+		-- before the blur and the gain. 2D shapes go on after the glass, as 2D lights do in
+		-- the scene. Each capture starts from black so nothing is refracted twice.
+		cam.Start3D()
+			Photon2.RenderLightMesh.Render()
+			refract.DrawGlass()
+			render.CopyRenderTargetToTexture( chain.MeshSource )
+		cam.End3D()
+		render.Clear( 0, 0, 0, 255, false, true )
+		cam.Start3D()
+			Photon2.RenderLightMesh.Render()
+			Photon2.RenderLightMesh.DrawBloom()
+			refract.DrawGlass()
+			Photon2.RenderLight2D.DrawBloom()
+		cam.End3D()
+	else
+		cam.Start3D()
+			Photon2.RenderLightMesh.Render()
+			-- Mesh lights alone, before DrawBloom() redraws the same meshes in their flat bloom
+			-- colour over the top (same point as rtMeshSource in the standard path).
+			render.CopyRenderTargetToTexture( chain.MeshSource )
+			Photon2.RenderLightMesh.DrawBloom()
+			Photon2.RenderLight2D.DrawBloom()
+		cam.End3D()
+	end
 
 	-- 2. 8-bit, gamma space, emitters on black.
 	render.CopyRenderTargetToTexture( chain.Capture )

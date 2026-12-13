@@ -140,6 +140,11 @@ function PANEL:SetupRenderOptions()
 	} )
 
 	-- Only the settings of the bloom shader in use are shown.
+	local shaderOptionsSection = form:BeginSection()
+	form:AddDivider()
+	form:CreateCheckBoxProperty( { "ph2_bloom_shader_refract", "Bool" }, "Draw Refractive", true, { Descriptor = "Draw lights through refractive glass" } )
+	form:EndSection()
+
 	local legacySection = form:BeginSection()
 	form:AddDivider()
 	form:AddParagraph( "Bloom intensity affects the amount of additive color saturation. Higher values are more expensive to render and may introduce minor artifacting." )
@@ -172,6 +177,7 @@ function PANEL:SetupRenderOptions()
 	-- switch the sections too.
 	local function showBloomShaderSettings( value )
 		local experimental = ( tonumber( value ) or 0 ) ~= 0
+		form:SetSectionVisible( shaderOptionsSection, experimental )
 		form:SetSectionVisible( legacySection, not experimental )
 		form:SetSectionVisible( shaderSection, experimental )
 	end

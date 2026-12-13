@@ -43,5 +43,5 @@ CreateClientConVar( "ph2_bloom_shader_radius", "1", true, false, "Shader bloom: 
 CreateClientConVar( "ph2_bloom_shader_shoulder", "1", true, false, "Shader bloom: 0 = linear, 1 = full soft clip.", 0, 1 )
 CreateClientConVar( "ph2_bloom_shader_levels", "6", true, false, "Shader bloom: mip chain depth. Clamped so the smallest level is at least 8 pixels.", 1, 8 )
 CreateClientConVar( "ph2_bloom_shader_float", "1", true, false, "Shader bloom: 1 = RGBA16161616F chain targets, 0 = BGRA8888.", 0, 1 )
-CreateClientConVar( "ph2_bloom_shader_uvfix", "1", true, false, "Shader bloom: half-pixel UV correction on/off.", 0, 1 )
+CreateClientConVar( "ph2_bloom_shader_refract", "1", true, false, "Shader bloom: refractive lenses that components declare bend and tint the glow of the lights behind them.", 0, 1 )
 CreateClientConVar( "ph2_bloom_shader_debug", "0", true, false, "Shader bloom debug view: 0 normal, 1 capture, 2 bloom, 3 mesh source, 10+i down[i], 20+i up[i].", 0 )
