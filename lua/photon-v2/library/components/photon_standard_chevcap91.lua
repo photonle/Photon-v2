@@ -86,6 +86,13 @@ COMPONENT.ElementStates = {
 COMPONENT.ElementGroups = {
 }
 
+COMPONENT.Materials = {
+	["sentry/91caprice/lights_refract"] = {
+		EmissiveRefract = true,
+		EmissiveRefractTint = Vector( 1.25, 2, 1 )
+	},
+}
+
 local offset = Vector( 0, 0, -5 )
 
 COMPONENT.Elements = {

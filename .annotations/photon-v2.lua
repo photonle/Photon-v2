@@ -148,6 +148,11 @@ PhotonMaterial = PhotonMaterial
 ---@field SubMaterials table<integer, string>
 ---@field Patterns table<string, table[]> Collections of segments and sequences that can be referenced in COMPONENT.Inputs. (See: https://github.com/photonle/Photon-v2/wiki/Components#patterns) 
 ---@field DefineOptions table<string, PhotonLibraryComponentOptionDefinition>
+---@field Materials? table<string, PhotonLibraryComponentMaterial> Properties of materials on the component's model (the vehicle's model for a virtual component), keyed by material path.
+
+---@class PhotonLibraryComponentMaterial
+---@field EmissiveRefract? boolean (Experimental) Redraws this material's surfaces over the shader bloom's light capture, so the lens bends and tints the light behind it. The material must use the Refract shader.
+---@field EmissiveRefractTint? Vector (Experimental) Per-channel multiplier on the lens's `$refracttint` color, applied only to the light passing through it. Default is `Vector( 1, 1, 1 )`.
 
 ---@class PhotonLibraryComponentFeatures
 ---@field AutomaticHeadlights? boolean Injects component code to setup automatic headlight on/off behavior.

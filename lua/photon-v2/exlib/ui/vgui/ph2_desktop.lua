@@ -129,9 +129,8 @@ function PANEL:SetupRenderOptions()
 	form:AddDivider()
 	form:CreateCheckBoxProperty( { "ph2_enable_subtractive_sprites", "Bool" }, "Subtractive 2D", true, { Descriptor = "Draw subtractive sprites" } )
 	form:CreateCheckBoxProperty( { "ph2_enable_additive_sprites", "Bool" }, "Additive 2D", true, { Descriptor = "Draw additive sprites" } )
-	form:CreateCheckBoxProperty( { "ph2_enable_overexposure_sprites", "Bool" }, "Overexposure 2D", true, { Descriptor = "Simulate overexposure" } )
 
-	form:AddParagraph( "Subtractive rendering increases light color saturation, while additive rendering enhances bloom intensity. Overexposure simulation makes lights appear less saturated in dark areas. You can disable these options for slightly better performance. (Applies to 2D lights only.)" )
+	form:AddParagraph( "Subtractive rendering increases light color saturation, while additive rendering enhances bloom intensity. You can disable these options for slightly better performance. (Applies to 2D lights only.)" )
 	form:AddDivider()
 	form:AddParagraph( "Legacy is the original bloom effect. Experimental is a new shader-based bloom that is still being tested. If it cannot load on your system, Legacy is used instead." )
 	form:CreateComboBoxProperty( { "ph2_bloom_shader", "String" }, "Bloom Shader", "Legacy", {
@@ -140,6 +139,11 @@ function PANEL:SetupRenderOptions()
 	} )
 
 	-- Only the settings of the bloom shader in use are shown.
+	local shaderOptionsSection = form:BeginSection()
+	form:AddDivider()
+	form:CreateCheckBoxProperty( { "ph2_bloom_shader_refract", "Bool" }, "Draw Refractive", true, { Descriptor = "Draw lights through refractive glass" } )
+	form:EndSection()
+
 	local legacySection = form:BeginSection()
 	form:AddDivider()
 	form:AddParagraph( "Bloom intensity affects the amount of additive color saturation. Higher values are more expensive to render and may introduce minor artifacting." )
@@ -172,6 +176,7 @@ function PANEL:SetupRenderOptions()
 	-- switch the sections too.
 	local function showBloomShaderSettings( value )
 		local experimental = ( tonumber( value ) or 0 ) ~= 0
+		form:SetSectionVisible( shaderOptionsSection, experimental )
 		form:SetSectionVisible( legacySection, not experimental )
 		form:SetSectionVisible( shaderSection, experimental )
 	end
