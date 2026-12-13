@@ -195,7 +195,16 @@ end
 hook.Add( "PostDrawEffects", "Photon2.RenderBloom:Draw", function( depth, sky )
 	if ( ( #Photon2.RenderLightMesh.Active < 1 ) and ( #Photon2.RenderLight2D.Active < 1 ) ) then return end
 	local start = SysTime()
-	Photon2.RenderBloom.Render( true )
-	Photon2.RenderBloom.DrawAdditive()
+	-- Experimental shader path (cl_render_bloom_shader.lua). Render() returns false, having
+	-- drawn nothing, when its chain is not usable, and the standard path runs instead.
+	local shaderBloom = Photon2.RenderBloomShader
+	local drewShaderBloom = false
+	if ( shaderBloom and shaderBloom.IsEnabled() and ( shaderBloom.Ready ~= false ) ) then
+		drewShaderBloom = shaderBloom.Render()
+	end
+	if ( not drewShaderBloom ) then
+		Photon2.RenderBloom.Render( true )
+		Photon2.RenderBloom.DrawAdditive()
+	end
 	Photon2.RenderBloom.DrawTime = SysTime() - start
 end )

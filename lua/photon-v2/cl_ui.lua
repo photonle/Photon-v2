@@ -483,6 +483,36 @@ function Photon2.UI.PopulateMenuBar()
 		renderOptionsMenu:AddCVar( "Enable Projected Textures in MP", "ph2_enable_projectedtextures_mp", "1", "0" )
 		renderOptionsMenu:AddCVar( "Enable Subtractive 2D Rendering", "ph2_enable_subtractive_sprites", "1", "0" )
 		-- renderOptionsMenu:AddCVar( "Enable 2D Lighting", "ph2_draw_light2d", "1", "0" )		
+		renderOptionsMenu:AddCVar( "Use Shader Bloom (Experimental)", "ph2_bloom_shader", "1", "0" )
+
+		local shaderBloomDebugOption = renderOptionsMenu:AddOption( "Shader Bloom Debug" )
+		local shaderBloomDebugMenu = shaderBloomDebugOption:AddSubMenu()
+		shaderBloomDebugMenu:SetDeleteSelf( false )
+
+		shaderBloomDebugMenu:AddCVar( "Half-Pixel UV Fix", "ph2_bloom_shader_uvfix", "1", "0" )
+		shaderBloomDebugMenu:AddCVar( "Float Targets", "ph2_bloom_shader_float", "1", "0" )
+		shaderBloomDebugMenu:AddSpacer()
+
+		local function addShaderBloomView( label, view )
+			shaderBloomDebugMenu:AddOption( label, function()
+				RunConsoleCommand( "ph2_bloom_shader_debug", tostring( view ) )
+			end )
+		end
+
+		addShaderBloomView( "View: Normal", 0 )
+		addShaderBloomView( "View: Capture Only", 1 )
+		addShaderBloomView( "View: Bloom Only", 2 )
+		addShaderBloomView( "View: Mesh Source Only", 3 )
+		shaderBloomDebugMenu:AddSpacer()
+		local shaderBloomLevels = ( Photon2.RenderBloomShader and Photon2.RenderBloomShader.MaxLevels ) or 8
+		for i = 1, shaderBloomLevels do
+			addShaderBloomView( "View: Down " .. i, 10 + i )
+		end
+		shaderBloomDebugMenu:AddSpacer()
+		for i = 1, shaderBloomLevels do
+			addShaderBloomView( "View: Up " .. i, 20 + i )
+		end
+
 		renderOptionsMenu:AddSpacer()
 		renderOptionsMenu:AddOption( "Effects Options...", function()
 			Photon2.UI.GetOrCreatePhotonMenu():SetTab( "Effects" )

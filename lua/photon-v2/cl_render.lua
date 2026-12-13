@@ -2,6 +2,8 @@ Photon2.Render = Photon2.Render or {}
 
 local Render = Photon2.Render
 
+local _, warn = Photon2.Debug.Declare( "Render" )
+
 local surface = surface
 local render = render
 local cam = cam
@@ -234,26 +236,52 @@ local defaultBloomOptions = {
 	},
 }
 
+-- Preset key -> the ConVar it sets and the ConVar setter to use. A preset sets only the keys
+-- it lists; anything it leaves out keeps the user's current value.
+local bloomPresetConVars = {
+	-- 2D sprites (drawn the same way under either bloom shader)
+	Draw2DSubtractive 		= { "ph2_enable_subtractive_sprites", "Int" },
+	Draw2DAdditive 			= { "ph2_enable_additive_sprites", "Int" },
+
+	-- Legacy bloom (cl_render_bloom.lua)
+	AdditiveSourcePasses 	= { "ph2_bloom_add_src_passes", "Int" },
+	AdditiveOuterPasses 	= { "ph2_bloom_add_outer_passes", "Float" },
+	AdditiveInnerPasses 	= { "ph2_bloom_add_inner_passes", "Float" },
+	OuterBlurPasses 		= { "ph2_bloom_outer_blur_passes", "Int" },
+	OuterBlurX 				= { "ph2_bloom_outer_blur_x", "Float" },
+	OuterBlurY 				= { "ph2_bloom_outer_blur_y", "Float" },
+	InnerBlurPasses 		= { "ph2_bloom_inner_blur_passes", "Int" },
+	InnerBlurX 				= { "ph2_bloom_inner_blur_x", "Float" },
+	InnerBlurY 				= { "ph2_bloom_inner_blur_y", "Float" },
+
+	-- Experimental shader bloom (cl_render_bloom_shader.lua). The presets above leave these
+	-- out until their values have been tuned, so applying a preset does not touch the shader
+	-- bloom. Which shader is in use (ph2_bloom_shader) is never part of a preset.
+	ShaderIntensity 		= { "ph2_bloom_shader_intensity", "Float" },
+	ShaderSource 			= { "ph2_bloom_shader_source", "Float" },
+	ShaderSpread 			= { "ph2_bloom_shader_spread", "Float" },
+	ShaderRadius 			= { "ph2_bloom_shader_radius", "Float" },
+	ShaderShoulder 			= { "ph2_bloom_shader_shoulder", "Float" },
+	ShaderLevels 			= { "ph2_bloom_shader_levels", "Int" },
+}
+
 function Photon2.Render.GetBloomPresets()
 	return defaultBloomOptions
 end
 
+---@param options string|table A preset name, or a table using the keys of bloomPresetConVars.
 function Photon2.Render.ApplyBloomSettings( options )
-	if ( isstring( options ) ) then options = defaultBloomOptions[options] end
-	if ( not options ) then Error( "Invalid bloom settings: " .. tostring( options ) ); return end
+	local preset = options
+	if ( isstring( options ) ) then preset = defaultBloomOptions[options] end
+	if ( not istable( preset ) ) then Error( "Invalid bloom settings: " .. tostring( options ) ); return end
 
-	GetConVar( "ph2_bloom_add_src_passes" ):SetInt( options.AdditiveSourcePasses )
-	GetConVar( "ph2_bloom_add_outer_passes" ):SetFloat( options.AdditiveOuterPasses )
-	GetConVar( "ph2_bloom_add_inner_passes" ):SetFloat( options.AdditiveInnerPasses )
-
-	GetConVar( "ph2_bloom_outer_blur_passes" ):SetInt( options.OuterBlurPasses )
-	GetConVar( "ph2_bloom_outer_blur_x" ):SetFloat( options.OuterBlurX )
-	GetConVar( "ph2_bloom_outer_blur_y" ):SetFloat( options.OuterBlurY )
-
-	GetConVar( "ph2_bloom_inner_blur_passes" ):SetInt( options.InnerBlurPasses )
-	GetConVar( "ph2_bloom_inner_blur_x" ):SetFloat( options.InnerBlurX )
-	GetConVar( "ph2_bloom_inner_blur_y" ):SetFloat( options.InnerBlurY )
-
-	GetConVar( "ph2_enable_subtractive_sprites" ):SetInt( options.Draw2DSubtractive )
-	GetConVar( "ph2_enable_additive_sprites" ):SetInt( options.Draw2DAdditive )
+	for key, value in pairs( preset --[[@as table]] ) do
+		local target = bloomPresetConVars[key]
+		if ( target ) then
+			local convar = GetConVar( target[1] )
+			convar["Set" .. target[2]]( convar, value )
+		else
+			warn( "Unknown bloom setting [%s] ignored.", tostring( key ) )
+		end
+	end
 end
