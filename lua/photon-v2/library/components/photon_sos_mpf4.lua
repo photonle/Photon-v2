@@ -182,7 +182,9 @@ COMPONENT.Category = "Perimeter"
 
 COMPONENT.Templates = templates
 
-COMPONENT.StateMap = "[R/B/W] 1 2"
+COMPONENT.States = { "R", "B", "W" }
+
+COMPONENT.StateMap = "[1/2/3] 1 2"
 
 COMPONENT.Elements = {
 	[1] = { "Light", Vector(0.5, 0, 0), Angle(0, -90, 0), BoneParent = 1 },

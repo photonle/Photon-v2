@@ -71,14 +71,14 @@ COMPONENT.Templates = {
 COMPONENT.ElementStates = {
 	["2D"] = {
 		["R1"] = {
-			Inherit = "R",
+			Inherit = "1",
 			Intensity = 1,
 			IntensityGainFactor = 10,
 			IntensityLossFactor = 10,
 			IntensityTransitions = true
 		},
 		["B1"] = {
-			Inherit = "B",
+			Inherit = "2",
 			Intensity = 1,
 			-- Alternate data format concept
 			Transitions = {
@@ -153,7 +153,12 @@ COMPONENT.Elements = {
 	[34] = { "AlleyIllumination", Vector( 0, -31.65, 0.4 ), Angle( 0, 180, 0 ) },
 }
 
-COMPONENT.StateMap = "[R] 1 3 7 9 13 15 17 19 21 23 25 27 29 [B] 2 4 8 10 14 16 18 20 22 24 26 28 30 [W] 5 6 11 12 31 32 33 34"
+COMPONENT.States = {
+	[1] = "R",
+	[2] = "B"
+}
+
+COMPONENT.StateMap = "[1] 1 3 7 9 13 15 17 19 21 23 25 27 29 [2] 2 4 8 10 14 16 18 20 22 24 26 28 30 [W] 5 6 11 12 31 32 33 34"
 
 COMPONENT.ElementGroups = {
 	["Left"] = { 1, 3, 7, 9, 13, 15, 17, 19, 21, 23, 25, 27, 29 },
@@ -214,7 +219,7 @@ COMPONENT.Segments = {
 	},
 	Corner = {
 		Frames = {
-			[1] = "L_Corner:R R_Corner:B"
+			[1] = "L_Corner R_Corner"
 		},
 		Sequences = {
 			["ON"] = { 1 },

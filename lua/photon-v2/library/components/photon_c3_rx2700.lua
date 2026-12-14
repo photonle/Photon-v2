@@ -115,7 +115,12 @@ COMPONENT.DefineOptions = {
 	}
 }
 
-COMPONENT.StateMap = "[R] 1 3 5 7 9 11 13 15 [B] 2 4 6 8 10 12 14 16 [W] 17 18 19 20 21 22 23"
+COMPONENT.States = {
+	[1] = "R",
+	[2] = "B"
+}
+
+COMPONENT.StateMap = "[1] 1 3 5 7 9 11 13 15 [2] 2 4 6 8 10 12 14 16 [W] 17 18 19 20 21 22 23"
 
 COMPONENT.Elements = {
 	[1] = { "Half", Vector( 6.62, 1.75, -1.36 ), Angle( 0, -90, 180 ) },

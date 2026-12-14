@@ -55,7 +55,9 @@ COMPONENT.DefineOptions = {
 
 COMPONENT.States = {
 	[1] = "R",
-	[2] = "B"
+	[2] = "B",
+	[3] = "A",
+	[4] = "A"
 }
 
 COMPONENT.Templates = {
@@ -147,7 +149,7 @@ COMPONENT.Elements = {
 	[31] = { "FloodIllumination", Vector( 10, 0, 1.2 ), Angle( 0, -90, 0 ), FOV = 90, Brightness = 1.5, Material = "photon/flashlight/wide.png" }
 }
 
-COMPONENT.StateMap = "[1/W] 1 3 5 7 9 11 13 15 17 19 21 23 25 [2/W] 2 4 6 8 10 12 14 16 18 20 22 24 26 [W] 27 28 29 30 31"
+COMPONENT.StateMap = "[1/W] 1 3 5 7 9 11 23 25 [2/W] 2 4 6 8 10 12 24 26 [1/W/3] 13 15 17 19 21 [2/W/4] 14 16 18 20 22 [W] 27 28 29 30 31"
 
 local sequence = Photon2.SequenceBuilder.New()
 
@@ -270,7 +272,7 @@ COMPONENT.Segments = {
 			["ENABLED"] = { 1 },
 		}
 	},
-	["SignalMaster"] = Photon2.SegmentBuilder.SignalMaster( 15, 17, 19, 21, 22, 20, 18, 16 )
+	["SignalMaster"] = Photon2.SegmentBuilder.SignalMaster( 15, 17, 19, 21, 22, 20, 18, 16, 3 )
 }
 
 COMPONENT.Patterns = {

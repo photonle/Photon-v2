@@ -35,7 +35,13 @@ COMPONENT.Templates = {
 	},
 }
 
-COMPONENT.StateMap = "[~SW] 1 2 3 4 11 12 15 16 20 [~SW*0.4] 21 [~A*0.8] 5 6 [~A*0.5] 7 8 [~R*0.7] 9 10 17 18 [~R*0.85] 13 14 [~R]  19"
+-- Slots for the reverse light hideaway flashers.
+COMPONENT.States = {
+	[1] = "R",
+	[2] = "B"
+}
+
+COMPONENT.StateMap = "[~SW] 1 2 3 4 15 16 20 [~SW/1/2] 11 12 [~SW*0.4] 21 [~A*0.8] 5 6 [~A*0.5] 7 8 [~R*0.7] 9 10 17 18 [~R*0.85] 13 14 [~R]  19"
 
 local offset = Vector( 0, 0, 0 )
 
@@ -148,11 +154,11 @@ COMPONENT.Segments = {
 	},
 	["ReverseFlasher"] = {
 		Frames = {
-			[1] = "[B] 11",
-			[2] = "[R] 12",
-			[3] = "[R] 11",
-			[4] = "[B] 12",
-			[5] = "[R] 11 [B] 12",
+			[1] = "[3] 11",
+			[2] = "[2] 12",
+			[3] = "[2] 11",
+			[4] = "[3] 12",
+			[5] = "[2] 11 [3] 12",
 			[6] = "[PASS] 11 12"
 		},
 		Sequences = {

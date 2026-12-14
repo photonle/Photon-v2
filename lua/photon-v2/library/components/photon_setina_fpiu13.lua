@@ -155,9 +155,9 @@ COMPONENT.Segments = {
 	},
 	Side = {
 		Frames = {
-			[1] = "[R] 3 4",
-			[2] = "[B] 3 4",
-			[3] = "[R] 3 [B] 4",
+			[1] = "[1] 3 4",
+			[2] = "[2] 3 4",
+			[3] = "[1] 3 [2] 4",
 		},
 		Sequences = {
 			FLASH = sequence()

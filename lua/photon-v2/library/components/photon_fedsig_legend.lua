@@ -63,7 +63,12 @@ COMPONENT.Templates = {
 	}
 }
 
-COMPONENT.StateMap = "[R] 3 5 7 9 11 15 17 19 21 23 25 [B] 4 6 8 10 12 16 18 20 22 24 26 [W] 1 2 13 14 27 28 29 30 31 32 33"
+COMPONENT.States = {
+	[1] = "R",
+	[2] = "B"
+}
+
+COMPONENT.StateMap = "[1] 3 5 7 9 11 15 17 19 21 23 25 [2] 4 6 8 10 12 16 18 20 22 24 26 [W] 1 2 13 14 27 28 29 30 31 32 33"
 
 COMPONENT.Elements = {
 	[1] = { "Main", Vector( 6.7, 3.85, 0.15 ), Angle( 0, -90, 0 ) },

@@ -146,7 +146,15 @@ COMPONENT.Elements = {
 	
 }
 
-COMPONENT.StateMap = "[R] 1 3 5 7 9 11 13 15 17 19 21 23 25 27 [B] 2 4 6 8 10 12 14 16 18 20 22 24 26 28 [W] 29 30 31 32 33"
+COMPONENT.States = {
+	[1] = "R",
+	[2] = "B",
+	[3] = "W",
+	[4] = "A",
+	[5] = "A"
+}
+
+COMPONENT.StateMap = "[1/2/3] 1 3 5 7 9 11 13 25 27 [2/1/3] 2 4 6 8 10 12 14 26 28 [1/2/4] 15 17 19 21 23 [2/1/5] 16 18 20 22 24 [W] 29 30 31 32 33"
 
 local sequence = Photon2.SequenceBuilder.New
 
@@ -270,7 +278,7 @@ COMPONENT.Segments = {
 			["ENABLED"] = { 1 },
 		}
 	},
-	["SignalMaster"] = Photon2.SegmentBuilder.SignalMaster( 17, 19, 21, 23, 24, 22, 20, 18 )
+	["SignalMaster"] = Photon2.SegmentBuilder.SignalMaster( 17, 19, 21, 23, 24, 22, 20, 18, 3 )
 }
 
 COMPONENT.Patterns = {
