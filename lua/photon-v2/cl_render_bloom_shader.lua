@@ -7,6 +7,27 @@
 	pass. All blurring and compositing happens in custom pixel shaders: sources and the build
 	script are in .src/shadersrc/, compiled output in shaders/fxc/.
 
+	Two global tone mapping effects change the colour across a glow. Both are off at 0, where
+	the shaders reduce to plain blur and shoulder.
+	  ph2_bloom_shader_spill   Color Bleed, in the composite. Where a channel overexposes, part
+	                           of its excess moves into the other channels, so the hue shifts
+	                           near a light's centre and the edge of the glow keeps its colour.
+	                           The excess is what the soft clip takes off, so this does nothing
+	                           with ph2_bloom_shader_shoulder at 0.
+	  ph2_bloom_shader_fringe  Fringe, in the upsample. Each channel gets its own spread, so one
+	                           reaches further than the others and tints the wide part of the
+	                           glow at any brightness.
+	Both act on the blurred result. Lens refraction (cl_render_bloom_refract.lua) acts on the
+	capture before the blur, so the two compose. The sharp mesh term and the 2D sprites drawn
+	into the scene keep their authored colours. Nothing after the capture knows which light a
+	pixel came from, so both are global rules; per-light variety comes from emitted colour.
+
+	Test convars, not saved, hold the weights:
+	  ph2_bloom_shader_spill_r "g b"        shares of overexposed red that go to green, to blue
+	  ph2_bloom_shader_spill_g "r b"        shares of overexposed green that go to red, to blue
+	  ph2_bloom_shader_spill_b "r g"        shares of overexposed blue that go to red, to green
+	  ph2_bloom_shader_fringe_tint "r g b"  per-channel multiplier on the spread at fringe 1
+
 	If a compiled shader is missing or a material fails to load, Ready is set to false, one
 	warning is logged and the standard path keeps running.
 --]]
@@ -33,7 +54,7 @@ local info, warn, warnOnce = Photon2.Debug.Declare( "ShaderBloom" )
 -- Bump after recompiling any shader. The engine caches a compiled shader by name for the
 -- whole session, so a rebuilt shader under an old name is not picked up until a restart.
 -- .src/shadersrc/build_shaders.ps1 reads this line to name its output.
-local SHADER_VERSION = 1
+local SHADER_VERSION = 2
 
 -- Deepest chain allowed (also the number of levels listed in the debug menu).
 local MAX_LEVELS = 8
@@ -42,6 +63,17 @@ local MIN_LEVEL_SIZE = 8
 
 -- shoulder(x) = 1 - exp( -x * k ). With k = 1 the curve starts with the same slope as plain x.
 local SHOULDER_K = 1
+
+-- Fringe: when true, the level 1 upsample rescales each channel so that its total weight over
+-- the chain equals the scalar spread's. A light large enough to fill every level then keeps
+-- its colour at the centre, and only how each channel spreads over the radius differs. When
+-- false, the output scale is 1 1 1 everywhere and a channel with a larger spread is also
+-- brighter overall.
+local NORMALISE_FRINGE = true
+
+-- ph2_bloom_shader_debug view that leaves the scene out of the composite (scene gain 0). The
+-- composite draws it, so it never reaches drawDebugView.
+local DEBUG_VIEW_LIGHT_ONLY = 4
 
 -- Targets are reused by name for the whole session (see buildChain), so a change to either
 -- flag set below takes effect only after a restart, like a recompiled shader.
@@ -72,9 +104,66 @@ local cvarSource = GetConVar( "ph2_bloom_shader_source" )
 local cvarSpread = GetConVar( "ph2_bloom_shader_spread" )
 local cvarRadius = GetConVar( "ph2_bloom_shader_radius" )
 local cvarShoulder = GetConVar( "ph2_bloom_shader_shoulder" )
+local cvarSpill = GetConVar( "ph2_bloom_shader_spill" )
+local cvarFringe = GetConVar( "ph2_bloom_shader_fringe" )
 local cvarLevels = GetConVar( "ph2_bloom_shader_levels" )
 local cvarFloat = GetConVar( "ph2_bloom_shader_float" )
 local cvarDebug = GetConVar( "ph2_bloom_shader_debug" )
+
+-- A test convar holding a fixed count of numbers, as many as its default has. Read it with
+-- readNumbers.
+local function createNumbersConVar( name, default, help )
+	local defaults = {}
+	for token in string.gmatch( default, "[^%s,]+" ) do
+		defaults[#defaults + 1] = tonumber( token )
+	end
+	return {
+		ConVar = CreateClientConVar( name, default, false, false, help ),
+		Name = name,
+		Default = default,
+		Defaults = defaults,
+		-- The current numbers, refilled in place by readNumbers.
+		Values = {},
+		-- The string Values was parsed from. nil until the first read.
+		Text = nil,
+	}
+end
+
+local cvarSpillRed = createNumbersConVar( "ph2_bloom_shader_spill_r", "0.20 0.01", "Test: shader bloom Color Bleed. Shares of overexposed red that go to green and to blue." )
+local cvarSpillGreen = createNumbersConVar( "ph2_bloom_shader_spill_g", "0.10 0.10", "Test: shader bloom Color Bleed. Shares of overexposed green that go to red and to blue." )
+local cvarSpillBlue = createNumbersConVar( "ph2_bloom_shader_spill_b", "0.03 0.25", "Test: shader bloom Color Bleed. Shares of overexposed blue that go to red and to green." )
+local cvarFringeTint = createNumbersConVar( "ph2_bloom_shader_fringe_tint", "1 1 1.15", "Test: shader bloom Fringe. Per-channel multiplier (r g b) on the spread at ph2_bloom_shader_fringe 1." )
+
+-- The convar's numbers, each clamped at 0. Parsed again only when the string changes, into
+-- the same table, so nothing is allocated per frame. A string that does not give exactly as
+-- many numbers as the default uses the default and logs one warning.
+local function readNumbers( entry )
+	local text = entry.ConVar:GetString()
+	if ( text == entry.Text ) then return entry.Values end
+	entry.Text = text
+
+	local values, defaults = entry.Values, entry.Defaults
+	local count, valid = 0, true
+	for token in string.gmatch( text, "[^%s,]+" ) do
+		count = count + 1
+		local number = tonumber( token )
+		if ( ( not number ) or ( number ~= number ) or ( number == math.huge ) or ( count > #defaults ) ) then
+			valid = false
+			break
+		end
+		values[count] = math.max( number, 0 )
+	end
+
+	if ( ( not valid ) or ( count ~= #defaults ) ) then
+		for k = 1, #defaults do
+			values[k] = defaults[k]
+		end
+		warn( "%s \"%s\" is not %d numbers. Using the default \"%s\".", entry.Name, text, #defaults, entry.Default )
+	else
+		info( "%s \"%s\" read as %s.", entry.Name, text, table.concat( values, " " ) )
+	end
+	return values
+end
 
 -- Screen size the chain is built for. Captured outside rendering because ScrW()/ScrH() inside
 -- a render hook can report the active viewport, which for a secondary view (an RT camera, a
@@ -288,7 +377,8 @@ local function buildChain()
 		} )
 	end
 
-	-- Upsample. c0 = lower level texel size, destination size. c1 = uv fix, radius, spread.
+	-- Upsample. c0 = lower level texel size, destination size. c1 = uv fix, radius.
+	-- c2 = per-channel spread. c3 = per-channel output scale.
 	for i = levels - 1, 1, -1 do
 		local lower = chain.Up[i + 1]
 		local destination = chain.Up[i]
@@ -301,11 +391,18 @@ local function buildChain()
 			["$c0_w"] = destination:Height(),
 			["$c1_x"] = 1,
 			["$c1_y"] = 1,
-			["$c1_z"] = 0,
+			["$c2_x"] = 0,
+			["$c2_y"] = 0,
+			["$c2_z"] = 0,
+			["$c3_x"] = 1,
+			["$c3_y"] = 1,
+			["$c3_z"] = 1,
 		} )
 	end
 
-	-- Composite. c0 = intensity, source gain, shoulder, k. c1 = destination size, uv fix.
+	-- Composite. c0 = intensity, source gain, shoulder, k. c1 = destination size, uv fix,
+	-- scene gain. c2 = spill red to green, red to blue, green to red, green to blue.
+	-- c3 = spill blue to red, blue to green.
 	chain.CompositeMaterial = createMaterial( "composite", SHADERS.Composite, width, height, {
 		["$basetexture"] = chain.Store:GetName(),
 		["$texture1"] = chain.Up[1]:GetName(),
@@ -317,6 +414,13 @@ local function buildChain()
 		["$c1_x"] = width,
 		["$c1_y"] = height,
 		["$c1_z"] = 1,
+		["$c1_w"] = 1,
+		["$c2_x"] = 0,
+		["$c2_y"] = 0,
+		["$c2_z"] = 0,
+		["$c2_w"] = 0,
+		["$c3_x"] = 0,
+		["$c3_y"] = 0,
 	} )
 
 	-- Debug views. c0 = gain, sqrt, destination size. c1 = uv fix.
@@ -374,26 +478,60 @@ local UV_FIX = 0
 -- Per-frame values, reused to avoid allocating every frame.
 local tunables = {
 	UVFix = UV_FIX,
+	-- The scalar spread, also while Fringe gives each channel its own.
 	Spread = 0,
 	Intensity = 0,
 }
 
 -- Pushes the global tunables into the chain's materials.
-local function applyTunables( chain, destinationWidth, destinationHeight )
+local function applyTunables( chain, destinationWidth, destinationHeight, view )
 	local uvFix = UV_FIX
+	local levels = chain.Levels
 	local spread = math.max( cvarSpread:GetFloat(), 0 )
 	local radius = math.max( cvarRadius:GetFloat(), 0 )
-	local intensity = cvarIntensity:GetFloat() / sumOfSpreadPowers( spread, chain.Levels )
+	local spreadSum = sumOfSpreadPowers( spread, levels )
+	local intensity = cvarIntensity:GetFloat() / spreadSum
 
-	for i = 1, chain.Levels do
+	-- Fringe. Each channel's spread is the scalar spread times 1 + fringe * ( tint - 1 ),
+	-- clamped at 0: with fringe at 0 all three are the scalar spread.
+	local fringe = math.max( cvarFringe:GetFloat(), 0 )
+	local tint = readNumbers( cvarFringeTint )
+	local spreadR = spread * math.max( 1 + fringe * ( tint[1] - 1 ), 0 )
+	local spreadG = spread * math.max( 1 + fringe * ( tint[2] - 1 ), 0 )
+	local spreadB = spread * math.max( 1 + fringe * ( tint[3] - 1 ), 0 )
+
+	-- Output scale on the level 1 upsample: brings each channel's sum of spread^k back to the
+	-- scalar spread's, so the composite intensity above suits all three. Each sum is at least 1.
+	local scaleR, scaleG, scaleB = 1, 1, 1
+	if ( NORMALISE_FRINGE ) then
+		scaleR = spreadSum / sumOfSpreadPowers( spreadR, levels )
+		scaleG = spreadSum / sumOfSpreadPowers( spreadG, levels )
+		scaleB = spreadSum / sumOfSpreadPowers( spreadB, levels )
+	end
+
+	-- Color Bleed. The six weights times the amount: all 0 when it is 0.
+	local spill = math.max( cvarSpill:GetFloat(), 0 )
+	local fromRed = readNumbers( cvarSpillRed )
+	local fromGreen = readNumbers( cvarSpillGreen )
+	local fromBlue = readNumbers( cvarSpillBlue )
+
+	local sceneGain = ( view == DEBUG_VIEW_LIGHT_ONLY ) and 0 or 1
+
+	for i = 1, levels do
 		chain.DownMaterials[i]:SetFloat( "$c1_x", uvFix )
 	end
 
-	for i = 1, chain.Levels - 1 do
+	for i = 1, levels - 1 do
 		local material = chain.UpMaterials[i]
+		local isFirst = ( i == 1 )
 		material:SetFloat( "$c1_x", uvFix )
 		material:SetFloat( "$c1_y", radius )
-		material:SetFloat( "$c1_z", spread )
+		material:SetFloat( "$c2_x", spreadR )
+		material:SetFloat( "$c2_y", spreadG )
+		material:SetFloat( "$c2_z", spreadB )
+		material:SetFloat( "$c3_x", isFirst and scaleR or 1 )
+		material:SetFloat( "$c3_y", isFirst and scaleG or 1 )
+		material:SetFloat( "$c3_z", isFirst and scaleB or 1 )
 	end
 
 	local composite = chain.CompositeMaterial
@@ -404,6 +542,13 @@ local function applyTunables( chain, destinationWidth, destinationHeight )
 	composite:SetFloat( "$c1_x", destinationWidth )
 	composite:SetFloat( "$c1_y", destinationHeight )
 	composite:SetFloat( "$c1_z", uvFix )
+	composite:SetFloat( "$c1_w", sceneGain )
+	composite:SetFloat( "$c2_x", fromRed[1] * spill )
+	composite:SetFloat( "$c2_y", fromRed[2] * spill )
+	composite:SetFloat( "$c2_z", fromGreen[1] * spill )
+	composite:SetFloat( "$c2_w", fromGreen[2] * spill )
+	composite:SetFloat( "$c3_x", fromBlue[1] * spill )
+	composite:SetFloat( "$c3_y", fromBlue[2] * spill )
 
 	tunables.UVFix = uvFix
 	tunables.Spread = spread
@@ -421,10 +566,14 @@ end
 
 -- ph2_bloom_shader_debug views:
 --   1       capture: everything the emitters draw, input to the chain (gamma space, shown raw)
---   2       up[1] times the composite intensity, before the shoulder (the bloom as added)
+--   2       up[1] times the composite intensity, before Color Bleed and the shoulder
 --   3       mesh source: mesh lights only, the sharp term added on top (gamma space, shown raw)
+--   4       light only: the composite without the scene, so the light exactly as it is added,
+--           on black. The composite draws it (DEBUG_VIEW_LIGHT_ONLY), not this function.
 --   10 + i  down[i]
 --   20 + i  up[i], divided by its sum of spread^k so it reads on the same scale as down[i]
+-- The 20 + i views divide by the scalar spread's sum. While Fringe is on, each channel has its
+-- own spread (and up[1] its own output scale), so these read slightly off per channel.
 -- Returns the material and its gain, or nil if the view does not exist.
 local function getDebugView( chain, view )
 	local levels = chain.Levels
@@ -507,7 +656,9 @@ function Photon2.RenderBloomShader.Render()
 
 	-- In a render hook ScrW()/ScrH() give the active viewport: the composite's destination.
 	local destinationWidth, destinationHeight = ScrW(), ScrH()
-	applyTunables( chain, destinationWidth, destinationHeight )
+	-- Read before applyTunables, which sets the composite's scene gain for the light only view.
+	local view = cvarDebug:GetInt()
+	applyTunables( chain, destinationWidth, destinationHeight, view )
 
 	-- 3. Downsample. The first level also linearises.
 	for i = 1, chain.Levels do
@@ -523,8 +674,7 @@ function Photon2.RenderBloomShader.Render()
 	render.SetMaterial( chain.CompositeMaterial )
 	render.DrawScreenQuad()
 
-	local view = cvarDebug:GetInt()
-	if ( view ~= 0 ) then
+	if ( ( view ~= 0 ) and ( view ~= DEBUG_VIEW_LIGHT_ONLY ) ) then
 		drawDebugView( chain, view, destinationWidth, destinationHeight )
 	end
 

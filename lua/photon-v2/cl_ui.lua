@@ -503,6 +503,7 @@ function Photon2.UI.PopulateMenuBar()
 		addShaderBloomView( "View: Capture Only", 1 )
 		addShaderBloomView( "View: Bloom Only", 2 )
 		addShaderBloomView( "View: Mesh Source Only", 3 )
+		addShaderBloomView( "View: Light Only", 4 )
 		shaderBloomDebugMenu:AddSpacer()
 		local shaderBloomLevels = ( Photon2.RenderBloomShader and Photon2.RenderBloomShader.MaxLevels ) or 8
 		for i = 1, shaderBloomLevels do

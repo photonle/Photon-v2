@@ -85,15 +85,11 @@ end
 function Photon2.ComponentBuilder.SetupAutomaticVehicleLighting( component )
 	local mixin = {
 		VirtualOutputs = {
+			-- The first entry whose conditions all match wins, so PARKING has to come
+			-- before HEADLIGHTS. HEADLIGHTS has no transmission condition so that the
+			-- headlights stay on after an engine-off exit until PlayerExitedLinkedVehicle
+			-- turns Vehicle.Lights off ("coming home" lights).
 			["Vehicle.AutomaticLighting"] = {
-				{
-					Mode = "HEADLIGHTS",
-					Conditions = {
-						--["Vehicle.Transmission"] = { "DRIVE", "REVERSE" },
-						["Vehicle.Ambient"] = { "DARK" },
-						["Vehicle.Lights"] = { "AUTO" }
-					}
-				},
 				{
 					Mode = "PARKING",
 					Conditions = {
@@ -101,6 +97,13 @@ function Photon2.ComponentBuilder.SetupAutomaticVehicleLighting( component )
 						["Vehicle.Lights"] = { "AUTO" },
 						["Vehicle.Engine"] = { "ON" },
 						["Vehicle.Transmission"] = { "PARK" }
+					}
+				},
+				{
+					Mode = "HEADLIGHTS",
+					Conditions = {
+						["Vehicle.Ambient"] = { "DARK" },
+						["Vehicle.Lights"] = { "AUTO" }
 					}
 				},
 				{

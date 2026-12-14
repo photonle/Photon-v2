@@ -1,17 +1,46 @@
 Photon2.HUD = Photon2.HUD or {
-	ToneIcons = {
-		wail = Material("photon/ui/hud_icon_wail.png"),
-		yelp =  Material("photon/ui/hud_icon_yelp.png"),
-		hilo =  Material("photon/ui/hud_icon_hilo.png"),
-		pcall =  Material("photon/ui/hud_icon_pcall.png"),
-		tone =  Material("photon/ui/hud_icon_tone.png"),
-		bolt =  Material("photon/ui/hud_icon_bolt.png"),
-		speaker =  Material("photon/ui/hud_icon_speaker.png"),
-		airhorn =  Material("photon/ui/hud_icon_horn.png"),
-		manual =  Material("photon/ui/hud_icon_manual.png"),
-		siren =  Material("photon/ui/hud_icon_siren.png"),
-	},
 	StartTime = 0
+}
+
+local HUD = Photon2.HUD
+
+-- Assigned outside the guard above so an auto-refresh picks up added icons.
+HUD.ToneIcons = {
+	wail = Material("photon/ui/hud_icon_wail.png"),
+	yelp =  Material("photon/ui/hud_icon_yelp.png"),
+	hilo =  Material("photon/ui/hud_icon_hilo.png"),
+	pcall =  Material("photon/ui/hud_icon_pcall.png"),
+	tone =  Material("photon/ui/hud_icon_tone.png"),
+	bolt =  Material("photon/ui/hud_icon_bolt.png"),
+	speaker =  Material("photon/ui/hud_icon_speaker.png"),
+	airhorn =  Material("photon/ui/hud_icon_horn.png"),
+	manual =  Material("photon/ui/hud_icon_manual.png"),
+	siren =  Material("photon/ui/hud_icon_siren.png"),
+}
+HUD.IlluminationIcons = {
+	RearOff = Material("photon/ui/hud_icon_illum_rear_off.png"),
+	LeftOff = Material("photon/ui/hud_icon_illum_left_off.png"),
+	RightOff = Material("photon/ui/hud_icon_illum_right_off.png"),
+	FrontOff = Material("photon/ui/hud_icon_illum_front_off.png"),
+	RearOn = Material("photon/ui/hud_icon_illum_rear_on.png"),
+	LeftOn = Material("photon/ui/hud_icon_illum_left_on.png"),
+	RightOn = Material("photon/ui/hud_icon_illum_right_on.png"),
+	FrontOn = Material("photon/ui/hud_icon_illum_front_on.png"),
+	Flood = Material("photon/ui/hud_icon_illum_flood.png"),
+}
+HUD.VehicleIcon = Material("photon/ui/hud_veh_icon.png")
+HUD.SignalIcons = {
+	Left = Material("photon/ui/hud_icon_left.png"),
+	LeftLit = Material("photon/ui/hud_icon_left_solid.png"),
+	Right = Material("photon/ui/hud_icon_right.png"),
+	RightLit = Material("photon/ui/hud_icon_right_solid.png"),
+	Headlights = Material("photon/ui/hud_icon_hlights.png"),
+	HeadlightsAuto = Material("photon/ui/hud_icon_alights.png"),
+	ParkingLights = Material("photon/ui/hud_icon_plights.png"),
+}
+HUD.IndicatorIcons = {
+	Active = Material("photon/ui/hud_ellipse_active.png"),
+	Inactive = Material("photon/ui/hud_ellipse_inactive.png"),
 }
 
 local print = Photon2.Debug.Print
@@ -19,13 +48,21 @@ local printf = Photon2.Debug.PrintF
 
 local info, warn, warnOnce = Photon2.Debug.Declare( "HUD" )
 
+--[[
+		INITIALIZE HUD RENDER TARGET
+--]]
+
+-- Important to note that Photon 2 draws its HUD to a dedicated render target
+-- so it's refreshed at a slower rate than the client framerate for better efficiency.
 local hudMaterial = Material("photon/ui/hud")
 
 local hudRT = GetRenderTargetEx( "Photon2HUD" .. CurTime(), 512, 512, 
 0, MATERIAL_RT_DEPTH_NONE, 32768 + 4 + 8 + 512, 0, IMAGE_FORMAT_RGBA8888 )
 
--- 
-local userSettings = {}
+
+--[[
+		LOCAL UTILITY FUNCTIONS
+--]]
 
 local function stringToColor( str )
 	local r, g, b, a = string.match( str, "(%d+),(%d+),(%d+),(%d+)" )
@@ -37,20 +74,41 @@ local function stringToColor( str )
 	)
 end
 
--- local userSettings.HighlightColor = Color( 255, 255, 255 )
+local function truncateString( str, maxLength )
+	if #str > maxLength then
+		return string.sub(str, 1, maxLength - 3) .. "..."
+	else
+		return str
+	end
+end
 
--- 255 255 255 96
--- local userSettings.AccentAltColor = Color( 255, 255, 255, 96 )
--- 0 0 0 128
--- local userSettings.AccentInactiveColor = Color( 0, 0, 0, 128 )
+--[[
+		DEBUG/DEVELOPMENT FUNCTIONS
+--]]
 
--- 64 64 64 200
--- local userSettings.PanelActiveColor = Color( 64, 64, 64, 200 )
--- local userSettings.PanelAltActiveColor = Color( 16, 16, 16, 200 )
+-- Utility function that draws a fixed box. I made it so 
+-- I could capture screenshots/recordings with the same
+-- perspective and dimensions for the Wiki.
+function HUD.DrawTargetBox( w, h )
+	local centerX = ScrW() / 2
+	local centerY = ScrH() / 2
 
--- 64 64 64
--- local panelInactiveColor = ColorAlpha( userSettings.PanelActiveColor, 100 )
--- local userSettings.PanelAltInactiveColor = ColorAlpha( panelActiveAlternateColor, 100 )
+	-- surface.SetDrawColor( 255, 255, 255, 255 )
+	draw.RoundedBox( 0, centerX - (w/2), centerY - (h/2), w, 1, Color( 255, 255, 255 ) )
+	draw.RoundedBox( 0, centerX - (w/2), centerY - (h/2), 1, h, Color( 255, 255, 255 ) )
+	draw.RoundedBox( 0, centerX - (w/2), centerY + (h/2), w, 1, Color( 255, 255, 255 ) )
+	draw.RoundedBox( 0, centerX + (w/2), centerY - (h/2), 1, h, Color( 255, 255, 255 ) )
+end
+
+-- hook.Add( "PostDrawHUD", "Photon2.TargetBox", function() 
+	-- HUD.DrawTargetBox( 400, 128 )
+-- end)
+
+--[[
+		SETUP USER SETTINGS
+--]]
+	
+local userSettings = {}
 
 local optionConVars = {
 	Enabled = { "ph2_hud_enabled", "Bool" },
@@ -91,28 +149,42 @@ for key, data in pairs( optionConVars ) do
 	end, "Photon2.HUD")
 end
 
--- local hudRTId = 
-local illumRearOff = Material("photon/ui/hud_icon_illum_rear_off.png")
-local illumLeftOff = Material("photon/ui/hud_icon_illum_left_off.png")
-local illumRightOff = Material("photon/ui/hud_icon_illum_right_off.png")
-local illumFrontOff = Material("photon/ui/hud_icon_illum_front_off.png")
-local illumRearOn = Material("photon/ui/hud_icon_illum_rear_on.png")
-local illumLeftOn = Material("photon/ui/hud_icon_illum_left_on.png")
-local illumRightOn = Material("photon/ui/hud_icon_illum_right_on.png")
-local illumFrontOn = Material("photon/ui/hud_icon_illum_front_on.png")
-local illumFlood = Material("photon/ui/hud_icon_illum_flood.png")
+local stateColors = {
+	["OFF"] = function() return userSettings.AccentInactiveColor end,
+	["ON"] = function() return userSettings.HighlightColor end
+}
 
-local vehicleIcon = Material("photon/ui/hud_veh_icon.png")
+--[[
+		SETUP LOCAL VARIABLES THAT REFERENCE HUD ICONS (for performance) ???
+--]]
+
+local iconIllumRearOff = HUD.IlluminationIcons.RearOff
+local iconIllumLeftOff = HUD.IlluminationIcons.LeftOff
+local iconIllumRightOff = HUD.IlluminationIcons.RightOff
+local iconIllumFrontOff = HUD.IlluminationIcons.FrontOff
+local iconIllumRearOn = HUD.IlluminationIcons.RearOn
+local iconIllumLeftOn = HUD.IlluminationIcons.LeftOn
+local iconIllumRightOn = HUD.IlluminationIcons.RightOn
+local iconIllumFrontOn = HUD.IlluminationIcons.FrontOn
+local iconIllumFlood = HUD.IlluminationIcons.Flood
+
+local iconVehicle = HUD.VehicleIcon
+
+local iconSignalLeft = HUD.SignalIcons.Left
+local iconSignalLeftLit = HUD.SignalIcons.LeftLit
+local iconSignalRight = HUD.SignalIcons.Right
+local iconSignalRightLit = HUD.SignalIcons.RightLit
+local iconHeadlights = HUD.SignalIcons.Headlights
+local iconHeadlightsAuto = HUD.SignalIcons.HeadlightsAuto
+local iconParkingLights = HUD.SignalIcons.ParkingLights
+
+local toneIcons = HUD.ToneIcons
+local iconIndicatorActive = HUD.IndicatorIcons.Active
+local iconIndicatorInactive = HUD.IndicatorIcons.Inactive
 
 local lastUpdate = 0
 
 local cornerRadius = 4
-
-local icons = Photon2.HUD.ToneIcons
-local ellipseActive = Material("photon/ui/hud_ellipse_active.png")
-local ellipseInactive = Material("photon/ui/hud_ellipse_inactive.png")
-
-local HUD = Photon2.HUD
 
 local stageIndicators = {
 	[1] = { 48, 0 },
@@ -128,11 +200,6 @@ local stageIndicatorsSmall = {
 	[3] = { 7, 2, 0 },
 	[4] = { 5, 2, -1 },
 	[5] = { 4, 1, 0 },
-}
-
-local stateColors = {
-	["OFF"] = function() return userSettings.AccentInactiveColor end,
-	["ON"] = function() return userSettings.HighlightColor end
 }
 
 function HUD.Activate()
@@ -198,21 +265,21 @@ function HUD.LightStageIndicator( x, y, width, priLabel, priCount, priSelected, 
 		HUD.LightsIndicator( x + 40, y + 31, 11, 3, 2, indicatorComponent.Elements )
 	end
 
-	surface.SetMaterial( ellipseInactive )
+	surface.SetMaterial( iconIndicatorInactive )
 	surface.SetDrawColor( secIndicatorColor )
 
 	secSelected = ( secCount + 1 ) - secSelected
 
 	for i=1, secCount do
 		if ( i == secSelected ) then
-			surface.SetMaterial( ellipseActive )
+			surface.SetMaterial( iconIndicatorActive )
 			surface.SetDrawColor( userSettings.HighlightColor )
 		end
 
 		surface.DrawTexturedRect( x + width - 16 - ( ( i - 1 ) * 12 ), y + 46, 8, 8 )
 
 		if ( i == secSelected ) then
-			surface.SetMaterial( ellipseInactive)
+			surface.SetMaterial( iconIndicatorInactive)
 			surface.SetDrawColor( secIndicatorColor )
 		end
 	end
@@ -280,11 +347,11 @@ function HUD.FunctionsIndicator( x, y, width, height, columns, functions )
 	for i=1, #functions do
 		
 		if ( functions[i][2] == 1 ) then
-			surface.SetMaterial( ellipseActive )
+			surface.SetMaterial( iconIndicatorActive )
 			surface.SetDrawColor( userSettings.HighlightColor )
 			textColor = userSettings.HighlightColor
 		else
-			surface.SetMaterial( ellipseInactive )
+			surface.SetMaterial( iconIndicatorInactive )
 			surface.SetDrawColor( userSettings.AccentInactiveColor )
 			textColor = userSettings.AccentAltColor
 		end
@@ -346,10 +413,10 @@ function HUD.SceneLightingIndicator( x, y, icon, frontOn, floodOn, rightOn, back
 	if ( frontOn or floodOn ) then
 		drawAsActive = true
 		surface.SetDrawColor( userSettings.HighlightColor )
-		surface.SetMaterial( illumFrontOn )
+		surface.SetMaterial( iconIllumFrontOn )
 	else
 		surface.SetDrawColor( userSettings.AccentInactiveColor )
-		surface.SetMaterial( illumFrontOff )
+		surface.SetMaterial( iconIllumFrontOff )
 	end
 	surface.DrawTexturedRect( x - 4, y - 4, 56, 30 )
 
@@ -359,36 +426,36 @@ function HUD.SceneLightingIndicator( x, y, icon, frontOn, floodOn, rightOn, back
 	else
 		surface.SetDrawColor( userSettings.AccentInactiveColor )
 	end
-	surface.SetMaterial( illumFlood )
+	surface.SetMaterial( iconIllumFlood )
 	surface.DrawTexturedRect( x - 4, y - 4, 56, 30 )
 
 	if ( rightOn ) then
 		drawAsActive = true
 		surface.SetDrawColor( userSettings.HighlightColor )
-		surface.SetMaterial( illumRightOn )
+		surface.SetMaterial( iconIllumRightOn )
 	else
 		surface.SetDrawColor( userSettings.AccentInactiveColor )
-		surface.SetMaterial( illumRightOff )
+		surface.SetMaterial( iconIllumRightOff )
 	end
 	surface.DrawTexturedRect( x + 27, y - 3, 25, 52 )
 
 	if ( backOn ) then
 		drawAsActive = true
 		surface.SetDrawColor( userSettings.HighlightColor )
-		surface.SetMaterial( illumRearOn )
+		surface.SetMaterial( iconIllumRearOn )
 	else
 		surface.SetDrawColor( userSettings.AccentInactiveColor )
-		surface.SetMaterial( illumRearOff )
+		surface.SetMaterial( iconIllumRearOff )
 	end
 	surface.DrawTexturedRect( x - 4, y + 28, 56, 21 )
 
 	if ( leftOn ) then
 		drawAsActive = true
 		surface.SetDrawColor( userSettings.HighlightColor )
-		surface.SetMaterial( illumLeftOn )
+		surface.SetMaterial( iconIllumLeftOn )
 	else
 		surface.SetDrawColor( userSettings.AccentInactiveColor )
-		surface.SetMaterial( illumLeftOff )
+		surface.SetMaterial( iconIllumLeftOff )
 	end
 	surface.DrawTexturedRect( x-5, y - 3, 30, 52 )
 
@@ -401,23 +468,71 @@ function HUD.SceneLightingIndicator( x, y, icon, frontOn, floodOn, rightOn, back
 	surface.DrawTexturedRect( x + 20, y + 21, 12, 12 )
 end
 
--- Utility function that draws a fixed box. I made it so 
--- I could capture screenshots/recordings with the same
--- perspective and dimensions for the Wiki.
-function HUD.DrawTargetBox( w, h )
-	local centerX = ScrW() / 2
-	local centerY = ScrH() / 2
+-- Values for the signal parameters of HUD.StandardLightingIndicator.
+HUD.SIGNAL_OFF = 0
+-- Signal is on but between flashes.
+HUD.SIGNAL_ON = 1
+HUD.SIGNAL_LIT = 2
 
-	-- surface.SetDrawColor( 255, 255, 255, 255 )
-	draw.RoundedBox( 0, centerX - (w/2), centerY - (h/2), w, 1, Color( 255, 255, 255 ) )
-	draw.RoundedBox( 0, centerX - (w/2), centerY - (h/2), 1, h, Color( 255, 255, 255 ) )
-	draw.RoundedBox( 0, centerX - (w/2), centerY + (h/2), w, 1, Color( 255, 255, 255 ) )
-	draw.RoundedBox( 0, centerX + (w/2), centerY - (h/2), 1, h, Color( 255, 255, 255 ) )
+local function drawSignalArrow( x, y, signal, icon, litIcon )
+	if ( signal == HUD.SIGNAL_OFF ) then
+		surface.SetDrawColor( userSettings.AccentInactiveColor )
+	else
+		surface.SetDrawColor( userSettings.HighlightColor )
+	end
+	if ( signal == HUD.SIGNAL_LIT ) then
+		surface.SetMaterial( litIcon )
+	else
+		surface.SetMaterial( icon )
+	end
+	surface.DrawTexturedRect( x, y, 24, 24 )
 end
 
--- hook.Add( "PostDrawHUD", "Photon2.TargetBox", function() 
-	-- HUD.DrawTargetBox( 400, 128 )
--- end)
+-- Draws the turn signal, headlight and parking light indicators.
+---@param x integer
+---@param y integer
+---@param width integer
+---@param leftSignal integer HUD.SIGNAL_OFF, HUD.SIGNAL_ON or HUD.SIGNAL_LIT
+---@param rightSignal integer HUD.SIGNAL_OFF, HUD.SIGNAL_ON or HUD.SIGNAL_LIT
+---@param headlightsAuto boolean If the lights are in automatic mode.
+---@param headlightsOn boolean If the headlights are on, whether set manually or by automatic mode.
+---@param parkingOn boolean If the parking lights are on, whether set manually or by automatic mode.
+function HUD.StandardLightingIndicator( x, y, width, leftSignal, rightSignal, headlightsAuto, headlightsOn, parkingOn )
+	local isActive = ( leftSignal ~= HUD.SIGNAL_OFF ) or ( rightSignal ~= HUD.SIGNAL_OFF ) or headlightsAuto or headlightsOn or parkingOn
+
+	if ( isActive ) then
+		draw.RoundedBox( cornerRadius, x, y, width, 32, userSettings.PanelActiveColor )
+	else
+		draw.RoundedBox( cornerRadius, x, y, width, 32, userSettings.BackgroundColor )
+	end
+
+	drawSignalArrow( x + 4, y + 4, leftSignal, iconSignalLeft, iconSignalLeftLit )
+	drawSignalArrow( x + 122, y + 4, rightSignal, iconSignalRight, iconSignalRightLit )
+
+	-- In automatic mode the icon stays visible at a lower intensity while
+	-- the automatic lighting has the headlights off.
+	if ( headlightsOn ) then
+		surface.SetDrawColor( userSettings.HighlightColor )
+	elseif ( headlightsAuto ) then
+		surface.SetDrawColor( userSettings.AccentAltColor )
+	else
+		surface.SetDrawColor( userSettings.AccentInactiveColor )
+	end
+	if ( headlightsAuto ) then
+		surface.SetMaterial( iconHeadlightsAuto )
+	else
+		surface.SetMaterial( iconHeadlights )
+	end
+	surface.DrawTexturedRect( x + 43, y + 4, 24, 24 )
+
+	if ( parkingOn ) then
+		surface.SetDrawColor( userSettings.HighlightColor )
+	else
+		surface.SetDrawColor( userSettings.AccentInactiveColor )
+	end
+	surface.SetMaterial( iconParkingLights )
+	surface.DrawTexturedRect( x + 82, y + 4, 24, 24 )
+end
 
 function HUD.KeyBindHint( x, y, keys )
 	local key
@@ -446,8 +561,8 @@ end
 ---@param selected integer
 ---@param mode integer 0=Off, 1=On, 2=Override
 function HUD.DiscreteIndicator( x, y, width, icon, label, count, selected, mode )
-	local activeIcon = ellipseActive
-	local inactiveIcon = ellipseInactive
+	local activeIcon = iconIndicatorActive
+	local inactiveIcon = iconIndicatorInactive
 	local labelColor = userSettings.HighlightColor
 	local iconColor = userSettings.HighlightColor
 	local indicatorColor = userSettings.AccentAltColor
@@ -457,8 +572,8 @@ function HUD.DiscreteIndicator( x, y, width, icon, label, count, selected, mode 
 	local selectedIndicator = ( count + 1 ) - selected
 
 	if ( mode == 2 ) then
-		activeIcon = ellipseInactive
-		inactiveIcon = ellipseActive
+		activeIcon = iconIndicatorInactive
+		inactiveIcon = iconIndicatorActive
 		indicatorColor = userSettings.HighlightColor
 	elseif ( mode == 0 ) then
 		labelColor = userSettings.AccentAltColor
@@ -534,14 +649,6 @@ function HUD.DiscreteIndicator( x, y, width, icon, label, count, selected, mode 
 
 end
 
-local function truncateString( str, maxLength )
-	if #str > maxLength then
-		return string.sub(str, 1, maxLength - 3) .. "..."
-	else
-		return str
-	end
-end
-
 local function addHintKey( tbl, cmd )
 	local map = Photon2.ClientInput.Active.Map
 	if ( not map ) then return end
@@ -556,6 +663,58 @@ local function addHintKeyMultiple( tbl, cmd1, cmd2, label )
 	if ( map[cmd1] and map[cmd1][1] and  map[cmd2] and map[cmd2][1] ) then
 		tbl[#tbl+1] = { string.upper(map[cmd1][1].Display .. "-" .. string.upper(map[cmd2][1].Display )), string.upper( label )  }
 	end
+end
+
+-- Flash period used when no light is currently driven by Vehicle.Signal, e.g. when a
+-- higher-priority channel has taken over every signal light. Matches the standard
+-- signal sequence (eight 1/24s frames on, eight off).
+local fallbackSignalPeriod = 16 / 24
+
+-- Reads the vehicle's lights rather than only the selected channel modes, so the HUD
+-- shows what the lights are actually doing.
+---@param components PhotonLightingComponent[]
+---@param signalMode string Current Vehicle.Signal mode.
+---@return boolean signalLit If the turn signal lights are in the lit half of their flash.
+---@return string? automaticMode The mode automatic lighting has chosen (nil when no component has it).
+local function getStandardLightingState( components, signalMode )
+	local signalPattern = "Vehicle.Signal:" .. signalMode
+	local signalDriven = false
+	local signalLit = false
+	local automaticMode
+
+	for i=1, #components do
+		local component = components[i]
+
+		-- Only components with automatic headlights have this channel; it's
+		-- computed per component (see ComponentBuilder.SetupAutomaticVehicleLighting).
+		local mode = component.CurrentModes and component.CurrentModes["Vehicle.AutomaticLighting"]
+		if ( mode and ( ( automaticMode == nil ) or ( automaticMode == "OFF" ) ) ) then
+			automaticMode = mode
+		end
+
+		if ( ( signalMode ~= "OFF" ) and ( not signalLit ) and istable( component.Segments ) ) then
+			for _, segment in pairs( component.Segments ) do
+				if ( segment.ActivePattern ~= signalPattern ) then continue end
+				signalDriven = true
+				local sequence = segment:GetCurrentSequence()
+				local frame = sequence and sequence.ActiveFrame
+				if ( not frame ) then continue end
+				for _, state in pairs( frame ) do
+					if ( ( state ~= "PASS" ) and ( state ~= "OFF" ) ) then
+						signalLit = true
+						break
+					end
+				end
+				if ( signalLit ) then break end
+			end
+		end
+	end
+
+	if ( ( signalMode ~= "OFF" ) and ( not signalDriven ) ) then
+		signalLit = ( RealTime() % fallbackSignalPeriod ) < ( fallbackSignalPeriod / 2 )
+	end
+
+	return signalLit, automaticMode
 end
 
 HUD.StartTime = 0
@@ -647,10 +806,35 @@ hook.Add( "HUDPaint", "Photon2:RenderHudRT", function()
 
 			nextY = ( nextY + nextH + margin )
 
+			local schema = target:GetInputSchema()
+
+			-- Only shown when the vehicle has its own turn signals or headlights.
+			if ( schema["Vehicle.Signal"] or schema["Vehicle.Lights"] ) then
+				local signalMode = target.CurrentModes["Vehicle.Signal"] or "OFF"
+				local lightsMode = target.CurrentModes["Vehicle.Lights"] or "OFF"
+				local signalLit, automaticMode = getStandardLightingState( target.ComponentArray or {}, signalMode )
+
+				local signal = HUD.SIGNAL_OFF
+				if ( signalMode ~= "OFF" ) then
+					signal = signalLit and HUD.SIGNAL_LIT or HUD.SIGNAL_ON
+				end
+				local leftSignal = HUD.SIGNAL_OFF
+				local rightSignal = HUD.SIGNAL_OFF
+				if ( ( signalMode == "LEFT" ) or ( signalMode == "HAZARD" ) ) then leftSignal = signal end
+				if ( ( signalMode == "RIGHT" ) or ( signalMode == "HAZARD" ) ) then rightSignal = signal end
+
+				local headlightsAuto = ( lightsMode == "AUTO" )
+				local headlightsOn = ( lightsMode == "HEADLIGHTS" ) or ( headlightsAuto and ( automaticMode == "HEADLIGHTS" ) )
+				-- Parking lights are also on whenever the headlights are.
+				local parkingOn = headlightsOn or ( lightsMode == "PARKING" ) or ( headlightsAuto and ( automaticMode == "PARKING" ) )
+
+				nextH = 32
+				HUD.StandardLightingIndicator( mainX, nextY, mainWidth, leftSignal, rightSignal, headlightsAuto, headlightsOn, parkingOn )
+				nextY = ( nextY + nextH + margin )
+			end
+
 			local priChannel = "Emergency.Warning"
 			local priMode = target.CurrentModes[priChannel]
-
-			local schema = target:GetInputSchema()
 
 			if ( schema[priChannel] ) then 
 				local priData = schema[priChannel][priMode]
@@ -725,7 +909,7 @@ hook.Add( "HUDPaint", "Photon2:RenderHudRT", function()
 					-- Siren 1 Indicator
 					local sirenDisplay
 					local label = target.CurrentModes["Emergency.Siren"]
-					local icon = icons["speaker"]
+					local icon = toneIcons["speaker"]
 					local sirenSelection = siren1.OrderedTones[target.CurrentModes["Emergency.Siren"]] or -1
 					local indicatorMode = 0
 
@@ -740,7 +924,7 @@ hook.Add( "HUDPaint", "Photon2:RenderHudRT", function()
 					end
 
 					if (sirenDisplay) then
-						icon = icons[sirenDisplay.Icon] or icons["siren"]
+						icon = toneIcons[sirenDisplay.Icon] or toneIcons["siren"]
 						label = sirenDisplay.Label
 					end
 
@@ -755,7 +939,7 @@ hook.Add( "HUDPaint", "Photon2:RenderHudRT", function()
 				else
 					nextH = 32
 					HUD.DiscreteIndicator( mainX, nextY, mainWidth, 
-						icons["speaker"], 
+						toneIcons["speaker"], 
 						"ERROR", 
 						0, 
 						0, 
@@ -812,7 +996,7 @@ hook.Add( "HUDPaint", "Photon2:RenderHudRT", function()
 			HUD.FunctionsIndicator( mainX, nextY, mainWidth - 52 - margin, 48, 2, indicators )
 
 			-- The scene light indicator is currently fixed at 52x48
-			HUD.SceneLightingIndicator( mainX + ( mainWidth - 52 - margin ) + margin, nextY, vehicleIcon, 
+			HUD.SceneLightingIndicator( mainX + ( mainWidth - 52 - margin ) + margin, nextY, iconVehicle, 
 				target.CurrentModes["Emergency.SceneForward"] ~= "OFF", 
 				target.CurrentModes["Emergency.SceneForward"] == "FLOOD", 
 				target.CurrentModes["Emergency.SceneRight"] ~= "OFF",

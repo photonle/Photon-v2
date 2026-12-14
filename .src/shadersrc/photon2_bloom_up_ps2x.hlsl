@@ -1,8 +1,15 @@
 // Photon 2 shader bloom: upsample one mip level.
 //
-//   up[i] = down[i] + spread * tent9( up[i+1] )
+//   up[i] = ( down[i] + spread3 * tent9( up[i+1] ) ) * outScale
 //
 // The add happens here with two textures, so no blend state is involved.
+//
+// Fringe: spread3 gives each colour channel its own weight for the wider level, so one
+// channel reaches further than the others and tints the wide part of the glow. outScale is
+// 1 1 1 on every level except level 1, where it can rescale each channel so its total
+// weight matches the scalar spread's (see applyTunables in cl_render_bloom_shader.lua).
+// With ph2_bloom_shader_fringe 0, spread3 is the scalar spread on all three channels and
+// outScale is 1 1 1.
 //
 // $basetexture = up[i+1] (the smaller level; down[N] when i + 1 = N)
 // $texture1    = down[i] (same size as the destination)
@@ -12,7 +19,8 @@
 //   c0.zw  destination size in pixels
 //   c1.x   half-pixel UV correction (0 or 1)
 //   c1.y   tent radius, in $basetexture texels
-//   c1.z   spread (weight of the wider level)
+//   c2.xyz per-channel spread (weight of the wider level)
+//   c3.xyz per-channel output scale
 
 #include "photon2_bloom_common.hlsl"
 
@@ -20,7 +28,8 @@
 #define DestSize  Constants0.zw
 #define UVFix     Constants1.x
 #define Radius    Constants1.y
-#define Spread    Constants1.z
+#define Spread3   Constants2.xyz
+#define OutScale  Constants3.xyz
 
 float4 main( PS_INPUT i ) : COLOR
 {
@@ -44,5 +53,5 @@ float4 main( PS_INPUT i ) : COLOR
 
 	float3 sameLevel = tex2D( Tex1, uv ).rgb;
 
-	return float4( sameLevel + Spread * tent, 1.0 );
+	return float4( ( sameLevel + Spread3 * tent ) * OutScale, 1.0 );
 }

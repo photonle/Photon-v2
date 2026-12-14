@@ -14,7 +14,7 @@ local convarEnabled = GetConVar( "ph2_hud_enabled" )
 local PANEL = {}
 PANEL.AllowAutoRefresh = true
 PANEL.PrimaryWidth = 150
-PANEL.CanvasSize = { Width = 340, Height = 210 }
+PANEL.CanvasSize = { Width = 340, Height = 244 }
 
 
 function PANEL:Init()
@@ -292,7 +292,7 @@ function PANEL:Setup()	self:SetSize( 720, 720 )
 	local content = vgui.Create( "Photon2HUD", self )
 	self.Content = content
 	content:SetPos( 0, 24 )
-	content:SetSize( 340, 210 )
+	content:SetSize( content.CanvasSize.Width, content.CanvasSize.Height )
 end
 
 function PANEL:PostAutoRefresh()

@@ -262,6 +262,8 @@ local bloomPresetConVars = {
 	ShaderSpread 			= { "ph2_bloom_shader_spread", "Float" },
 	ShaderRadius 			= { "ph2_bloom_shader_radius", "Float" },
 	ShaderShoulder 			= { "ph2_bloom_shader_shoulder", "Float" },
+	ShaderSpill 			= { "ph2_bloom_shader_spill", "Float" },
+	ShaderFringe 			= { "ph2_bloom_shader_fringe", "Float" },
 	ShaderLevels 			= { "ph2_bloom_shader_levels", "Int" },
 }
 
