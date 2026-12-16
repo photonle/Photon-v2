@@ -21,6 +21,7 @@ CreateClientConVar( "ph2_enable_projectedtextures_mp", "0", true, true, "If proj
 CreateClientConVar( "ph2_enable_subtractive_sprites", "1", true, false, "If subtractive sprite effects should be enabled (2D lighting)." )
 CreateClientConVar( "ph2_enable_additive_sprites", "1", true, false, "If additive sprite effects should be enabled (2D lighting)." )
 CreateClientConVar( "ph2_enable_overexposure_sprites", "1", true, false, "If overexposure sprite effects should be enabled (2D lighting)." )
+CreateClientConVar( "ph2_holiday_mode", "2", true, false, "Holiday Mode recolors blue and amber emergency lights to green and white. 0 = Off, 1 = On, 2 = Automatic.", 0, 2 )
 
 CreateClientConVar( "ph2_enable_doppler", "1", true, false, "If sounds such as sirens should rise in pitch as they approach and fall as they move away (Doppler effect).", 0, 1 )
 CreateClientConVar( "ph2_enable_doppler_own_vehicle", "1", true, false, "If the Doppler effect should also apply to the vehicle you are sitting in. While it does, moving the camera around the vehicle shifts its siren pitch.", 0, 1 )

@@ -30,8 +30,11 @@ Element.States = {
 	["R"] = { 
 		Color = PhotonColor( 255, 0, 0 ),
 	},
-	["B"] = { 
+	["B"] = {
 		Color = PhotonColor( 0, 0, 255 ),
+	},
+	["G"] = {
+		Color = PhotonColor( 0, 255, 0 ),
 	},
 	["W"] = { 
 		Color = PhotonColor( 255, 255, 255 ),

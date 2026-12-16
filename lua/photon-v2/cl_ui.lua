@@ -515,6 +515,16 @@ function Photon2.UI.PopulateMenuBar()
 		end
 
 		renderOptionsMenu:AddSpacer()
+
+		local holidayModeOption = renderOptionsMenu:AddOption( "Holiday Mode" )
+		local holidayModeMenu = holidayModeOption:AddSubMenu()
+		holidayModeMenu:SetDeleteSelf( false )
+		-- On and off values match so each entry behaves like a radio button.
+		holidayModeMenu:AddCVar( "Automatic", "ph2_holiday_mode", "2", "2" )
+		holidayModeMenu:AddCVar( "On", "ph2_holiday_mode", "1", "1" )
+		holidayModeMenu:AddCVar( "Off", "ph2_holiday_mode", "0", "0" )
+
+		renderOptionsMenu:AddSpacer()
 		renderOptionsMenu:AddOption( "Effects Options...", function()
 			Photon2.UI.GetOrCreatePhotonMenu():SetTab( "Effects" )
 		end)

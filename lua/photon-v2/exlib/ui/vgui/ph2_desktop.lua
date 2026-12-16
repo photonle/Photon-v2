@@ -114,6 +114,13 @@ function PANEL:SetupRenderOptions()
 	form:AddParagraph( "Adjust the settings on this page to customize light appearance and performance options." )
 	form:CreateCheckBoxProperty( { "ph2_enable_projectedtextures_mp", "Bool" }, "Projected Textures", true, { Descriptor = "Enable in multiplayer (expensive)" } )
 	form:AddDivider()
+	form:AddParagraph( "Holiday Mode replaces blue and amber emergency lights with green and white." )
+	form:CreateComboBoxProperty( { "ph2_holiday_mode", "String" }, "Holiday Mode", "Automatic", {
+		{ "Automatic", "2" },
+		{ "On", "1" },
+		{ "Off", "0" },
+	})
+	form:AddDivider()
 	form:AddParagraph( "You can select a Graphics Preset to improve performance or enhance appearance." )
 	form:CreateComboBoxProperty( "ph2_bloom_preset", "Graphics Preset", "Select...", { 
 		{ "High Performance", "HighPerformance" },

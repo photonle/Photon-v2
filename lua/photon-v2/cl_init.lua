@@ -1,6 +1,7 @@
 include("sh_init.lua")
 include("cl_mesh_cache.lua")
 include("cl_convars.lua")
+include("cl_holiday.lua")
 include("cl_net.lua")
 include("cl_render.lua")
 include("cl_dynamic_materials.lua")

@@ -156,12 +156,23 @@ function Light:AddInput( sequenceId, priority )
 	self:SortInputActions()
 end
 
+-- Returns the state table that should actually be rendered. Allows client-side
+-- cosmetic overrides (Holiday Mode) without altering the element's states.
+---@param state PhotonElementState
+---@return PhotonElementState
+function Light:GetRenderState( state )
+	if ( CLIENT and Photon2.Holiday and Photon2.Holiday.IsActive() ) then
+		return Photon2.Holiday.GetState( self, state )
+	end
+	return state
+end
+
 function Light:ReapplyState()
-	if ( self.StateProxy ) then 
+	if ( self.StateProxy ) then
 		self:UpdateProxyState()
 		return
 	end
-	self:OnStateChange( self.States[self.CurrentStateId] )
+	self:OnStateChange( self:GetRenderState( self.States[self.CurrentStateId] ) )
 end
 
 -- Registers what state the element should have in a sequence.
@@ -303,7 +314,7 @@ function Light:UpdateState( force )
 		self.StateProxy = self.States[state].Proxy
 		self.CurrentStateProxyId = nil
 		-- print("Setting light state to: " .. tostring(state))
-		self:OnStateChange( self.States[state] )
+		self:OnStateChange( self:GetRenderState( self.States[state] ) )
 	end
 
 	-- Set light to auto-deactivate when it has no more inputs
@@ -313,7 +324,7 @@ function Light:UpdateState( force )
 			-- and ( state ~= self.CurrentStateId )
 		then
 			-- ErrorNoHalt("deactivation state:" .. tostring( self.DeactivationState ))
-			self:OnStateChange( self.States[self.DeactivationState] )
+			self:OnStateChange( self:GetRenderState( self.States[self.DeactivationState] ) )
 		else
 			self.Deactivate = true
 		end
@@ -337,7 +348,7 @@ function Light:UpdateProxyState()
 	-- print("proxyStateId: " .. tostring(proxyStateId))
 	if ( self.CurrentStateProxyId == proxyStateId ) then return end
 	self.CurrentStateProxyId = proxyStateId
-	self:OnStateChange( self.States[proxyStateId] )
+	self:OnStateChange( self:GetRenderState( self.States[proxyStateId] ) )
 end
 
 -- Marks the light as "activated" to enable rendering optimizations
