@@ -115,17 +115,8 @@ function Light.New( light, template )
 	
 	setmetatable( light, { __index = (template or PhotonElementMesh ) } )
 
-	-- error("new light?")
-	-- Convert material names into IMaterial objects
-
-	if ( isstring( light.DrawMaterial ) ) then
-		light.DrawMaterial = Material( light.DrawMaterial --[[@as string]] )
-	end
-
-	if ( isstring( light.BloomMaterial ) ) then
-		light.BloomMaterial = Material( light.BloomMaterial --[[@as string]] )
-	end
-
+	-- DrawMaterial and BloomMaterial stay names here. Light:Initialize turns them into
+	-- IMaterial objects.
 
 	return light
 end
@@ -142,6 +133,22 @@ function Light.NewTemplate( data )
 end
 
 function Light:Initialize( id, component )
+	-- Lazy loading of materials, as on PhotonElement2D. Here self is the compiled element, which
+	-- every spawned copy shares, so each name is looked up once. It is not done when the
+	-- component compiles: a vehicle's equipment entries compile while the libraries load, before
+	-- any PhotonMaterial is generated, and Material() returns the error material for a name
+	-- that does not exist yet.
+	if ( isstring( self.DrawMaterial ) ) then
+		self.DrawMaterial = Material( self.DrawMaterial --[[@as string]] )
+	end
+
+	if ( isstring( self.BloomMaterial ) ) then
+		self.BloomMaterial = Material( self.BloomMaterial --[[@as string]] )
+	end
+
+	-- The same for the materials its states name.
+	PhotonElementMeshState.ResolveMaterials( self.States )
+
 	self = PhotonElement.Initialize( self, id, component ) --[[@as PhotonElementMesh]]
 	local parentEntity = component.Entity
 	self.Matrix = Matrix()
@@ -320,6 +327,7 @@ function Light:OnStateChange( state )
 	self.IntensityGainFactor = state.IntensityGainFactor
 	self.IntensityLossFactor = state.IntensityLossFactor
 
+	-- IMaterial objects or nil, never names: see PhotonElementMeshState.ResolveMaterials.
 	self.DrawMaterial = state.DrawMaterial
 	self.BloomMaterial = state.BloomMaterial
 

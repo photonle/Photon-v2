@@ -207,6 +207,8 @@ function Light:Initialize( id, component )
 
 	if ( CLIENT ) then
 		resolveQuad( self )
+		-- As PhotonElementMesh.Initialize does, which this class does not call.
+		PhotonElementMeshState.ResolveMaterials( self.States )
 	end
 
 	return self
