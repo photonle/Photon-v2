@@ -241,7 +241,7 @@ PhotonMaterial = PhotonMaterial
 ---@class PhotonEquipmentEntityProperties : PhotonEquipmentEntryProperties
 ---@field Position Vector Local position.
 ---@field Angles Angle Local angles.
----@field Scale? number Entity scale.
+---@field Scale? number|Vector Entity scale. A Vector scales each axis separately.
 ---@field SubMaterials? table<integer | string, string>
 ---@field BodyGroups? table<string, integer | string>
 ---@field PoseParameters? table<string, number>

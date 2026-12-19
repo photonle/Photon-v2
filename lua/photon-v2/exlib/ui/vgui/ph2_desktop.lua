@@ -173,6 +173,22 @@ function PANEL:SetupRenderOptions()
 	form:CreateNumericSlider( { "ph2_bloom_shader_fringe", "Float" }, "Fringe", 0, 0, 2, 2 )
 	local maxLevels = ( Photon2.RenderBloomShader and Photon2.RenderBloomShader.MaxLevels ) or 8
 	form:CreateNumericSlider( { "ph2_bloom_shader_levels", "Int" }, "Levels", 0, 1, maxLevels, 0 )
+	form:AddButton( "Reset to Default", function()
+		-- The defaults come from the ConVars themselves (cl_convars.lua), so they are not repeated here.
+		for _, name in ipairs( {
+			"ph2_bloom_shader_intensity",
+			"ph2_bloom_shader_source",
+			"ph2_bloom_shader_shoulder",
+			"ph2_bloom_shader_spread",
+			"ph2_bloom_shader_radius",
+			"ph2_bloom_shader_spill",
+			"ph2_bloom_shader_fringe",
+			"ph2_bloom_shader_levels",
+		} ) do
+			local convar = GetConVar( name )
+			convar:SetString( convar:GetDefault() )
+		end
+	end )
 	form:EndSection()
 
 	-- Follows the ConVar rather than the combo box, so the menu bar toggle and the console

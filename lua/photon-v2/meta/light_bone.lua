@@ -61,14 +61,11 @@ end
 function Element:Initialize( id, component )
 	self = PhotonElement.Initialize( self, id, component ) --[[@as PhotonElementBone]]
 	
-	local parentEntity = component.Entity
-
+	-- Looked up now rather than on a timer: the model is already set
+	-- (PhotonBaseEntity.Initialize), and a timer can fire after the entity
+	-- has been removed.
 	if ( isstring( self.Bone ) ) then
-		parentEntity:SetupBones()
-		timer.Simple(0.1, function()
-			if ( not IsValid( parentEntity ) ) then return end
-			self.BoneId = parentEntity:LookUpBoneOrError( self.Bone )
-		end)
+		self.BoneId = component.Entity:LookUpBoneOrError( self.Bone )
 	end
 	return self
 end

@@ -10,6 +10,11 @@ local print = Photon2.Debug.Print
 
 local RealTime = RealTime
 
+-- When true, a component with no active sequence stops running its elements on each frame
+-- tick, after one last pass has put every element in its resting state. Set to false to
+-- tick every component on every frame, e.g. to compare performance.
+local SKIP_IDLE_FRAME_TICKS = true
+
 ---@class PhotonLightingComponent : PhotonBaseEntity
 ---@field Name string
 ---@field Ancestors table<string, boolean>
@@ -36,6 +41,7 @@ local RealTime = RealTime
 ---@field IsPaused boolean If component timing is paused.
 ---@field UseStrictFrameTiming boolean (Default = `true`) If false, frame timing will be never be faster than the client's current FPS. 
 ---@field ManualFrameDuration number Frame duration used in debugging.
+---@field IdleSettled? boolean (Internal) True while the component has no active sequence and its elements hold their resting states. Frame ticks skip it.
 local Component = exmeta.New()
 
 local Builder = Photon2.ComponentBuilder
@@ -604,8 +610,9 @@ function Component:Pulse( frameChange )
 	end
 
 	if ( frameChange ) then
-		for i=1, #self.Elements do
-			self.Elements[i]:UpdateState()
+		local elements = self.Elements
+		for i=1, #elements do
+			elements[i]:UpdateState()
 		end
 	end
 end
@@ -744,6 +751,7 @@ function Component:RegisterActiveSequence( sequence )
 	-- local sequence = self.Segments[segmentName].Sequences[sequence]
 	-- printf("Adding sequence [%s]", sequence.Name)
 	self.ActiveSequences[sequence] = true
+	self.IdleSettled = false
 
 	if ( sequence.AcceptControllerPulse ) then
 		self.ActiveIndependentSequences[sequence] = true
@@ -760,6 +768,7 @@ function Component:RemoveActiveSequence( sequence )
 	self.ActiveSequences[sequence] = nil
 	self.ActiveIndependentSequences[sequence] = nil
 	self.ActiveDependentSequences[sequence] = nil
+	self.IdleSettled = false
 end
 
 function Component:SetFrameIndex( index )
@@ -767,8 +776,9 @@ function Component:SetFrameIndex( index )
 	for sequence, _ in pairs( self.ActiveSequences ) do
 		sequence:IncrementFrame( self.FrameIndex, true )
 	end
-	for i=1, #self.Elements do
-		self.Elements[i]:UpdateState()
+	local elements = self.Elements
+	for i=1, #elements do
+		elements[i]:UpdateState()
 	end
 end
 
@@ -787,42 +797,51 @@ function Component:IndependentFrameTick( all, change )
 		end
 	end
 
-	for i=1, #self.Elements do
-		self.Elements[i]:UpdateState()
+	local elements = self.Elements
+	for i=1, #elements do
+		elements[i]:UpdateState()
 	end
 end
 
 ---@param all? boolean If true, all sequences will be ticked. If false, only dependent sequences will be ticked. (I don't remember what this means)
 ---@param noIncrement? boolean If true, the current frame is reapplied and not incremented.
 function Component:FrameTick( all, noIncrement )
+	if ( SKIP_IDLE_FRAME_TICKS and self.IdleSettled and ( not all ) and ( not noIncrement ) ) then return end
+
+	local controller = self.PhotonController
 
 	if ( noIncrement ) then
 		for sequence, _ in pairs( self.ActiveSequences ) do
-			sequence:ApplyCurrentFrame( self.PhotonController.Frame )
+			sequence:ApplyCurrentFrame( controller.Frame )
 		end
 	else
 		if ( all ) then
 			for sequence, _ in pairs( self.ActiveSequences ) do
-				sequence:IncrementFrame( self.PhotonController.Frame )
+				sequence:IncrementFrame( controller.Frame )
 			end
 		else
 			for sequence, _ in pairs( self.ActiveDependentSequences ) do
-				sequence:IncrementFrame( self.PhotonController.Frame )
+				sequence:IncrementFrame( controller.Frame )
 			end
 		end
 	end
 
-	for i=1, #self.Elements do
-		self.Elements[i]:UpdateState()
+	local elements = self.Elements
+	for i=1, #elements do
+		elements[i]:UpdateState()
 	end
+
+	-- With no sequence running, the pass above has left every element in its resting state.
+	self.IdleSettled = ( next( self.ActiveSequences ) == nil )
 end
 
 function Component:RemoveVirtual()
 	if ( not self.IsVirtual ) then
 		error("Cannot call Component:VirtualRemove() on non-virtual components.")
 	end
-	for i=1, #self.Elements do
-		self.Elements[i]:DeactivateNow()
+	local elements = self.Elements
+	for i=1, #elements do
+		elements[i]:DeactivateNow()
 	end
 end
 

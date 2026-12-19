@@ -271,15 +271,16 @@ function Vehicle.New( data )
 
 	local title = data.Title
 	local invalidVehicle = false
-	local glideVehicle = false
+	-- True when the target is a scripted entity (e.g. a Glide vehicle) instead of a Vehicles list entry
+	local entityVehicle = false
 
 	---@type VehicleTable
 	local target = list.GetForEdit( "Vehicles" )[data.Vehicle]
 	if ( not target ) then
-		target = scripted_ents.GetList()[data.Vehicle].t --glide compat (and possibly other entity based vehicles, havent tested)
-		if target.GlideCategory then
-			glideVehicle = true
-		end
+		-- Glide compat (and possibly other entity-based vehicles, not yet tested)
+		local scriptedEntity = scripted_ents.GetList()[data.Vehicle]
+		target = scriptedEntity and scriptedEntity.t
+		entityVehicle = ( target ~= nil )
 		if ( not target ) then
 			warn("Vehicle target [" .. tostring(data.Vehicle) .. "] does not appear to exist. Ensure the name is correct and you have the required addons.")
 			target = Vehicle.GetError()
@@ -486,7 +487,12 @@ function Vehicle.New( data )
 
 	if ( not data.Default ) then	
 	-- Generate table for Vehicles list table
-		local vehicleTable				 = Vehicle.CopyVehicle( data.Vehicle )
+		local vehicleTable
+		if ( entityVehicle ) then
+			vehicleTable = Vehicle.CreateEntityVehicleEntry( data.Vehicle )
+		else
+			vehicleTable = Vehicle.CopyVehicle( data.Vehicle )
+		end
 		vehicleTable.Base				 = data.Vehicle
 		vehicleTable.Author				 = data.Author
 		vehicleTable.Category			 = data.Category or target.Category
@@ -549,4 +555,27 @@ function Vehicle.CopyVehicle( name )
 		end
 	end
 	return copy
+end
+
+
+-- Builds a Vehicles list entry for a vehicle that is a scripted entity (such as
+-- a Glide vehicle), which has no list entry for CopyVehicle to copy. Sandbox's
+-- vehicle spawner creates the entity from this entry's Class and sets
+-- .VehicleName, which is how the spawned vehicle finds its profile. Glide's
+-- ENT:Initialize then sets the chassis model and physics itself.
+---@param class string Entity class name.
+---@return VehicleTable
+function Vehicle.CreateEntityVehicleEntry( class )
+	-- scripted_ents.Get includes fields inherited from the base class
+	local entityTable = scripted_ents.Get( class ) or {}
+	local offset = entityTable.SpawnPositionOffset
+	return {
+		Name		= entityTable.PrintName or class,
+		Class		= class,
+		Model		= entityTable.Model or entityTable.ChassisModel,
+		Category	= entityTable.Category,
+		-- How far above the hit position to spawn (Glide's spawn offset is server-side only)
+		Offset		= isvector( offset ) and offset.z or nil,
+		KeyValues	= {}
+	}
 end

@@ -22,6 +22,11 @@ Light.BloomMaterial = "photon/common/glow"
 Light.EnableDraw = true
 Light.EnableBloom = true
 
+-- How much light the mesh gives per unit of area, from 0 to 4, set on a template or on one
+-- element. It scales the light's glow under the shader bloom, so a small light can out-glow
+-- a large one; the light itself is drawn the same. See Photon2.RenderLightMesh.GetCaptureColor.
+Light.Brightness = 1
+
 Light.Intensity = 0
 Light.IntensityGainFactor = 2
 Light.IntensityLossFactor = 2
@@ -142,6 +147,8 @@ function Light:Initialize( id, component )
 	self.Matrix = Matrix()
 	self.DrawColor = PhotonElementColor()
 	self.BloomColor = PhotonElementColor()
+	-- BloomColor as the shader bloom's capture draws it: scaled for this light's Brightness.
+	self.CaptureColor = PhotonElementColor()
 	if ( isnumber( self.Scale ) ) then self.Scale = Vector( self.Scale --[[@as number]], self.Scale--[[@as number]], self.Scale--[[@as number]] ) end
 	
 	-- Fix for bizarre scaling bug in 64-bit game
@@ -223,10 +230,8 @@ function Light:DoPreRender()
 
 	self:UpdateProxyState()
 
-	self.Position, self.Angles = LocalToWorld( self.LocalPosition, self.LocalAngles, self.Parent:GetPos(), self.Parent:GetAngles() )
-
 	if ( self.BoneParent < 0 ) then
-		
+		self.Position, self.Angles = LocalToWorld( self.LocalPosition, self.LocalAngles, self.Parent:GetPos(), self.Parent:GetAngles() )
 	else
 		self.Parent:SetupBones()
 		local matrix = self.Parent:GetBoneMatrix( self.BoneParent --[[@as number]] )
@@ -259,6 +264,7 @@ function Light:DoPreRender()
 		end
 		self.DrawColor:SetIntensity( self.Intensity )
 		self.BloomColor:SetIntensity( self.Intensity )
+		self.CaptureColor:SetIntensity( self.Intensity )
 	end
 
 	if ( self.Proxies ) then
@@ -292,6 +298,7 @@ function Light:DoPreRender()
 		-- print( "PROXY!   ...   " .. tostring(self:GetProxy("R")))
 		self.DrawColor:SetIntensity( self.Intensity )
 		self.BloomColor:SetIntensity( self.Intensity )
+		self.CaptureColor:SetIntensity( self.Intensity )
 	end
 
 	return self
@@ -301,6 +308,9 @@ end
 function Light:OnStateChange( state )
 	self.DrawColor:SetTarget( state.DrawColor )
 	self.BloomColor:SetTarget( state.BloomColor )
+	if ( manager and manager.GetCaptureColor ) then
+		self.CaptureColor:SetTarget( manager.GetCaptureColor( state.BloomColor, self.Brightness ) )
+	end
 
 	self.IntensityTransitions = state.IntensityTransitions
 	self.TargetIntensity = state.Intensity
@@ -316,10 +326,12 @@ function Light:OnStateChange( state )
 		self.Intensity = self.TargetIntensity
 		self.DrawColor:SetIntensity( self.Intensity )
 		self.BloomColor:SetIntensity( self.Intensity )
+		self.CaptureColor:SetIntensity( self.Intensity )
 	else
 		self.Intensity = self.TargetIntensity
 		self.DrawColor:SetIntensity( self.Intensity )
 		self.BloomColor:SetIntensity( self.Intensity )
+		self.CaptureColor:SetIntensity( self.Intensity )
 	end
 
 end

@@ -28,6 +28,7 @@ COMPONENT.Templates = {
 		PodEmissive = {
 			Model = "models/schmal/fedsig_visionslr_pod_emis.mdl",
 			DrawMaterial = "schmal/photon/fedsig_visionslr/pod_emis",
+			Brightness = 3
 		}
 	},
 	["2D"] = {

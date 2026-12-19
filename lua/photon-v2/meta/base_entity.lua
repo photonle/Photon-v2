@@ -82,6 +82,9 @@ function ENT:Initialize( ent, controller, uiMode )
 	
 	if ( ent.GetClass and ( ent:GetClass() == "photon_entity" ) ) then
 		debug.setmetatable( ent:GetTable(), { __index = photonEnt } )
+		-- Set here, not in Setup(), because a lighting component initializes
+		-- its elements next and they look up bones by name on this model.
+		ent:SetModel( self.Model )
 	else
 		photonEnt.IsVirtual = true
 		-- local virtualEnt = setmetatable( {
@@ -107,7 +110,6 @@ end
 
 function ENT:Setup()
 	if ( not self.IsVirtual ) then
-		self.Entity:SetModel( self.Model )
 		self:SetupSubMaterials()
 		self:SetupBodyGroups()
 		self.Entity:SetupBones()
@@ -194,7 +196,9 @@ function ENT:SetupStaticBones()
 	if ( ( not IsValid( self:GetParent() ) ) and ( not self.IsVirtual ) ) or ( self.IsParentPending ) then
 		local this = self
 		timer.Simple( 0.001, function()
-			if ( not IsValid( this ) ) then return end
+			-- Remove() leaves the entity valid until the next tick, and bone
+			-- lookups on it fail, so IsValid() alone isn't enough here.
+			if ( not IsValid( this ) ) or ( this:IsMarkedForDeletion() ) then return end
 			this:SetupStaticBones()
 		end)
 		return
@@ -314,9 +318,6 @@ function ENT:UpdateMergedBones()
 		for boneId, data in pairs ( self.MergedBones.Bones ) do
 			local boneMatrix = parent:GetBoneMatrix( boneId )
 			local pos, ang = LocalToWorld( Vector( data.Data.Position ) * parent:GetModelScale(), data.Data.Angles, WorldToLocal( boneMatrix:GetTranslation(), boneMatrix:GetAngles(), self:GetPos(), self:GetAngles() ) )
-			print("updating merged bones-bones")
-			print(tostring(pos))
-			print(tostring(ang))
 			-- if ( boneId > 0 ) then
 				self:SetBonePosition( boneId, vectorZero, angleZero )
 				self:ManipulateBonePosition( boneId, pos )

@@ -1,0 +1,9 @@
+"UnlitGeneric"
+{
+	// Names the double takedown LEDs in models/schmal/whelen_liberty_48_lights.mdl so the
+	// photon_whe_liberty_48 component can find their meshes. Photon draws them with
+	// its own material; this one is only seen if the model is spawned by itself.
+	"$basetexture" "color/white"
+	"$translucent" "1"
+	"$nocull" "1"
+}

@@ -49,4 +49,5 @@ CreateClientConVar( "ph2_bloom_shader_float", "1", true, false, "Shader bloom: 1
 CreateClientConVar( "ph2_bloom_shader_refract", "1", true, false, "Shader bloom: refractive lenses that components declare bend and tint the glow of the lights behind them.", 0, 1 )
 CreateClientConVar( "ph2_bloom_shader_spill", "0", true, false, "Shader bloom: Color Bleed. Overexposed channels spill part of their excess into the others, shifting the hue near a light's centre. 0 = off.", 0 )
 CreateClientConVar( "ph2_bloom_shader_fringe", "0", true, false, "Shader bloom: Fringe. How much of ph2_bloom_shader_fringe_tint is applied to each channel's spread, tinting the outer glow. 0 = off.", 0 )
+CreateClientConVar( "ph2_bloom_shader_burn", "0", true, false, "Shader bloom: Highlight Burn. How quickly the bright detail of a mesh light turns white above ph2_bloom_shader_burn_threshold, where its glow overexposes. 0 = off.", 0 )
 CreateClientConVar( "ph2_bloom_shader_debug", "0", true, false, "Shader bloom debug view: 0 normal, 1 capture, 2 bloom, 3 mesh source, 4 light only, 10+i down[i], 20+i up[i].", 0 )

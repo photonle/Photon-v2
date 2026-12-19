@@ -22,9 +22,12 @@ local function invertColor( color )
 end
 
 function Photon2.RenderLight2D.OnPreRender()
+
 	local activeLights = this.Active
 	local nextTable = alternateActive
 	local start = SysTime()
+	-- Each light's DoPreRender reads this, so EyePos() is called once per pass, not once per light.
+	this.EyePos = EyePos()
 	for i=1, #activeLights do
 		if (activeLights[i]) then
 			nextTable[#nextTable+1] = activeLights[i]:DoPreRender()
@@ -94,8 +97,17 @@ local drawAdditive 		= GetConVar("ph2_enable_additive_sprites")
 local drawOverexposure 		= GetConVar("ph2_enable_overexposure_sprites")
 
 
-function Photon2.RenderLight2D.DrawBloom()
+-- Reused for every draw. The render functions read a colour when called and keep no reference.
+local scaledShapeColor = Color( 0, 0, 0 )
+
+-- Draws every active 2D light's shape in its glow colour.
+-- scale: the shader bloom's capture reference (Photon2.RenderLightMesh.CaptureReference).
+-- Its capture holds every light at that fraction of full scale, so the shapes are drawn
+-- darker by it. 2D lights have no Brightness of their own.
+---@param scale? number
+function Photon2.RenderLight2D.DrawBloom( scale )
 	if not ( drawBloom ) then return end
+	if ( scale == 1 ) then scale = nil end
 	local activeLights = this.Active
 	for i=1, #activeLights do
 		light = activeLights[i] --[[@as PhotonElement2D]]
@@ -105,7 +117,12 @@ function Photon2.RenderLight2D.DrawBloom()
 				-- render.DrawQuadEasy( light.Position, light.Angles:Forward(), light.Width * 1, light.Height * 1, invertColor( light.SourceFillColor ), light.Angles[3] - 180 )
 				-- render.DrawQuadEasy( light.Position, light.Angles:Forward(), light.Width * 1, light.Height * 1, Color(255,255,255,0), light.Angles[3] - 180 )
 			-- render.OverrideBlend( false )
-			render.DrawQuadEasy( light.Position, light.Angles:Forward(), light.Width, light.Height, light.ShapeGlowColor, light.Angles[3] - 180 )
+			local color = light.ShapeGlowColor
+			if ( scale ) then
+				scaledShapeColor.r, scaledShapeColor.g, scaledShapeColor.b = color.r * scale, color.g * scale, color.b * scale
+				color = scaledShapeColor
+			end
+			render.DrawQuadEasy( light.Position, light.ForwardNormal, light.Width, light.Height, color, light.Angles[3] - 180 )
 		end
 	end
 end
@@ -126,6 +143,13 @@ local lightLevelLerped = 0
 
 local whiteAmount = 192
 
+local math_min = math.min
+
+-- Reused for every draw. The render functions read a colour when called and keep no reference.
+local innerGlowFaint = Color( 0, 0, 0, 64 )
+local innerGlowFull = Color( 0, 0, 0, 255 )
+local overexposedColor = Color( 0, 0, 0 )
+
 function Photon2.RenderLight2D.Render()
 	local start = SysTime()
 	-- if true then return end
@@ -134,9 +158,16 @@ function Photon2.RenderLight2D.Render()
 	-- render.SetColorModulation(255,255,0)
 	-- render.OverrideBlendFunc()
 
-	render.OverrideColorWriteEnable( true, true )
 	local activeLights = this.Active
+	if ( #activeLights == 0 ) then
+		this.RenderTime = 0
+		return
+	end
+
+	render.OverrideColorWriteEnable( true, true )
 	local shouldDrawAdditive = drawAdditive:GetBool()
+	local shouldDrawSubtractive = drawSubtractive:GetBool()
+	local shouldDrawOverexposure = drawOverexposure:GetBool()
 	-- benchmark test
 
 	-- local vectors = {}
@@ -156,7 +187,7 @@ function Photon2.RenderLight2D.Render()
 				
 				local subDot = math.pow( light.ViewDot, 1.2 ) * 0.9
 
-				if (drawSubtractive:GetBool()) then
+				if ( shouldDrawSubtractive ) then
 					render.OverrideBlend( true, 1, 1, 2, 0, 0, 0 )
 					render.SetMaterial( mat1 )
 					render.DrawSprite( light.EffectPosition, (subtractiveGlowOuter * light.Scale * light.Intensity) * subDot, (subtractiveGlowOuter * light.Scale * light.Intensity) * subDot, light.GlowColor )
@@ -171,12 +202,16 @@ function Photon2.RenderLight2D.Render()
 				
 				if ( shouldDrawAdditive ) then
 					local newDot = math.pow( light.ViewDot, 1.5 ) * 1.3
+					local inner = light.InnerGlowColor
+					local r, g, b = math_min( inner.r, 255 ), math_min( inner.g, 255 ), math_min( inner.b, 255 )
+					innerGlowFaint.r, innerGlowFaint.g, innerGlowFaint.b = r, g, b
+					innerGlowFull.r, innerGlowFull.g, innerGlowFull.b = r, g, b
 
 					render.SetMaterial( mat1_add )
-					render.DrawSprite( light.EffectPosition, (glow1 * light.Scale * light.Intensity) * newDot, (glow1 * light.Scale * light.Intensity) * newDot, ColorAlpha(light.InnerGlowColor, 64) )
+					render.DrawSprite( light.EffectPosition, (glow1 * light.Scale * light.Intensity) * newDot, (glow1 * light.Scale * light.Intensity) * newDot, innerGlowFaint )
 					
 					render.SetMaterial( mat_add )
-					render.DrawSprite( light.EffectPosition, (glow2 * light.Scale * light.Intensity) * newDot, (glow2 * light.Scale * light.Intensity) * newDot, ColorAlpha(light.InnerGlowColor, 255) )
+					render.DrawSprite( light.EffectPosition, (glow2 * light.Scale * light.Intensity) * newDot, (glow2 * light.Scale * light.Intensity) * newDot, innerGlowFull )
 					
 					if ( light.LightMatrixEnabled ) then
 						for i=1, #light.WorldLightMatrix do
@@ -187,11 +222,17 @@ function Photon2.RenderLight2D.Render()
 			end
 		end
 
+		-- The overexposure level is sampled once, on the first light that needs it.
+		local levelSampled = false
+		local lerpFraction = FrameTime() * 0.4
 		for i=1, #activeLights do
 
 			light = activeLights[i] --[[@as PhotonElement2D]]
 
 			if ( not light or not light.ShouldDraw or light.CurrentStateId == "OFF" or light.UIMode ) then continue end
+
+			local forward = light.ForwardNormal
+			local roll = light.Angles[3] - 180
 
 			if ( light.Detail and drawDetail ) then
 				-- render.PushFilterMag( TEXFILTER.POINT )
@@ -200,16 +241,26 @@ function Photon2.RenderLight2D.Render()
 				-- render.DrawQuadEasy( light.Position, light.Angles:Forward(), light.Width * 1, light.Height * 1, light.SourceDetailColor, light.Angles[3] - 180 )
 				
 				render.OverrideBlend( true, 1, 1, 2, 0, 0, 0 )
-					render.DrawQuadEasy( light.Position, light.Angles:Forward(), light.Width * 1, light.Height * 1, invertColor( light.SourceFillColor ), light.Angles[3] - 180 )
+					render.DrawQuadEasy( light.Position, forward, light.Width * 1, light.Height * 1, invertColor( light.SourceFillColor ), roll )
 				render.OverrideBlend( false, 0, 0, 0 )
-				if drawOverexposure:GetBool() then
-					lightLevel = math.Clamp(whiteAmount - (render.ComputeLighting(EyePos(), Vector(0,0,1)):Length() * whiteAmount), 0, whiteAmount)
-					lightLevelLerped = Lerp(FrameTime()*0.4, lightLevelLerped or lightLevel, lightLevel)
-					detailColShifted = Color(light.SourceDetailColor.r + (lightLevelLerped * light.Intensity), light.SourceDetailColor.g + (lightLevelLerped * light.Intensity), light.SourceDetailColor.b + (lightLevelLerped * light.Intensity))
+				if ( shouldDrawOverexposure ) then
+					if ( not levelSampled ) then
+						lightLevel = math.Clamp( whiteAmount - ( Photon2.Render.GetEyeLightLevel() * whiteAmount ), 0, whiteAmount )
+						levelSampled = true
+					end
+					-- Advanced once per light drawn, not once per frame, so how fast the effect
+					-- adapts depends on how many lights are drawn.
+					lightLevelLerped = Lerp( lerpFraction, lightLevelLerped or lightLevel, lightLevel )
+					local shift = lightLevelLerped * light.Intensity
+					local detail = light.SourceDetailColor
+					overexposedColor.r = math_min( detail.r + shift, 255 )
+					overexposedColor.g = math_min( detail.g + shift, 255 )
+					overexposedColor.b = math_min( detail.b + shift, 255 )
+					detailColShifted = overexposedColor
 				else
 					detailColShifted = light.SourceDetailColor
 				end
-				render.DrawQuadEasy( light.Position, light.Angles:Forward(), light.Width * 1, light.Height * 1, detailColShifted, light.Angles[3] - 180 )
+				render.DrawQuadEasy( light.Position, forward, light.Width * 1, light.Height * 1, detailColShifted, roll )
 				-- render.PopFilterMag()
 				-- render.PopFilterMin()
 			end
@@ -222,7 +273,7 @@ function Photon2.RenderLight2D.Render()
 					-- render.DrawQuadEasy( light.Position, light.Angles:Forward(), light.Width * 1, light.Height * 1, invertColor( light.SourceFillColor ), light.Angles[3] - 180 )
 				-- render.OverrideBlend( false )
 				
-				render.DrawQuadEasy( light.Position, light.Angles:Forward(), light.Width * 1, light.Height * 1, light.ShapeGlowColor, light.Angles[3] - 180 )
+				render.DrawQuadEasy( light.Position, forward, light.Width * 1, light.Height * 1, light.ShapeGlowColor, roll )
 			end
 			
 		end

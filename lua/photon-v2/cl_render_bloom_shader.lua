@@ -7,7 +7,7 @@
 	pass. All blurring and compositing happens in custom pixel shaders: sources and the build
 	script are in .src/shadersrc/, compiled output in shaders/fxc/.
 
-	Two global tone mapping effects change the colour across a glow. Both are off at 0, where
+	Three global tone mapping effects change the colour across a glow. All are off at 0, where
 	the shaders reduce to plain blur and shoulder.
 	  ph2_bloom_shader_spill   Color Bleed, in the composite. Where a channel overexposes, part
 	                           of its excess moves into the other channels, so the hue shifts
@@ -17,16 +17,40 @@
 	  ph2_bloom_shader_fringe  Fringe, in the upsample. Each channel gets its own spread, so one
 	                           reaches further than the others and tints the wide part of the
 	                           glow at any brightness.
-	Both act on the blurred result. Lens refraction (cl_render_bloom_refract.lua) acts on the
-	capture before the blur, so the two compose. The sharp mesh term and the 2D sprites drawn
-	into the scene keep their authored colours. Nothing after the capture knows which light a
-	pixel came from, so both are global rules; per-light variety comes from emitted colour.
+	  ph2_bloom_shader_burn    Highlight Burn, in the composite. Where the glow overexposes,
+	                           the bright detail of a mesh light's own texture burns out to
+	                           white, or to the colour the burn weights give, so it still
+	                           reads against the coloured glow that Color Bleed has filled in
+	                           around it. Scaled by what the soft clip takes off the glow, so
+	                           this too does nothing with ph2_bloom_shader_shoulder at 0.
+	Color Bleed and Fringe act on the blurred result. Lens refraction
+	(cl_render_bloom_refract.lua) acts on the capture before the blur, so they compose.
+	Highlight Burn acts on the sharp mesh term, which otherwise keeps its authored colours, as
+	do the 2D sprites drawn into the scene. Nothing after the capture knows which light a
+	pixel came from, so all three are global rules; per-light variety comes from emitted colour.
+
+	Brightness: a mesh light's Brightness (1 by default, up to 4) is how much light it gives
+	per unit of area, so a small light can out-glow a large one. The capture is 8-bit and has
+	no room above full scale, so the scale is moved instead: a Brightness 1 light draws its
+	bloom colour at half of full scale (Photon2.RenderLightMesh.CaptureReference), which the
+	squaring decode makes a quarter of the energy, and a Brightness 4 light draws at full
+	scale. The composite's gain is multiplied back up by 4, so a Brightness 1 light glows as
+	it always did. Everything else in the capture is brought to the same scale: whatever the
+	mesh lights' own draw leaves under a see-through bloom material is multiplied down in
+	place (scaleCapture), and the 2D shapes are drawn at the reference.
 
 	Test convars, not saved, hold the weights:
 	  ph2_bloom_shader_spill_r "g b"        shares of overexposed red that go to green, to blue
 	  ph2_bloom_shader_spill_g "r b"        shares of overexposed green that go to red, to blue
 	  ph2_bloom_shader_spill_b "r g"        shares of overexposed blue that go to red, to green
 	  ph2_bloom_shader_fringe_tint "r g b"  per-channel multiplier on the spread at fringe 1
+	  ph2_bloom_shader_burn_threshold       brightness of the mesh light as drawn (0 to 1)
+	                                        above which Highlight Burn starts
+	  ph2_bloom_shader_burn_r "g b"         how far burning red lifts green, blue
+	  ph2_bloom_shader_burn_g "r b"         how far burning green lifts red, blue
+	  ph2_bloom_shader_burn_b "r g"         how far burning blue lifts red, green
+	                                        (all at 1 burns every colour to white; red's
+	                                        at "1 0" burns red to yellow)
 
 	If a compiled shader is missing or a material fails to load, Ready is set to false, one
 	warning is logged and the standard path keeps running.
@@ -54,7 +78,7 @@ local info, warn, warnOnce = Photon2.Debug.Declare( "ShaderBloom" )
 -- Bump after recompiling any shader. The engine caches a compiled shader by name for the
 -- whole session, so a rebuilt shader under an old name is not picked up until a restart.
 -- .src/shadersrc/build_shaders.ps1 reads this line to name its output.
-local SHADER_VERSION = 2
+local SHADER_VERSION = 4
 
 -- Deepest chain allowed (also the number of levels listed in the debug menu).
 local MAX_LEVELS = 8
@@ -106,9 +130,13 @@ local cvarRadius = GetConVar( "ph2_bloom_shader_radius" )
 local cvarShoulder = GetConVar( "ph2_bloom_shader_shoulder" )
 local cvarSpill = GetConVar( "ph2_bloom_shader_spill" )
 local cvarFringe = GetConVar( "ph2_bloom_shader_fringe" )
+local cvarBurn = GetConVar( "ph2_bloom_shader_burn" )
 local cvarLevels = GetConVar( "ph2_bloom_shader_levels" )
 local cvarFloat = GetConVar( "ph2_bloom_shader_float" )
 local cvarDebug = GetConVar( "ph2_bloom_shader_debug" )
+
+-- Every convar made by createNumbersConVar, by name.
+local numbersConVars = {}
 
 -- A test convar holding a fixed count of numbers, as many as its default has. Read it with
 -- readNumbers.
@@ -117,7 +145,7 @@ local function createNumbersConVar( name, default, help )
 	for token in string.gmatch( default, "[^%s,]+" ) do
 		defaults[#defaults + 1] = tonumber( token )
 	end
-	return {
+	local entry = {
 		ConVar = CreateClientConVar( name, default, false, false, help ),
 		Name = name,
 		Default = default,
@@ -127,12 +155,19 @@ local function createNumbersConVar( name, default, help )
 		-- The string Values was parsed from. nil until the first read.
 		Text = nil,
 	}
+	numbersConVars[name] = entry
+	return entry
 end
 
 local cvarSpillRed = createNumbersConVar( "ph2_bloom_shader_spill_r", "0.20 0.01", "Test: shader bloom Color Bleed. Shares of overexposed red that go to green and to blue." )
 local cvarSpillGreen = createNumbersConVar( "ph2_bloom_shader_spill_g", "0.10 0.10", "Test: shader bloom Color Bleed. Shares of overexposed green that go to red and to blue." )
 local cvarSpillBlue = createNumbersConVar( "ph2_bloom_shader_spill_b", "0.03 0.25", "Test: shader bloom Color Bleed. Shares of overexposed blue that go to red and to green." )
 local cvarFringeTint = createNumbersConVar( "ph2_bloom_shader_fringe_tint", "1 1 1.15", "Test: shader bloom Fringe. Per-channel multiplier (r g b) on the spread at ph2_bloom_shader_fringe 1." )
+-- A single number, so a plain convar. A test convar like the ones above: not saved.
+local cvarBurnThreshold = CreateClientConVar( "ph2_bloom_shader_burn_threshold", "0.5", false, false, "Test: shader bloom Highlight Burn. Brightness of a mesh light as drawn (0 to 1) above which its detail starts to turn white.", 0, 1 )
+local cvarBurnRed = createNumbersConVar( "ph2_bloom_shader_burn_r", "1 1", "Test: shader bloom Highlight Burn. How far burning red lifts green and blue. 1 1 burns to white, 1 0 to yellow." )
+local cvarBurnGreen = createNumbersConVar( "ph2_bloom_shader_burn_g", "1 1", "Test: shader bloom Highlight Burn. How far burning green lifts red and blue. 1 1 burns to white." )
+local cvarBurnBlue = createNumbersConVar( "ph2_bloom_shader_burn_b", "1 1", "Test: shader bloom Highlight Burn. How far burning blue lifts red and green. 1 1 burns to white." )
 
 -- The convar's numbers, each clamped at 0. Parsed again only when the string changes, into
 -- the same table, so nothing is allocated per frame. A string that does not give exactly as
@@ -159,10 +194,18 @@ local function readNumbers( entry )
 			values[k] = defaults[k]
 		end
 		warn( "%s \"%s\" is not %d numbers. Using the default \"%s\".", entry.Name, text, #defaults, entry.Default )
-	else
-		info( "%s \"%s\" read as %s.", entry.Name, text, table.concat( values, " " ) )
 	end
 	return values
+end
+
+-- The numbers a test convar holds, as this path reads them (see readNumbers), for the tone
+-- mapping window (ph2_bloom_tonemap.lua). The table is reused: copy what you keep.
+---@param name string
+---@return number[]? values nil if the name is not a test convar of this file.
+function Photon2.RenderBloomShader.ReadNumbersConVar( name )
+	local entry = numbersConVars[name]
+	if ( not entry ) then return nil end
+	return readNumbers( entry )
 end
 
 -- Screen size the chain is built for. Captured outside rendering because ScrW()/ScrH() inside
@@ -402,7 +445,8 @@ local function buildChain()
 
 	-- Composite. c0 = intensity, source gain, shoulder, k. c1 = destination size, uv fix,
 	-- scene gain. c2 = spill red to green, red to blue, green to red, green to blue.
-	-- c3 = spill blue to red, blue to green.
+	-- c3 = spill blue to red, blue to green, burn strength, burn threshold.
+	-- The burn weights are set per frame through $viewprojmat (see burnWeights).
 	chain.CompositeMaterial = createMaterial( "composite", SHADERS.Composite, width, height, {
 		["$basetexture"] = chain.Store:GetName(),
 		["$texture1"] = chain.Up[1]:GetName(),
@@ -421,7 +465,20 @@ local function buildChain()
 		["$c2_w"] = 0,
 		["$c3_x"] = 0,
 		["$c3_y"] = 0,
+		["$c3_z"] = 0,
+		["$c3_w"] = 0,
 	} )
+
+	-- Multiplies the scene target by the capture reference (see scaleCapture). Its $color is
+	-- set when it is drawn.
+	chain.ReferenceMaterial = CreateMaterial( "photon2_bloomsh_reference", "UnlitGeneric", {
+		["$basetexture"] = "color/white",
+		["$ignorez"] = 1,
+		["$nocull"] = 1,
+	} )
+	if ( chain.ReferenceMaterial:IsError() ) then
+		badMaterials[#badMaterials + 1] = "UnlitGeneric (capture reference)"
+	end
 
 	-- Debug views. c0 = gain, sqrt, destination size. c1 = uv fix.
 	local function createDebugMaterial( label, texture, useSqrt )
@@ -475,22 +532,51 @@ end
 -- without it, and with it on the bloom is offset the other way.
 local UV_FIX = 0
 
+-- The composite's c0 to c3 are all in use, so the six burn weights go in through
+-- $viewprojmat. A matrix set on it reaches the pixel shader one row per register from c11,
+-- its columns as x y z w (checked in game). Rows 1 to 3 hold the pairs of red, green and
+-- blue; the rest is not read.
+local burnWeights = Matrix()
+
 -- Per-frame values, reused to avoid allocating every frame.
 local tunables = {
 	UVFix = UV_FIX,
 	-- The scalar spread, also while Fringe gives each channel its own.
 	Spread = 0,
 	Intensity = 0,
+	-- What brings the capture back to full scale: 1 / reference ^ 2 (see scaleCapture).
+	CaptureGain = 1,
 }
 
+local referenceColor = Vector( 1, 1, 1 )
+
+-- Multiplies everything on the scene target by the capture reference, in place: one
+-- full-screen quad with a multiply blend. The mesh lights' bloom colours are drawn after it,
+-- already at that scale (Photon2.RenderLightMesh.DrawBloom), so this is for what their own
+-- draw left behind, which shows through a bloom material that is not opaque. A constant
+-- multiply gives the same stored value whether the target blends in linear or gamma space.
+local function scaleCapture( chain, reference )
+	if ( reference == 1 ) then return end
+	local material = chain.ReferenceMaterial
+	referenceColor:SetUnpacked( reference, reference, reference )
+	material:SetVector( "$color", referenceColor )
+	-- Colour: destination times source. Alpha: destination kept.
+	render.OverrideBlend( true, BLEND_DST_COLOR, BLEND_ZERO, BLENDFUNC_ADD, BLEND_ZERO, BLEND_ONE, BLENDFUNC_ADD )
+		render.SetMaterial( material )
+		render.DrawScreenQuad()
+	render.OverrideBlend( false )
+end
+
 -- Pushes the global tunables into the chain's materials.
-local function applyTunables( chain, destinationWidth, destinationHeight, view )
+local function applyTunables( chain, destinationWidth, destinationHeight, view, reference )
 	local uvFix = UV_FIX
 	local levels = chain.Levels
 	local spread = math.max( cvarSpread:GetFloat(), 0 )
 	local radius = math.max( cvarRadius:GetFloat(), 0 )
 	local spreadSum = sumOfSpreadPowers( spread, levels )
-	local intensity = cvarIntensity:GetFloat() / spreadSum
+	-- The capture holds a Brightness 1 light at the reference, and the decode squares it.
+	local captureGain = 1 / ( reference * reference )
+	local intensity = cvarIntensity:GetFloat() / spreadSum * captureGain
 
 	-- Fringe. Each channel's spread is the scalar spread times 1 + fringe * ( tint - 1 ),
 	-- clamped at 0: with fringe at 0 all three are the scalar spread.
@@ -514,6 +600,19 @@ local function applyTunables( chain, destinationWidth, destinationHeight, view )
 	local fromRed = readNumbers( cvarSpillRed )
 	local fromGreen = readNumbers( cvarSpillGreen )
 	local fromBlue = readNumbers( cvarSpillBlue )
+
+	-- Highlight Burn. The strength is the slope of the ramp above the threshold: 0 is off.
+	local burn = math.max( cvarBurn:GetFloat(), 0 )
+	local burnThreshold = math.Clamp( cvarBurnThreshold:GetFloat(), 0, 1 )
+	local burnRed = readNumbers( cvarBurnRed )
+	local burnGreen = readNumbers( cvarBurnGreen )
+	local burnBlue = readNumbers( cvarBurnBlue )
+	burnWeights:SetField( 1, 1, burnRed[1] )
+	burnWeights:SetField( 1, 2, burnRed[2] )
+	burnWeights:SetField( 2, 1, burnGreen[1] )
+	burnWeights:SetField( 2, 2, burnGreen[2] )
+	burnWeights:SetField( 3, 1, burnBlue[1] )
+	burnWeights:SetField( 3, 2, burnBlue[2] )
 
 	local sceneGain = ( view == DEBUG_VIEW_LIGHT_ONLY ) and 0 or 1
 
@@ -549,10 +648,14 @@ local function applyTunables( chain, destinationWidth, destinationHeight, view )
 	composite:SetFloat( "$c2_w", fromGreen[2] * spill )
 	composite:SetFloat( "$c3_x", fromBlue[1] * spill )
 	composite:SetFloat( "$c3_y", fromBlue[2] * spill )
+	composite:SetFloat( "$c3_z", burn )
+	composite:SetFloat( "$c3_w", burnThreshold )
+	composite:SetMatrix( "$viewprojmat", burnWeights )
 
 	tunables.UVFix = uvFix
 	tunables.Spread = spread
 	tunables.Intensity = intensity
+	tunables.CaptureGain = captureGain
 end
 
 ---@param target ITexture
@@ -574,6 +677,8 @@ end
 --   20 + i  up[i], divided by its sum of spread^k so it reads on the same scale as down[i]
 -- The 20 + i views divide by the scalar spread's sum. While Fringe is on, each channel has its
 -- own spread (and up[1] its own output scale), so these read slightly off per channel.
+-- The chain views are multiplied by the capture gain, so a Brightness 1 light reads at full
+-- scale. Views 1 and 3 show their textures as stored: the capture at the capture reference.
 -- Returns the material and its gain, or nil if the view does not exist.
 local function getDebugView( chain, view )
 	local levels = chain.Levels
@@ -584,10 +689,10 @@ local function getDebugView( chain, view )
 	elseif ( view == 3 ) then
 		return chain.DebugMaterials.MeshSource, 1
 	elseif ( ( view > 10 ) and ( view <= 10 + levels ) ) then
-		return chain.DebugMaterials.Down[view - 10], 1
+		return chain.DebugMaterials.Down[view - 10], tunables.CaptureGain
 	elseif ( ( view > 20 ) and ( view <= 20 + levels ) ) then
 		local level = view - 20
-		return chain.DebugMaterials.Up[level], 1 / sumOfSpreadPowers( tunables.Spread, levels - level + 1 )
+		return chain.DebugMaterials.Up[level], tunables.CaptureGain / sumOfSpreadPowers( tunables.Spread, levels - level + 1 )
 	end
 	return nil
 end
@@ -619,6 +724,10 @@ function Photon2.RenderBloomShader.Render()
 	end
 	local chain = this.Chain
 
+	-- The fraction of full scale a Brightness 1 light is captured at (see the header). 1, so
+	-- no change of scale, if the mesh light renderer loaded does not have capture colours.
+	local reference = Photon2.RenderLightMesh.CaptureReference or 1
+
 	-- 1. Capture the emitters in place, on black, depth-tested against the real scene.
 	render.CopyRenderTargetToTexture( chain.Store )
 	render.Clear( 0, 0, 0, 255, false, true )
@@ -636,9 +745,12 @@ function Photon2.RenderBloomShader.Render()
 		render.Clear( 0, 0, 0, 255, false, true )
 		cam.Start3D()
 			Photon2.RenderLightMesh.Render()
-			Photon2.RenderLightMesh.DrawBloom()
+		cam.End3D()
+		scaleCapture( chain, reference )
+		cam.Start3D()
+			Photon2.RenderLightMesh.DrawBloom( true )
 			refract.DrawGlass()
-			Photon2.RenderLight2D.DrawBloom()
+			Photon2.RenderLight2D.DrawBloom( reference )
 		cam.End3D()
 	else
 		cam.Start3D()
@@ -646,19 +758,22 @@ function Photon2.RenderBloomShader.Render()
 			-- Mesh lights alone, before DrawBloom() redraws the same meshes in their flat bloom
 			-- colour over the top (same point as rtMeshSource in the standard path).
 			render.CopyRenderTargetToTexture( chain.MeshSource )
-			Photon2.RenderLightMesh.DrawBloom()
-			Photon2.RenderLight2D.DrawBloom()
+		cam.End3D()
+		scaleCapture( chain, reference )
+		cam.Start3D()
+			Photon2.RenderLightMesh.DrawBloom( true )
+			Photon2.RenderLight2D.DrawBloom( reference )
 		cam.End3D()
 	end
 
-	-- 2. 8-bit, gamma space, emitters on black.
+	-- 2. 8-bit, gamma space, emitters on black, a Brightness 1 light at the capture reference.
 	render.CopyRenderTargetToTexture( chain.Capture )
 
 	-- In a render hook ScrW()/ScrH() give the active viewport: the composite's destination.
 	local destinationWidth, destinationHeight = ScrW(), ScrH()
 	-- Read before applyTunables, which sets the composite's scene gain for the light only view.
 	local view = cvarDebug:GetInt()
-	applyTunables( chain, destinationWidth, destinationHeight, view )
+	applyTunables( chain, destinationWidth, destinationHeight, view, reference )
 
 	-- 3. Downsample. The first level also linearises.
 	for i = 1, chain.Levels do

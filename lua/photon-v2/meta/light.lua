@@ -45,17 +45,12 @@ function Light:Initialize( id, component )
 		UIMode = component.UIMode
 	}
 
-	if CLIENT then
-		if ( isstring( self.BoneParent ) ) then
-			local boneName = self.BoneParent
-			self.BoneParent = 0
-			-- has to be delayed because the entity may not be valid 
-			-- in the same tick
-			timer.Simple( 0.01, function() 
-				if ( not IsValid( light.Parent ) ) then return end
-				self.BoneParent = light.Parent:LookUpBoneOrError( boneName )
-			end)
-		end
+	-- Stored on the instance because `self` is the template that every spawned
+	-- copy of the component shares. Looked up now rather than on a timer: the
+	-- model is already set (PhotonBaseEntity.Initialize), and a timer can fire
+	-- after the entity has been removed.
+	if ( CLIENT and isstring( self.BoneParent ) ) then
+		light.BoneParent = light.Parent:LookUpBoneOrError( self.BoneParent )
 	end
 
 	return setmetatable( light, { __index = self } )
@@ -186,7 +181,7 @@ end
 function Light:VerifyStateForGeneration( stateId )
 	if ( not self.States[stateId] ) then return false end
 
-	local fromTemplate = getmetatable( self.States ).__index[stateid]
+	local fromTemplate = getmetatable( self.States ).__index[stateId]
 	local fromSelf = rawget( self.States, stateId )
 
 	-- The extra if check is to rule out a misleading micro-optimization
@@ -325,7 +320,7 @@ end
 function Light:UpdateProxyState()
 	if ( not self.StateProxy ) then return false end
 	local currentState = self.States[self.CurrentStateId]
-	local proxyTarget, proxyState
+	local proxyTarget, proxyStateId
 	
 	if ( self.StateProxy.Type == "FROM_LIGHT" ) then
 		proxyTarget = self.Parent.Elements

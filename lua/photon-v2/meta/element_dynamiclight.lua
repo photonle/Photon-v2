@@ -100,6 +100,7 @@ end
 local angleZero = Angle( 0, 0, 0 )
 
 function Element:DoPreRender()
+	if ( #self.SortedInputActions < 1 ) and ( self.CurrentStateId == "OFF" ) then self.Deactivate = true end
 	if ( self.Deactivate or ( not IsValid( self.Parent ) ) ) then self:DeactivateNow() end
 	if ( not self.IsActivated ) then return end
 
@@ -136,7 +137,7 @@ function Element:DoPreRender()
 		dynamicLight.style = self.Style
 		if ( isangle(self.Angles) ) then
 			-- TODO: unclear if there's any reason to manually override this
-			dynamicLight.dir = Angle()[self.Direction]( self.Angles )
+			dynamicLight.dir = self.Angles[self.Direction]( self.Angles )
 			dynamicLight.innerangle = self.InnerAngle
 			dynamicLight.outerangle = self.OuterAngle
 		end

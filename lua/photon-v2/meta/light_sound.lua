@@ -93,6 +93,9 @@ if ( CLIENT ) then
 	local dopplerOwnVehicle = GetConVar( "ph2_enable_doppler_own_vehicle" )
 
 	hook.Add( "Think", "Photon2:SoundElementDoppler", function()
+		-- Nothing below has an effect unless a sound is playing.
+		if ( next( activeSounds ) == nil ) then return end
+
 		local ply = LocalPlayer()
 		if ( not IsValid( ply ) ) then return end
 

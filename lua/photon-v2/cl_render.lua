@@ -22,6 +22,23 @@ local rt_Scene		= nil
 
 local overlayConVar = GetConVar("ph2_debug_light_overlay")
 
+-- Length of the world light reaching the eye from above. The overexposure effect of the 2D
+-- and mesh lights is driven by it. render.ComputeLighting is a world query, so it is sampled
+-- once per rendered frame, however many lights and passes ask for it.
+local eyeLightFrame = -1
+local eyeLightLevel = 0
+local eyeLightNormal = Vector( 0, 0, 1 )
+
+---@return number
+function Photon2.Render.GetEyeLightLevel()
+	local frame = FrameNumber()
+	if ( frame ~= eyeLightFrame ) then
+		eyeLightFrame = frame
+		eyeLightLevel = render.ComputeLighting( EyePos(), eyeLightNormal ):Length()
+	end
+	return eyeLightLevel
+end
+
 -- function Photon2.Render.RunQueue( domain, alternateTable )
 -- 	local activeLights = domain.Active
 -- 	local nextTable = alternateTable
