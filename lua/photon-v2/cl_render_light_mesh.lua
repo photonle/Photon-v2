@@ -7,13 +7,16 @@ local alternateActive = {}
 
 local this = Photon2.RenderLightMesh
 
+local info = Photon2.Debug.Declare( "RenderLightMesh" )
+
 -- Shader bloom capture colours (cl_render_bloom_shader.lua).
 --
 -- The capture is 8-bit, so nothing can be drawn above full scale. Its decode squares it, so
 -- a colour drawn at half scale carries a quarter of the energy. A light of Brightness 1
--- therefore draws its bloom colour at CAPTURE_REFERENCE of full scale, which leaves room
--- above it: Brightness 4 lands on full scale. The shader bloom multiplies the capture back
--- up by 1 / CAPTURE_REFERENCE ^ 2, so a Brightness 1 light gives the glow it always did.
+-- therefore draws its bloom colour at CAPTURE_REFERENCE of full scale (about 0.35, an eighth
+-- of the energy), which leaves room above it: Brightness 8 (MAX_BRIGHTNESS) lands on full
+-- scale. The shader bloom multiplies the capture back up by 1 / CAPTURE_REFERENCE ^ 2, so a
+-- Brightness 1 light gives the glow it always did.
 local CAPTURE_REFERENCE = 1 / math.sqrt( 8 )
 local MAX_BRIGHTNESS = 1 / ( CAPTURE_REFERENCE * CAPTURE_REFERENCE )
 
@@ -60,6 +63,127 @@ function Photon2.RenderLightMesh.GetCaptureColor( color, brightness )
 	return converted
 end
 
+--[[
+		Dynamically lit mesh lights (PhotonElementMesh.DLight)
+--]]
+
+-- The point light a DLight mesh is drawn under. One set of tables, filled in for each draw:
+-- the engine copies the light when it is set.
+local dLightColor = Vector()
+local dLight = {
+	type = MATERIAL_LIGHT_POINT,
+	color = dLightColor,
+	pos = Vector(),
+	quadraticFalloff = 0.06,
+}
+local dLights = { dLight }
+
+-- Clears the point light after the draw. The engine keeps local lights set for every later
+-- draw, so without this a lit material on the next mesh light would be lit by it too.
+local noLights = {}
+
+-- Sets a DLight mesh's point light: at the light's position, in the given colour times the
+-- light's intensity.
+-- The engine rescales the light to give its colour at 100 units, so near its position it is
+-- far past full scale (hundreds of times within a few units) and a lit material clips. In
+-- the shader bloom capture a lit bloom material therefore sits at full scale whatever the
+-- light's Brightness.
+---@param light PhotonElementMesh
+---@param color Vector
+local function setDLight( light, color )
+	local intensity = light.Intensity
+	dLightColor:SetUnpacked( color[1] * intensity, color[2] * intensity, color[3] * intensity )
+	dLight.pos = light.Position or light.Matrix:GetTranslation()
+	dLight.quadraticFalloff = light.DLightFallOff or 0.06
+	render.SetLocalModelLights( dLights )
+end
+
+--[[
+		Quads for PhotonElement2DMesh (meta/element_2dmesh.lua)
+--]]
+
+local quadNormal = Vector( 1, 0, 0 )
+-- By flipHorizontal + 2 * flipVertical.
+local quadMeshes = {}
+
+local function quadVertex( y, z, flipHorizontal, flipVertical )
+	return {
+		pos = Vector( 0, y, z ),
+		normal = quadNormal,
+		u = flipHorizontal and ( 0.5 - y ) or ( 0.5 + y ),
+		v = flipVertical and ( 0.5 + z ) or ( 0.5 - z ),
+	}
+end
+
+-- One of the four unit quads a PhotonElement2DMesh draws: in the local YZ plane, facing +X,
+-- scaled to the light's width and height by its matrix. A flip is its own mesh rather than a
+-- negative scale, which would reverse the winding and cull the quad. Built on first use and
+-- never destroyed: every converted light shares them.
+---@param flipHorizontal boolean
+---@param flipVertical boolean
+---@return IMesh
+function Photon2.RenderLightMesh.GetQuadMesh( flipHorizontal, flipVertical )
+	local key = ( flipHorizontal and 1 or 0 ) + ( flipVertical and 2 or 0 )
+	local quad = quadMeshes[key]
+	if ( quad ) then return quad end
+
+	-- Corners as ( y, z ). Seen from +X, a is top right, b top left, c bottom left and
+	-- d bottom right.
+	local a = quadVertex(  0.5,  0.5, flipHorizontal, flipVertical )
+	local b = quadVertex( -0.5,  0.5, flipHorizontal, flipVertical )
+	local c = quadVertex( -0.5, -0.5, flipHorizontal, flipVertical )
+	local d = quadVertex(  0.5, -0.5, flipHorizontal, flipVertical )
+
+	-- Clockwise as seen from +X, the side a 2D light shows from, so those are the front faces.
+	quad = Mesh()
+	quad:BuildFromTriangles( { c, b, a, d, c, a } )
+	quadMeshes[key] = quad
+
+	info( "Built quad mesh (flip horizontal: %s, flip vertical: %s).", tostring( flipHorizontal ), tostring( flipVertical ) )
+	return quad
+end
+
+-- Part of each quad material's name. CreateMaterial hands back the material it already made
+-- for a name and ignores new parameters, so bump this when the parameters below change.
+local QUAD_MATERIAL_VERSION = 1
+-- By texture name.
+local quadMaterials = {}
+
+-- The material a PhotonElement2DMesh draws with: the texture of a 2D light's Shape or Detail
+-- material, additive, and culled from behind. The 2D light materials themselves are $nocull 1,
+-- so a converted light would show from behind. Memoized by texture.
+-- Returns nil if the material or its texture is missing, e.g. a PhotonMaterial that has not
+-- been generated yet.
+---@param source string | IMaterial A material name or the material.
+---@return IMaterial?
+function Photon2.RenderLightMesh.GetQuadMaterial( source )
+	local material
+	if ( isstring( source ) ) then
+		material = Material( source --[[@as string]] )
+	elseif ( type( source ) == "IMaterial" ) then
+		material = source --[[@as IMaterial]]
+	end
+	if ( ( not material ) or material:IsError() ) then return nil end
+
+	local texture = material:GetTexture( "$basetexture" )
+	if ( ( not texture ) or texture:IsError() ) then return nil end
+
+	local textureName = texture:GetName()
+	local result = quadMaterials[textureName]
+	if ( result ) then return result end
+
+	local name = "photon2_quad_v" .. QUAD_MATERIAL_VERSION .. "_" .. ( string.gsub( textureName, "[^%w]", "_" ) )
+	result = CreateMaterial( name, "UnlitGeneric", {
+		["$basetexture"] = textureName,
+		["$additive"] = 1,
+		["$nocull"] = 0,
+	} )
+	quadMaterials[textureName] = result
+
+	info( "Quad material [%s] for texture [%s] (from [%s], IsError: %s).", name, textureName, material:GetName(), tostring( result:IsError() ) )
+	return result
+end
+
 function Photon2.RenderLightMesh.OnPreRender()
 	local activeLights = this.Active
 	local nextTable = alternateActive
@@ -78,6 +202,8 @@ hook.Add( "PreRender", "Photon2.LightMesh:OnPreRender", this.OnPreRender )
 
 local light
 
+local white = Vector( 1, 1, 1 )
+
 -- Draws every active mesh light in its flat bloom colour.
 -- With capture set (the shader bloom's capture), each light uses its capture colour: its
 -- bloom colour at the capture reference, scaled by its Brightness (see GetCaptureColor).
@@ -90,23 +216,29 @@ function Photon2.RenderLightMesh.DrawBloom( capture )
 		if ( not light or ( light.Intensity <= 0 ) or ( light.UIMode ) ) then continue end
 		cam.PushModelMatrix( light.Matrix, true )
 		render.SetMaterial( light.BloomMaterial --[[@as IMaterial]] )
+		if ( light.BloomKnockout and light.Mesh ) then
+			-- A mesh light's bloom draw is opaque and replaces what is under it. A 2D texture
+			-- is RGB on black with no alpha, so drawn that way it would glow as a rectangle.
+			-- Instead the shape is knocked out of the target here, and the draw below adds it
+			-- back through the material's own $additive: inside the shape that is the opaque
+			-- result, and outside it the target is left alone.
+			light.BloomMaterial--[[@as IMaterial]]:SetVector( "$color", white )
+			light.BloomMaterial--[[@as IMaterial]]:SetFloat( "$alpha", 1 )
+			render.OverrideBlend( true, BLEND_ZERO, BLEND_ONE_MINUS_SRC_COLOR, BLENDFUNC_ADD, BLEND_ZERO, BLEND_ONE, BLENDFUNC_ADD )
+			light.Mesh:Draw()
+			render.OverrideBlend( false )
+		end
 		-- light.BloomMaterial--[[@as IMaterial]]:SetVector( "$color", Vector(1, 0, 0) )
 		light.BloomMaterial:SetFloat( "$alpha", 1 )
 		light.BloomMaterial--[[@as IMaterial]]:SetVector( "$color", ( ( capture and light.CaptureColor ) or light.BloomColor ).Vector )
 		if ( light.Mesh ) then
 			if light.DLight then
-				render.SetLocalModelLights(
-					{
-						{
-							type = MATERIAL_LIGHT_POINT,
-							color = light.BloomColor.Vector*light.Intensity,
-							pos = light.Matrix:GetTranslation(),
-							quadraticFalloff = light.DLightFallOff or 0.06
-						}
-					}
-				)
+				setDLight( light, light.BloomColor.Vector )
+				light.Mesh:Draw()
+				render.SetLocalModelLights( noLights )
+			else
+				light.Mesh:Draw()
 			end
-			light.Mesh:Draw()
 		end
 		cam.PopModelMatrix()
 	end
@@ -184,18 +316,12 @@ function Photon2.RenderLightMesh.Render( depth, sky )
 
 		if ( light.Mesh ) then
 			if light.DLight then
-				render.SetLocalModelLights(
-					{
-						{
-							type = MATERIAL_LIGHT_POINT,
-							color = detailColShifted*light.Intensity,
-							pos = light.Matrix:GetTranslation(),
-							quadraticFalloff = light.DLightFallOff or 0.06
-						}
-					}
-				)
+				setDLight( light, detailColShifted )
+				light.Mesh:Draw()
+				render.SetLocalModelLights( noLights )
+			else
+				light.Mesh:Draw()
 			end
-			light.Mesh:Draw() 
 		end
 
 		-- light.DrawMaterial--[[@as IMaterial]]:SetInt( "$alpha", light.Intensity )
@@ -216,7 +342,7 @@ function Photon2.RenderLightMesh.DrawUI()
 	local activeLights = this.Active
 	for i=1, #activeLights do
 		light = activeLights[i]
-		if ( not light or ( light.CurrentStateId == "OFF" ) or ( not light.EnableDraw ) or ( not light.UIMode ) ) then continue end
+		if ( not light or ( light.CurrentStateId == "OFF" ) or ( not light.EnableDraw ) or ( not light.UIMode ) or ( not light.Mesh ) ) then continue end
 		-- light.Matrix:Scale(Vector(1.5,1.5,1.5))
 		render.SuppressEngineLighting( false )
 		cam.PushModelMatrix( light.Matrix, true )

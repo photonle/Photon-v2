@@ -5,7 +5,7 @@ BASE = "PhotonBaseEntity"
 
 local printonly = print
 
-local printf, warn = Photon2.Debug.Declare( "Component" )
+local printf, warn, warnOnce = Photon2.Debug.Declare( "Component" )
 local print = Photon2.Debug.Print
 
 local RealTime = RealTime
@@ -14,6 +14,10 @@ local RealTime = RealTime
 -- tick, after one last pass has put every element in its resting state. Set to false to
 -- tick every component on every frame, e.g. to compare performance.
 local SKIP_IDLE_FRAME_TICKS = true
+
+-- Compiles 2D templates as 2DMesh. A template stays 2D when it sets LegacyRender = true or has
+-- no quad to draw (see hasQuad).
+local CONVERT_2D_TO_MESH = true
 
 ---@class PhotonLightingComponent : PhotonBaseEntity
 ---@field Name string
@@ -64,6 +68,70 @@ Component.ClassMap = {
 
 local dumpLibraryData = false
 
+local BLANK_TEXTURE = "photon/common/blank"
+
+-- Whether a Shape or Detail value names a texture. Unset, empty and the blank texture do not.
+local function namesTexture( value )
+	if ( value == nil ) then return false end
+	if ( isstring( value ) ) then return ( value ~= "" ) and ( value ~= BLANK_TEXTURE ) end
+	return true
+end
+
+-- Whether a 2D template has a quad to draw. Some templates are used as points of light: they
+-- set no Shape or Detail texture, or a Width or Height of 0, so a 2D light draws only its glow
+-- sprites for them. A 2DMesh has no glow sprites and would draw nothing.
+---@param template table
+---@return boolean
+local function hasQuad( template )
+	if ( ( template.Width == 0 ) or ( template.Height == 0 ) ) then return false end
+	return namesTexture( template.Shape ) or namesTexture( template.Detail )
+end
+
+-- Moves each ["2D"] template to ["2DMesh"] (PhotonElement2DMesh), unless it sets LegacyRender
+-- or has no quad to draw. The moved templates get a copy of the component's 2D element states;
+-- states the component already defines for 2DMesh win. Changes data in place.
+---@param name string
+---@param data PhotonLibraryComponent
+local function convert2DTemplates( name, data )
+	local templates = data.Templates
+	local source = istable( templates ) and templates["2D"]
+	if ( not istable( source ) ) then return end
+
+	local target = templates["2DMesh"] or {}
+	local moved, kept, glowOnly = 0, 0, 0
+	for templateName, template in pairs( source ) do
+		if ( istable( template ) ) then
+			if ( template.LegacyRender ) then
+				kept = kept + 1
+			elseif ( not hasQuad( template ) ) then
+				kept = kept + 1
+				glowOnly = glowOnly + 1
+			-- A name 2DMesh already has stays, so the duplicate template name error still fires.
+			elseif ( target[templateName] ~= nil ) then
+				kept = kept + 1
+			else
+				target[templateName] = template
+				source[templateName] = nil
+				moved = moved + 1
+			end
+		end
+	end
+	if ( ( moved > 0 ) or ( glowOnly > 0 ) ) then
+		printf( "[%s] %d 2D template(s) compile as 2DMesh, %d stay 2D (%d of them with no quad, only glow sprites).", tostring( name ), moved, kept, glowOnly )
+	end
+	if ( moved == 0 ) then return end
+	templates["2DMesh"] = target
+
+	local elementStates = data.ElementStates
+	if ( istable( elementStates ) and istable( elementStates["2D"] ) ) then
+		local states = table.Copy( elementStates["2D"] )
+		for stateId, state in pairs( elementStates["2DMesh"] or {} ) do
+			states[stateId] = state
+		end
+		elementStates["2DMesh"] = states
+	end
+end
+
 -- [Internal] Compile a Library Component to store in the Index.
 ---@param name string
 ---@param data PhotonLibraryComponent
@@ -75,6 +143,16 @@ function Component.New( name, data )
 	local ancestors = { [name] = true }
 
 	data = Photon2.Library.Components:GetInherited( data )
+
+	-- Before the state slots below, so they are added to the 2DMesh element states too.
+	if ( CONVERT_2D_TO_MESH ) then
+		if ( PhotonElement2DMesh ) then
+			convert2DTemplates( name, data )
+		else
+			-- A client loads new meta files only with the map, not on auto-refresh.
+			warnOnce( "PhotonElement2DMesh is not loaded, so 2D templates compile as 2D. It loads with the next map." )
+		end
+	end
 
 	-- pulls from data.Flags for compatibility
 	data.Features = data.Features or data.Flags or {}

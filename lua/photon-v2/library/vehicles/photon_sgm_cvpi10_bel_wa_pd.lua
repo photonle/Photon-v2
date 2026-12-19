@@ -114,10 +114,10 @@ VEHICLE.Equipment = {
 								-- FLASH3 is the component's own alternation of the tail lights and the
 								-- reverse lights, 5 frames (about 0.2 seconds) each.
 								["MODE1"] = {
-									-- Taillight_flashers = "FLASH3",
+									Taillight_flashers = "FLASH3",
 								},
 								["MODE2"] = {
-									-- Taillight_flashers = "FLASH3",
+									Taillight_flashers = "FLASH3",
 								},
 								["MODE3"] = {
 									Headlight_flashers = "WIGWAG",

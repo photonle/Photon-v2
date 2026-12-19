@@ -29,15 +29,16 @@
 	do the 2D sprites drawn into the scene. Nothing after the capture knows which light a
 	pixel came from, so all three are global rules; per-light variety comes from emitted colour.
 
-	Brightness: a mesh light's Brightness (1 by default, up to 4) is how much light it gives
+	Brightness: a mesh light's Brightness (1 by default, up to 8) is how much light it gives
 	per unit of area, so a small light can out-glow a large one. The capture is 8-bit and has
 	no room above full scale, so the scale is moved instead: a Brightness 1 light draws its
-	bloom colour at half of full scale (Photon2.RenderLightMesh.CaptureReference), which the
-	squaring decode makes a quarter of the energy, and a Brightness 4 light draws at full
-	scale. The composite's gain is multiplied back up by 4, so a Brightness 1 light glows as
-	it always did. Everything else in the capture is brought to the same scale: whatever the
-	mesh lights' own draw leaves under a see-through bloom material is multiplied down in
-	place (scaleCapture), and the 2D shapes are drawn at the reference.
+	bloom colour at 1 / sqrt( 8 ) of full scale, about 0.35
+	(Photon2.RenderLightMesh.CaptureReference), which the squaring decode makes an eighth of
+	the energy, and a Brightness 8 light draws at full scale. The composite's gain is
+	multiplied back up by 8, so a Brightness 1 light glows as it always did. Everything else
+	in the capture is brought to the same scale: whatever the mesh lights' own draw leaves
+	under a see-through bloom material is multiplied down in place (scaleCapture), and the
+	2D shapes are drawn at the reference.
 
 	Test convars, not saved, hold the weights:
 	  ph2_bloom_shader_spill_r "g b"        shares of overexposed red that go to green, to blue

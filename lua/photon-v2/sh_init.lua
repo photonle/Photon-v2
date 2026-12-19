@@ -65,6 +65,10 @@ function LoadPhoton2MetaFiles()
 	exmeta.LoadFile("photon-v2/meta/light_mesh.lua")
 	exmeta.LoadFile("photon-v2/meta/light_mesh_state.lua")
 
+	-- Subclasses of the mesh classes, so after them.
+	exmeta.LoadFile("photon-v2/meta/element_2dmesh_state.lua")
+	exmeta.LoadFile("photon-v2/meta/element_2dmesh.lua")
+
 	exmeta.LoadFile("photon-v2/meta/base_entity.lua")
 
 	exmeta.LoadFile("photon-v2/meta/lighting_component.lua")

@@ -13,22 +13,25 @@
 ---@class PhotonElement2DProperties : PhotonElementPositionalProperties, PhotonElement2DStateProperties
 ---@field Width? number Width of light source.
 ---@field Height? number Height of light source.
----@field Scale? number Size of glow effect.
----@field Ratio? number Ratio (W:H) of glow effect. Adjusts horizontal spread.
----@field VisibilityRadius? number Radius of visibility. Higher numbers make it more likely to draw through solid objects.
+---@field Scale? number Size of glow effect. Only with `LegacyRender`.
+---@field Ratio? number Ratio (W:H) of glow effect. Adjusts horizontal spread. Only with `LegacyRender`.
+---@field VisibilityRadius? number Radius of visibility. Higher numbers make it more likely to draw through solid objects. Only with `LegacyRender`.
 ---@field FlipHorizontal? boolean Flips the draw texture on the horizontal axis.
 ---@field FlipVertical? boolean Flips the draw texture on the vertical axis.
----@field LightMatrix? Vector[] Draws additional light emission points at each vector.
----@field LightMatrixScaleMultiplier? number Scales the size of the glow effect used on each light matrix point.
+---@field LightMatrix? Vector[] Draws additional light emission points at each vector. Only with `LegacyRender`.
+---@field LightMatrixScaleMultiplier? number Scales the size of the glow effect used on each light matrix point. Only with `LegacyRender`.
 ---@field Shape? string|IMaterial Light's shape material.
 ---@field Detail? string|IMaterial Light's detail material.
----@field DrawSource? boolean If light source materials should be drawn.
----@field DrawGlow? boolean If light glow effect should be drawn.
----@field DrawLightPoints? boolean (Unknown)
----@field Persist? boolean Forces the light to render when its visibility is zero. Can be used if glow effects cause undesirable bleeding.
----@field InnerSpread? number Scale of inner glow effects.
----@field ForwardVisibilityOffset? number Offsets the point where the light's visibility is calculated from.
----@field ForwardBloomOffset? number Offsets the point where the glow effects are drawn from.
+---@field DrawSource? boolean If light source materials should be drawn. Only with `LegacyRender`.
+---@field DrawGlow? boolean If light glow effect should be drawn. Only with `LegacyRender`.
+---@field DrawLightPoints? boolean (Unknown) Only with `LegacyRender`.
+---@field Persist? boolean Forces the light to render when its visibility is zero. Can be used if glow effects cause undesirable bleeding. Only with `LegacyRender`.
+---@field InnerSpread? number Scale of inner glow effects. Only with `LegacyRender`.
+---@field ForwardVisibilityOffset? number Offsets the point where the light's visibility is calculated from. Only with `LegacyRender`.
+---@field ForwardBloomOffset? number Offsets the point where the glow effects are drawn from. Only with `LegacyRender`.
+---@field LegacyRender? boolean (Default = `false`) Draws the template as a 2D light. Without it, a `["2D"]` template compiles as `2DMesh`: drawn through the mesh light renderer, as a quad with the Detail texture in the scene and the Shape texture in the bloom. States then use the mesh light palette; an authored state's `SourceDetailColor` is read as `DrawColor` and its `ShapeGlowColor` as `BloomColor`. A template with no `Shape` or `Detail` texture, or a `Width` or `Height` of `0`, draws only glow sprites, so it stays 2D without it.
+---@field Brightness? number (Default = `1`) Without `LegacyRender`: how much light the quad gives per unit of area, from `0` to `8`, as on a mesh light.
+---@field BloomKnockout? boolean (Default = `true`) Without `LegacyRender`: knocks the shape out of the bloom before adding it, so the glow takes the shape's outline. Set `false` for a texture whose shape is only in its alpha channel, which the knock-out would clear as a whole rectangle.
 ---@field States? table<string, PhotonElement2DStateProperties> Light states.
 ---@field Top? Vector Top-left draw coordinate.
 ---@field Right? Vector Top-right draw coordinate.

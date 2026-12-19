@@ -22,7 +22,7 @@ Light.BloomMaterial = "photon/common/glow"
 Light.EnableDraw = true
 Light.EnableBloom = true
 
--- How much light the mesh gives per unit of area, from 0 to 4, set on a template or on one
+-- How much light the mesh gives per unit of area, from 0 to 8, set on a template or on one
 -- element. It scales the light's glow under the shader bloom, so a small light can out-glow
 -- a large one; the light itself is drawn the same. See Photon2.RenderLightMesh.GetCaptureColor.
 Light.Brightness = 1
@@ -238,6 +238,9 @@ function Light:DoPreRender()
 		self.Position, self.Angles = LocalToWorld( self.LocalPosition, self.LocalAngles, matrix:GetTranslation(), matrix:GetAngles() )
 	end
 
+	-- SetAngles keeps the matrix's old scale on the wrong axes, so a non-uniform scale (a
+	-- PhotonElement2DMesh's width and height) would shear it. Reset first.
+	self.Matrix:Identity()
 	self.Matrix:SetTranslation( self.Position )
 	self.Matrix:SetAngles( self.Angles )
 	self.Matrix:SetScale( self.FinalScale )

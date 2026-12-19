@@ -19,66 +19,78 @@ COMPONENT.Preview = {
 }
 
 COMPONENT.Templates = {
+	-- LegacyRender: these materials scroll their textures with material proxies, which
+	-- the derived material a 2DMesh draws with would not have.
 	["2D"] = {
 		POLICE_ANIM = {
 			Shape = "photon/textures/mb1_police_anim_2d",
 			Width = 35.9,
 			Height = 9,
 			Scale = 0,
+			LegacyRender = true,
 		},
 		POLICE = {
 			Shape = "photon/textures/mb1_police_2d",
 			Width = 35.9,
 			Height = 9,
 			Scale = 0,
+			LegacyRender = true,
 		},
 		KEEP = {
 			Shape = "photon/textures/mb1_keep_2d",
 			Width = 35.9,
 			Height = 9,
 			Scale = 0,
+			LegacyRender = true,
 		},
 		BACK = {
 			Shape = "photon/textures/mb1_back_2d",
 			Width = 35.9,
 			Height = 9,
 			Scale = 0,
+			LegacyRender = true,
 		},
 		ARROW = {
 			Shape = "photon/textures/mb1_arrow_2d",
 			Width = 35.9,
 			Height = 9,
 			Scale = 0,
+			LegacyRender = true,
 		},
 		ARROW_R = {
 			Shape = "photon/textures/mb1_arrow_2d",
 			Width = -35.9,
 			Height = 9,
 			Scale = 0,
+			LegacyRender = true,
 		},
 		SPLIT = {
 			Shape = "photon/textures/mb1_split_2d",
 			Width = 35.9,
 			Height = 9,
 			Scale = 0,
+			LegacyRender = true,
 		},
 		TRAFFIC = {
 			Shape = "photon/textures/mb1_traffic_2d",
 			Width = 35.9,
 			Height = 9,
 			Scale = 0,
+			LegacyRender = true,
 		},
 		NYPD = {
 			Shape = "photon/textures/mb1_nypd_2d",
 			Width = 35.9,
 			Height = 9,
 			Scale = 0,
+			LegacyRender = true,
 		},
 		NYPD_ANIM = {
 			Shape = "photon/textures/mb1_nypd_anim_2d",
 			Width = 35.9,
 			Height = 9,
 			Scale = 0,
+			LegacyRender = true,
 		},
 	},
 	["Sub"] = {
