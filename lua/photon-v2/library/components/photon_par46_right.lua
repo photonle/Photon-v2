@@ -18,7 +18,6 @@ COMPONENT.States = {
 	[1] = "~SW"
 }
 
-
 COMPONENT.Templates = {
 	["2D"] = {
 		Light = {
@@ -43,6 +42,21 @@ COMPONENT.Templates = {
 			}
 		}
 	},
+	["Mesh"] = {
+		Mesh = {
+			Model = "models/sentry/props/spotlight_dyn.mdl",
+			Scale = 1.0,
+			IntensityGainFactor = 5,
+			IntensityLossFactor = 5,
+			DeactivationState = "~OFF",
+			States = {
+				["~HR"] = {
+					Inherit = "R",
+					IntensityTransitions = true,
+				}
+			},
+		},
+	},
 	["Projected"] = {
 		Projected = {
 			States = {
@@ -61,14 +75,28 @@ COMPONENT.Templates = {
 
 local sequence = Photon2.SequenceBuilder.New
 
-COMPONENT.Segments = {
+COMPONENT.Elements = {
+	[6] = { "Mesh", Vector( -1.954, 0, 0 ), Angle( 0, 90, 0 ), "sentry/props/spotlight/light_dyn", DrawMaterial = "sentry/props/spotlight/dyn/glow_gradient_a", BloomMaterial = "sentry/props/spotlight/dyn/glow", DLight = true, BoneParent = 5,  },
+}
+
+COMPONENT.Segments = Photon2.Util.UniqueCopy({
+	Light = {
+		Frames = {
+			[1] = "6:1",
+			[2] = "2 6:1",
+		},
+		Sequences = {
+			["ON"] = { 1 },
+			["DELAY"] = sequence():Add( 1 ):Do( 6 ):Add( 2 ):SetRepeating( false ),
+		}
+	},
 	Flasher = {
 		Frames = {
-			[0] = "[~OFF] 1",
-			[1] = "1",
+			[0] = "[~OFF] 6",
+			[1] = "6:1",
 		},
 		Sequences = {
 			["FLASH"] = sequence():Alternate( 1, 0, 12 ),
 		}
 	}
-}
+})

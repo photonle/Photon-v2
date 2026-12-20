@@ -18,6 +18,17 @@ COMPONENT.Preview = {
 	Zoom = 1
 }
 
+COMPONENT.Materials = {
+    ["sentry/props/nforce/glass"] = {
+        EmissiveRefract = true,
+        EmissiveRefractTint = Vector( 1, 1, 1 )
+    },
+	["sentry/props/nforce/glass_side"] = {
+        EmissiveRefract = true,
+        EmissiveRefractTint = Vector( 1, 1, 1 )
+    },
+}
+
 local s = 1.2
 
 COMPONENT.Templates = {
