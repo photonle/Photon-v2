@@ -100,6 +100,12 @@ function Photon2.AddControllerToVehicle( vehicle, profile )
 	controller:SetProfileName( profile )
 	controller:SetupProfile( profile )
 
+	-- Read on the client to tell a player's own vehicle from others (projected texture settings).
+	local creator = vehicle.GetCreator and vehicle:GetCreator()
+	if ( IsValid( creator ) and creator:IsPlayer() ) then
+		controller:SetNW2Entity( "Photon2:Spawner", creator )
+	end
+
 	-- if ( vehicle:IsVehicle() ) then controller.IsLinkedToStandardVehicle = true end
 	--hacky glide compat
 	if ( string.find(vehicle:GetClass(), "prop_vehicle_") ) then

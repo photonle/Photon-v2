@@ -13,6 +13,20 @@ COMPONENT.Title = [[Federal Signal Valor (44")]]
 COMPONENT.Category = "Lightbar"
 COMPONENT.Model = "models/schmal/fedsig_valor_44.mdl"
 
+--[[
+	Lights (source: .src/modelsrc/fedsig_valor)
+		The warning lights are meshes from models/schmal/fedsig_valor_44_lights.mdl,
+		one per module: a liner of the module's reflector and of the ceiling, floor
+		and side walls of the box in front of it, taken from the bar's model and set
+		just inside it. Lit, a liner is drawn opaque in the light's color with a
+		texture rendered from a simulation of the module (LEDs in the ceiling shining
+		down on the fluted reflector), so the module looks right from any side. The
+		meshes are modeled in place, so their elements take no position or angle, and
+		they scale with the bar. An element's MeshSubIndex is its own number. That
+		model is generated from the bar's; when the bar's modules change, generate it
+		again.
+--]]
+
 COMPONENT.Preview = {
 	Position = Vector( 0, 0, -0.5 ),
 	Angles = Angle( 0, 180, 0 ),
@@ -53,17 +67,29 @@ COMPONENT.DefineOptions = {
 	},
 }
 
+-- What the light meshes are drawn with: opaque over the chrome they cover, in the
+-- light's color. The Valor and Integrity bars share the material.
+local moduleEmissive = PhotonMaterial.New({
+	Name = "photon_fedsig_valor_module_lit",
+	Shader = "UnlitGeneric",
+	Mipmaps = true,
+	Parameters = {
+		["$basetexture"] = "photon/lights/fs_valor_mesh.png",
+		["$translucent"] = 0,
+		["$nocull"] = 1,
+		["$additive"] = 0
+	}
+}).MaterialName
+
 COMPONENT.Templates = {
-	["2D"] = {
+	["Mesh"] = {
 		Primary = {
-			Width 		= 6.2,
-			Height		= 3.3,
-			Detail 		= PhotonMaterial.GenerateLightQuad("photon/lights/fs_valor_detail.png").MaterialName,
-			Shape 		= PhotonMaterial.GenerateLightQuad("photon/lights/fs_valor_shape.png").MaterialName,
-			Scale 		= 1.2,
-			Ratio 		= 2,
-			VisibilityRadius = 0.5
-		},
+			Model = "models/schmal/fedsig_valor_44_lights.mdl",
+			MeshName = "schmal/photon/fedsig_integrity/light_module",
+			DrawMaterial = moduleEmissive
+		}
+	},
+	["2D"] = {
 		HotFoot = {
 			-- Detail = PhotonMaterial.GenerateLightQuad("photon/lights/visionslr_sm_shape.png").MaterialName,
 			Detail = PhotonMaterial.GenerateLightQuad("photon/lights/visionslr_sm_detail.png").MaterialName,
@@ -94,41 +120,41 @@ COMPONENT.Templates = {
 }
 
 COMPONENT.Elements = {
-	[1] = { "Primary", Vector( 10.3, 2.5, 1.2 ), Angle( 0, -53, 0 ), Width = 7.7 },
-	[2] = { "Primary", Vector( 10.3, -2.5, 1.2 ), Angle( 0, 180 + 53, 0 ), Width = 7.7 },
+	[1] = { "Primary", MeshSubIndex = 1 },
+	[2] = { "Primary", MeshSubIndex = 2 },
 
-	[3] = { "Primary", Vector( 6.91, 7.01, 1.2 ), Angle( 0, -53, 0 ) },
-	[4] = { "Primary", Vector( 6.91, -7.01, 1.2 ), Angle( 0, 180 + 53, 0 ) },
+	[3] = { "Primary", MeshSubIndex = 3 },
+	[4] = { "Primary", MeshSubIndex = 4 },
 
-	[5] = { "Primary", Vector( 3.9, 11, 1.2 ), Angle( 0, -53, 0 ) },
-	[6] = { "Primary", Vector( 3.9, -11, 1.2 ), Angle( 0, 180 + 53, 0 ) },
+	[5] = { "Primary", MeshSubIndex = 5 },
+	[6] = { "Primary", MeshSubIndex = 6 },
 
-	[7] = { "Primary", Vector( 0.87, 14.99, 1.2 ), Angle( 0, -53, 0 ) },
-	[8] = { "Primary", Vector( 0.87, -14.99, 1.2 ), Angle( 0, 180 + 53, 0 ) },
+	[7] = { "Primary", MeshSubIndex = 7 },
+	[8] = { "Primary", MeshSubIndex = 8 },
 
-	[9] = { "Primary", Vector( -0.64, 19.5, 1.2 ), Angle( 0, -90, 0 ), Width = 6.4 },
-	[10] = { "Primary", Vector( -0.64, -19.5, 1.2 ), Angle( 0, -90, 0 ), Width = 6.4  },
+	[9] = { "Primary", MeshSubIndex = 9 },
+	[10] = { "Primary", MeshSubIndex = 10 },
 
-	[11] = { "Primary", Vector( -2.39, 24.1, 1.2 ), Angle( 0, -48, 0 ), Width = 6.8 },
-	[12] = { "Primary", Vector( -2.39, -24.1, 1.2 ), Angle( 0, 180 + 48, 0 ), Width = 6.8  },
+	[11] = { "Primary", MeshSubIndex = 11 },
+	[12] = { "Primary", MeshSubIndex = 12 },
 
-	[13] = { "Primary", Vector( -7.06, 26.7, 1.2 ), Angle( 0, -11, 0 ), Width = 7.15 },
-	[14] = { "Primary", Vector( -7.06, -26.7, 1.2 ), Angle( 0, 180 + 11, 0 ), Width = 7.15  },
+	[13] = { "Primary", MeshSubIndex = 13 },
+	[14] = { "Primary", MeshSubIndex = 14 },
 
-	[15] = { "Primary", Vector( -11.86, 23.54, 1.2 ), Angle( 0, 90, 0 ), Width = 6.2 },
-	[16] = { "Primary", Vector( -11.86, -23.54, 1.2 ), Angle( 0, 90, 0 ), Width = 6.2  },
+	[15] = { "Primary", MeshSubIndex = 15 },
+	[16] = { "Primary", MeshSubIndex = 16 },
 
-	[17] = { "Primary", Vector( -11.86, 18.28, 1.2 ), Angle( 0, 90, 0 ), Width = 6.2 },
-	[18] = { "Primary", Vector( -11.86, -18.28, 1.2 ), Angle( 0, 90, 0 ), Width = 6.2  },
+	[17] = { "Primary", MeshSubIndex = 17 },
+	[18] = { "Primary", MeshSubIndex = 18 },
 
-	[19] = { "Primary", Vector( -11.86, 13.07, 1.2 ), Angle( 0, 90, 0 ), Width = 6.2 },
-	[20] = { "Primary", Vector( -11.86, -13.07, 1.2 ), Angle( 0, 90, 0 ), Width = 6.2  },
+	[19] = { "Primary", MeshSubIndex = 19 },
+	[20] = { "Primary", MeshSubIndex = 20 },
 	
-	[21] = { "Primary", Vector( -11.86, 7.83, 1.2 ), Angle( 0, 90, 0 ), Width = 6.2 },
-	[22] = { "Primary", Vector( -11.86, -7.83, 1.2 ), Angle( 0, 90, 0 ), Width = 6.2  },
+	[21] = { "Primary", MeshSubIndex = 21 },
+	[22] = { "Primary", MeshSubIndex = 22 },
 	
-	[23] = { "Primary", Vector( -11.86, 2.61, 1.2 ), Angle( 0, 90, 0 ), Width = 6.2 },
-	[24] = { "Primary", Vector( -11.86, -2.61, 1.2 ), Angle( 0, 90, 0 ), Width = 6.2  },
+	[23] = { "Primary", MeshSubIndex = 23 },
+	[24] = { "Primary", MeshSubIndex = 24 },
 
 	[25] = { "HotFoot", Vector( 0, -1.6, 0 ), Angle( 0, 180, 0 ), BoneParent = "valor_44_hootfoot_fwd_left", RequiredBodyGroups = { ["forward_hotfeet"] = 0 } },
 	[26] = { "HotFoot", Vector( 0, -1.6, 0 ), Angle( 0, 180, 0 ), BoneParent = "valor_44_hootfoot_fwd_right", RequiredBodyGroups = { ["forward_hotfeet"] = 0 } },

@@ -1,0 +1,9 @@
+"UnlitGeneric"
+{
+	// Names the linear modules in models/schmal/whelen_justice_*_lights.mdl so the
+	// photon_whe_justice_* components can find their meshes. Photon draws them with
+	// its own material; this one is only seen if the model is spawned by itself.
+	"$basetexture"	"color/white"
+	"$translucent"	"1"
+	"$nocull"	"1"
+}

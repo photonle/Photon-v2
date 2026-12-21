@@ -1,0 +1,15 @@
+"patch"
+{
+	// A amber dome top: the clear one with its own color, shine and reflections
+	// turned amber. Its tint (tint_amber) colors what is seen through it.
+	"include"	"materials/schmal/photon/whelen_justice/lens.vmt"
+	"insert"
+	{
+		"$color2"	"[2.4 1.2 .05]"
+	}
+	"replace"
+	{
+		"$phongtint"	"[1 .8 .4]"
+		"$envmaptint"	"[.45 .32 .1]"
+	}
+}

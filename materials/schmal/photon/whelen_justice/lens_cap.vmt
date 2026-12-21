@@ -1,0 +1,15 @@
+"VertexlitGeneric"
+{
+	// The frosted caps under the dome tops, and the bevel round each: a dull layer
+	// that makes the tops hide more of the inside than the walls do. No env map,
+	// and a soft, wide shine: the domes over them carry the reflections.
+	"$basetexture"	"schmal/photon/whelen_justice/lens_cap"
+	"$bumpmap"	"schmal/photon/whelen_justice/lens_cap_nm"
+	"$translucent"	"1"
+	"$phong"	"1"
+	"$phongtint"	"[1 1 1]"
+	"$phongexponent"	"3"
+	"$phongboost"	"0.6"
+	"$phongfresnelranges"	"[1 1 1]"
+	"$nodecal"	"1"
+}

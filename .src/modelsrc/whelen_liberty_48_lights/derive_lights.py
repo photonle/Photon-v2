@@ -55,6 +55,14 @@ FRONT_MARGIN = 0.02
 # The bar's geometry that is always or often present around the lights. Both frame
 # variants are included, so a mesh is clear of whichever one a vehicle uses.
 SCENE = [ "whelen_liberty_48", "frame_halves_f", "frame_thirds_f", "frame_halves_r", "frame_thirds_r" ]
+# Scene parts a light's source is not used with, left out of what is around its lights.
+# The center sections go with the three-section frame on their face. The two-section
+# frame's joint sits at the bar's center, in front of the middle of their module, and
+# would have the part of the reflector behind it left out as hidden.
+NOT_WITH = {
+	"center_f3": [ "frame_halves_f" ],
+	"center_r3": [ "frame_halves_r" ],
+}
 
 # The material of each light type, and the texture area its rim is mapped onto:
 # ( texture width, height, rim left, right, top, bottom in pixels ). The pills are the
@@ -412,7 +420,6 @@ def main():
 			cache[name] = ( tris, groups, { id( g ): kind( tris, g ) for g in groups } )
 		return cache[name]
 
-	base = [ t for name in SCENE for t in source( name )[0] ]
 	parts = {}
 	counts = {}
 	report = []
@@ -436,11 +443,13 @@ def main():
 		if len( chosen ) != expected:
 			sys.exit( "element %d: found %d reflector(s) in %s, expected %d" % ( element, len( chosen ), smd, expected ) )
 
-		# Everything else in the bar around this light: the scene plus the light's own
-		# SMD, without the reflectors being turned into this mesh.
+		# Everything else in the bar around this light: the scene (but for the parts its
+		# SMD is not used with) plus the light's own SMD, without the reflectors being
+		# turned into this mesh.
 		taken = { i for g in chosen for i in g }
 		local = [ t for i, t in enumerate( tris ) if i not in taken ]
-		around = local + ( base if smd not in SCENE else [ t for name in SCENE if name != smd for t in source( name )[0] ] )
+		without = { smd, *NOT_WITH.get( smd, () ) }
+		around = local + [ t for name in SCENE if name not in without for t in source( name )[0] ]
 		scene = Scene( [ vs for _, vs in around ] )
 		opaque = Scene( [ vs for m, vs in around if m != "lens" ] )
 

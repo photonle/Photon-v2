@@ -1,0 +1,12 @@
+"VertexLitGeneric"
+{
+	// The printed and molded details in detail.vtf: circuit boards, LEDs, the lighthead
+	// plates' tops, the screw heads' tops, the badges and the feet's pads
+	"$basetexture"	"schmal/photon/whelen_justice/detail"
+	"$bumpmap"	"schmal/photon/whelen_justice/detail_nm"
+	"$phong"	"1"
+	"$phongexponent"	"12"
+	"$phongboost"	"0.5"
+	"$phongfresnelranges"	"[0.2 0.6 1]"
+	"$nodecal"	"1"
+}

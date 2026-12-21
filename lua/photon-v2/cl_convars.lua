@@ -17,7 +17,16 @@ CreateClientConVar( "ph2_hud_color_accent_inactive", "0,0,0,128", true, false, "
 CreateClientConVar( "ph2_hud_color_accent_alt", "255,255,255,96", true, false, "HUD alternate accent." )
 
 
+-- Replaced by the ph2_ptx_* settings below. Kept registered only so that cl_render_light_projected.lua can carry its saved value over once (ph2_ptx_migrated).
 CreateClientConVar( "ph2_enable_projectedtextures_mp", "0", true, true, "If projected texture lights should be rendered in multiplayer. Disabling will increase performance." )
+CreateClientConVar( "ph2_ptx_strength", "1", true, false, "Brightness multiplier for all projected texture lights.", 0, 2 )
+CreateClientConVar( "ph2_ptx_sp_enabled", "1", true, false, "Single player: if projected texture lights should be drawn.", 0, 1 )
+CreateClientConVar( "ph2_ptx_sp_effects", "1", true, false, "Single player: if effect-only projected lights (rotator beams, wig-wags) should be drawn.", 0, 1 )
+CreateClientConVar( "ph2_ptx_mp_mode", "illumination", true, false, "Multiplayer: projected lights on your own vehicle. all, illumination or off." )
+CreateClientConVar( "ph2_ptx_other_strength", "1", true, false, "Brightness multiplier for projected lights on other players' vehicles.", 0, 2 )
+CreateClientConVar( "ph2_ptx_other_mode", "off", true, false, "Multiplayer: projected lights on other players' vehicles. all, illumination, optimized or off." )
+CreateClientConVar( "ph2_ptx_optimized_distance", "2000", true, false, "Distance within which the 'optimized' mode draws another vehicle's illumination lights.", 0 )
+CreateClientConVar( "ph2_ptx_migrated", "0", true, false, "(Internal) If ph2_enable_projectedtextures_mp has been carried over to the ph2_ptx settings." )
 CreateClientConVar( "ph2_enable_subtractive_sprites", "1", true, false, "If subtractive sprite effects should be enabled (2D lighting)." )
 CreateClientConVar( "ph2_enable_additive_sprites", "1", true, false, "If additive sprite effects should be enabled (2D lighting)." )
 CreateClientConVar( "ph2_enable_overexposure_sprites", "1", true, false, "If overexposure sprite effects should be enabled (2D lighting)." )

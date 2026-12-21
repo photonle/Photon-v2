@@ -1,0 +1,15 @@
+"patch"
+{
+	// A red dome wall: the clear one with its own color, shine and reflections
+	// turned red. Its tint (tint_red) colors what is seen through it.
+	"include"	"materials/schmal/photon/whelen_justice/lens_wall.vmt"
+	"insert"
+	{
+		"$color2"	"[2.4 .15 .2]"
+	}
+	"replace"
+	{
+		"$phongtint"	"[1 .5 .5]"
+		"$envmaptint"	"[.45 .15 .15]"
+	}
+}

@@ -190,11 +190,9 @@ VEHICLE.Equipment = {
 							["Emergency.SceneForward"] = {
 								["ON"] = {
 									Takedown = "ILLUM",
-									RearTakedown = "ILLUM"
 								},
 								["FLOOD"] = {
 									Takedown = "ILLUM",
-									RearTakedown = "ILLUM"
 								}
 							},
 							["Emergency.Warning"] = {
@@ -218,6 +216,54 @@ VEHICLE.Equipment = {
 								}
 							}
 						}
+					}
+				}
+			}
+		}
+	},
+	{
+		Category = "Hide-Aways",
+		Options = {
+			{
+				Option = "SOS Undercover",
+				Components = {
+					-- One in each corner lamp, on the bucket's inboard wall just ahead of the marker bulb.
+					{
+						Name = "@undercover",
+						Component = "photon_sos_undercover",
+						Position = Vector( -33.55, 104.1, 28.4 ),
+						Angles = Angle( 0, 82, -90 ),
+						Scale = 0.4,
+						Phase = "A",
+						States = { "R", "B" },
+						Elements = {
+							-- The wall faces straight out to the side, so the 2D light is turned
+							-- 45 degrees toward the front to be seen from ahead of the car as well.
+							[3] = { "Mid", Vector( 0, 0, 1.2 ), Angle( -52, 0, 0 ) },
+						},
+						Segments = {
+							Light = {
+								Sequences = {
+									-- Two flashes and a 3-frame hold on one side, then the same on the other
+									["FLASH_HOLD:A"] = sequence():FlashHold( 1, 2, 3 ):Add( 0 ):Do( 8 ),
+									["FLASH_HOLD:B"] = sequence():Add( 0 ):Do( 8 ):FlashHold( 1, 2, 3 ),
+								}
+							}
+						},
+						Inputs = {
+							["Emergency.Warning"] = {
+								["MODE1"] = {},
+								["MODE2"] = { Light = "FLASH_HOLD" },
+								["MODE3"] = { Light = "FLASH_HOLD" },
+							}
+						}
+					},
+					{
+						Inherit = "@undercover",
+						Position = Vector( 33.55, 104.1, 28.4 ),
+						Angles = Angle( 0, 98, 90 ),
+						Phase = "B",
+						States = { "B", "R" },
 					}
 				}
 			}
@@ -381,13 +427,11 @@ VEHICLE.Equipment = {
 							Pole = -7,
 							Base = -60,
 						}
-					}
-				},
-				Props = {
+					},
 					{
-						Model = "models/schmal/whelen_cencom_panel.mdl",
-						Position = Vector( -0.1, 4.12, 25.01 ),
-						Angles = Angle( 0, 0, 20.3 ),
+						Component = "photon_whe_cencom_sapphire",
+						Position = Vector( -0.1, 4.1, 24.7 ),
+						Angles = Angle( 20.3, -90, 0 ),
 						Scale = 1
 					}
 				}
