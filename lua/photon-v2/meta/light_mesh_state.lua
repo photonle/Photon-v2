@@ -18,6 +18,25 @@ function State.New( self, name, data, collection )
 	return PhotonElementState.New( PhotonElementMeshState, name, data, collection ) --[[@as PhotonElementMeshState]]
 end
 
+-- By name.
+local materials = {}
+
+-- The material of a name, as the same object for every light that names it. Material() makes a new
+-- object on every call, and two objects of one material are not equal, so the draw passes would
+-- take each light for one of another material and set everything again
+-- (Photon2.RenderLightMesh.Render).
+---@param name string
+---@return IMaterial
+function State.GetMaterial( name )
+	local material = materials[name]
+	if ( not material ) then
+		material = Material( name )
+		-- One that is missing is looked up again: a PhotonMaterial's is there once it is generated.
+		if ( not material:IsError() ) then materials[name] = material end
+	end
+	return material
+end
+
 -- State tables whose material names have been looked up. Weak, so the tables of a component
 -- that was compiled again are not kept alive.
 local resolvedTables = setmetatable( {}, { __mode = "k" } )
@@ -40,11 +59,11 @@ function State.ResolveMaterials( states )
 			if ( istable( state ) ) then
 				local drawMaterial = rawget( state, "DrawMaterial" )
 				if ( isstring( drawMaterial ) ) then
-					state.DrawMaterial = Material( drawMaterial )
+					state.DrawMaterial = State.GetMaterial( drawMaterial )
 				end
 				local bloomMaterial = rawget( state, "BloomMaterial" )
 				if ( isstring( bloomMaterial ) ) then
-					state.BloomMaterial = Material( bloomMaterial )
+					state.BloomMaterial = State.GetMaterial( bloomMaterial )
 				end
 			end
 		end

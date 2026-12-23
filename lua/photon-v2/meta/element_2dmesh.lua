@@ -221,6 +221,8 @@ function Light:SetLightScale( scale )
 	self.FinalScale = Vector( 1, math.abs( self.Width ), math.abs( self.Height ) ) * scale
 	self.LocalPosition = nil
 	self.LocalPosition = self.LocalPosition * scale
+	-- As PhotonElementMesh.SetLightScale does.
+	self.Placement = nil
 end
 
 Light.OnFileLoad()

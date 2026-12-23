@@ -188,6 +188,10 @@ function Photon2.RenderLightMesh.OnPreRender()
 	local activeLights = this.Active
 	local nextTable = alternateActive
 
+	-- Lights that share a placement work it out once per pass (PhotonElementMesh.UpdatePlacement).
+	this.PassCount = ( this.PassCount or 0 ) + 1
+	this.Pass = this.PassCount
+
 	for i=1, #activeLights do
 		if ( activeLights[i] ) then
 			nextTable[#nextTable+1] = activeLights[i]:DoPreRender()
@@ -195,6 +199,7 @@ function Photon2.RenderLightMesh.OnPreRender()
 		activeLights[i] = nil
 	end
 
+	this.Pass = nil
 	alternateActive = activeLights
 	this.Active = nextTable
 end
@@ -202,7 +207,23 @@ hook.Add( "PreRender", "Photon2.LightMesh:OnPreRender", this.OnPreRender )
 
 local light
 
+local rawequal = rawequal
+local cam = cam
+local render = render
+
 local white = Vector( 1, 1, 1 )
+
+--[[
+	Both passes below set a matrix, a material or a color only when it differs from the last
+	light's. Setting them all again for every light is over half of what a light costs to draw,
+	and the lights of a bar mostly have them in common. The lights are drawn in the order they
+	are listed in, never sorted: where lights overlap, the order shows.
+
+	Matrices and materials are compared by identity (rawequal). Lights at the same place share
+	their matrix (PhotonElementMesh.FindPlacement), and lights that name the same material share
+	its object (PhotonElementMeshState.GetMaterial). Two that are equal but not the same object
+	only cost a set that was not needed.
+--]]
 
 -- Draws every active mesh light in its flat bloom colour.
 -- With capture set (the shader bloom's capture), each light uses its capture colour: its
@@ -210,52 +231,75 @@ local white = Vector( 1, 1, 1 )
 ---@param capture? boolean
 function Photon2.RenderLightMesh.DrawBloom( capture )
 	local activeLights = this.Active
+
+	-- What is set now. The color is that of the material, so nil after a change of material.
+	local matrix, material, red, green, blue
+
 	for i=1, #activeLights do
-		light = activeLights[i]
+		local light = activeLights[i]
 		-- if ( light.CurrentStateId == "OFF" ) then print("light is off") end
-		if ( not light or ( light.Intensity <= 0 ) or ( light.UIMode ) ) then continue end
-		cam.PushModelMatrix( light.Matrix, true )
-		render.SetMaterial( light.BloomMaterial --[[@as IMaterial]] )
-		if ( light.BloomKnockout and light.Mesh ) then
+		if ( not light or ( light.Intensity <= 0 ) or light.UIMode ) then continue end
+		local mesh = light.Mesh
+		if ( not mesh ) then continue end
+
+		local lightMatrix = light.Matrix
+		if ( not rawequal( lightMatrix, matrix ) ) then
+			if ( matrix ) then cam.PopModelMatrix() end
+			cam.PushModelMatrix( lightMatrix, true )
+			matrix = lightMatrix
+		end
+
+		local bloomMaterial = light.BloomMaterial --[[@as IMaterial]]
+		if ( not rawequal( bloomMaterial, material ) ) then
+			render.SetMaterial( bloomMaterial )
+			bloomMaterial:SetFloat( "$alpha", 1 )
+			material, red = bloomMaterial, nil
+		end
+
+		if ( light.BloomKnockout ) then
 			-- A mesh light's bloom draw is opaque and replaces what is under it. A 2D texture
 			-- is RGB on black with no alpha, so drawn that way it would glow as a rectangle.
 			-- Instead the shape is knocked out of the target here, and the draw below adds it
 			-- back through the material's own $additive: inside the shape that is the opaque
 			-- result, and outside it the target is left alone.
-			light.BloomMaterial--[[@as IMaterial]]:SetVector( "$color", white )
-			light.BloomMaterial--[[@as IMaterial]]:SetFloat( "$alpha", 1 )
+			bloomMaterial:SetVector( "$color", white )
+			red = nil
 			render.OverrideBlend( true, BLEND_ZERO, BLEND_ONE_MINUS_SRC_COLOR, BLENDFUNC_ADD, BLEND_ZERO, BLEND_ONE, BLENDFUNC_ADD )
-			light.Mesh:Draw()
+			mesh:Draw()
 			render.OverrideBlend( false )
 		end
+
 		-- light.BloomMaterial--[[@as IMaterial]]:SetVector( "$color", Vector(1, 0, 0) )
-		light.BloomMaterial:SetFloat( "$alpha", 1 )
-		light.BloomMaterial--[[@as IMaterial]]:SetVector( "$color", ( ( capture and light.CaptureColor ) or light.BloomColor ).Vector )
-		if ( light.Mesh ) then
-			if light.DLight then
-				setDLight( light, light.BloomColor.Vector )
-				light.Mesh:Draw()
-				render.SetLocalModelLights( noLights )
-			else
-				light.Mesh:Draw()
-			end
+		local color = ( capture and light.CaptureColor ) or light.BloomColor
+		if ( ( red ~= color.r ) or ( green ~= color.g ) or ( blue ~= color.b ) ) then
+			bloomMaterial:SetVector( "$color", color.Vector )
+			red, green, blue = color.r, color.g, color.b
 		end
-		cam.PopModelMatrix()
+
+		if ( light.DLight ) then
+			setDLight( light, light.BloomColor.Vector )
+			mesh:Draw()
+			render.SetLocalModelLights( noLights )
+		else
+			mesh:Draw()
+		end
 	end
+
+	if ( matrix ) then cam.PopModelMatrix() end
 end
 
 local glowTest = Material("photon/common/glow_test")
 
 local drawOverexposure 		= GetConVar("ph2_enable_overexposure_sprites")
 
-local detailColShifted = Color(0,0,0)
 local lightLevel = 0
 local lightLevelLerped = 0
 
 local whiteAmount = 128
 
 local math_min = math.min
-local shiftedColorVector = Vector()
+-- The color of the light being drawn, as its material takes it.
+local drawColorVector = Vector()
 -- True while the overexposure level is not being followed: no mesh light active, or the effect off.
 local overexposureIdle = true
 
@@ -282,46 +326,58 @@ function Photon2.RenderLightMesh.Render( depth, sky )
 	overexposureIdle = not shouldDrawOverexposure
 	--LocalPlayer():ChatPrint(tostring(lightLevelLerped))
 
+	-- What is set now, as in DrawBloom.
+	local matrix, material, red, green, blue, alpha
+
 	for i=1, #activeLights do
-		light = activeLights[i]
-		if ( not light or ( light.Intensity <= 0 ) or ( not light.EnableDraw ) or ( light.UIMode ) ) then continue end
+		local light = activeLights[i]
+		if ( not light ) then continue end
+		local intensity = light.Intensity
+		if ( ( intensity <= 0 ) or ( not light.EnableDraw ) or light.UIMode ) then continue end
+		local mesh = light.Mesh
+		if ( not mesh ) then continue end
 		-- light.Matrix:Scale(Vector(1.5,1.5,1.5))
-		
-		cam.PushModelMatrix( light.Matrix, true )
-		
+
+		local lightMatrix = light.Matrix
+		if ( not rawequal( lightMatrix, matrix ) ) then
+			if ( matrix ) then cam.PopModelMatrix() end
+			cam.PushModelMatrix( lightMatrix, true )
+			matrix = lightMatrix
+		end
+
 		-- render.SetMaterial( glowTest --[[@as IMaterial]] )
-		render.SetMaterial( light.DrawMaterial --[[@as IMaterial]] )
+		local drawMaterial = light.DrawMaterial --[[@as IMaterial]]
+		if ( not rawequal( drawMaterial, material ) ) then
+			render.SetMaterial( drawMaterial )
+			material, red, alpha = drawMaterial, nil, nil
+		end
+
 		-- light.DrawMaterial--[[@as IMaterial]]:SetVector( "$color", Vector( 0, 0, 1 ) )
+		local color = light.DrawColor
+		local r, g, b = color.r, color.g, color.b
 		if ( shouldDrawOverexposure ) then
-			local shift = lightLevelLerped * light.Intensity
-			local drawColor = light.DrawColor
-			shiftedColorVector:SetUnpacked(
-				math_min( drawColor.r + shift, 255 ) / 255,
-				math_min( drawColor.g + shift, 255 ) / 255,
-				math_min( drawColor.b + shift, 255 ) / 255
-			)
-			detailColShifted = shiftedColorVector
-		else
-			detailColShifted = light.DrawColor.Vector
+			local shift = lightLevelLerped * intensity
+			r, g, b = math_min( r + shift, 255 ), math_min( g + shift, 255 ), math_min( b + shift, 255 )
+		end
+		if ( ( red ~= r ) or ( green ~= g ) or ( blue ~= b ) ) then
+			drawColorVector:SetUnpacked( r / 255, g / 255, b / 255 )
+			drawMaterial:SetVector( "$color", drawColorVector )
+			red, green, blue = r, g, b
 		end
 
-		light.DrawMaterial--[[@as IMaterial]]:SetVector( "$color", detailColShifted )
-		
 		-- light.DrawMaterial--[[@as IMaterial]]:SetFloat( "$alpha", 0 )
-		if ( light.ManipulateAlpha ) then
-			light.DrawMaterial--[[@as IMaterial]]:SetFloat( "$alpha", light.Intensity )
-		else
-			light.DrawMaterial--[[@as IMaterial]]:SetFloat( "$alpha", 1 )
+		local lightAlpha = light.ManipulateAlpha and intensity or 1
+		if ( alpha ~= lightAlpha ) then
+			drawMaterial:SetFloat( "$alpha", lightAlpha )
+			alpha = lightAlpha
 		end
 
-		if ( light.Mesh ) then
-			if light.DLight then
-				setDLight( light, detailColShifted )
-				light.Mesh:Draw()
-				render.SetLocalModelLights( noLights )
-			else
-				light.Mesh:Draw()
-			end
+		if ( light.DLight ) then
+			setDLight( light, drawColorVector )
+			mesh:Draw()
+			render.SetLocalModelLights( noLights )
+		else
+			mesh:Draw()
 		end
 
 		-- light.DrawMaterial--[[@as IMaterial]]:SetInt( "$alpha", light.Intensity )
@@ -332,8 +388,9 @@ function Photon2.RenderLightMesh.Render( depth, sky )
 		-- glowTest:SetString( "$color2", "{255 512 512}")
 		-- light.DrawMaterial:SetVector( "$color2", Vector(1, 5, 1))
 		-- light.DrawMaterial:SetMatrix( "$color2", cMatrix )
-		cam.PopModelMatrix()
 	end
+
+	if ( matrix ) then cam.PopModelMatrix() end
 	Photon2.RenderLightMesh.RenderTime = SysTime() - start
 end
 hook.Add( "PreDrawTranslucentRenderables", "Photon2.RenderLightMesh", Photon2.RenderLightMesh.Render )
