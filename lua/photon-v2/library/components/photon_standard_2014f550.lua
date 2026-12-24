@@ -9,6 +9,7 @@ COMPONENT.Credits = {
 
 COMPONENT.PrintName = "2014 Ford F-550 Ambulance"
 
+COMPONENT.Category = "Vehicle"
 COMPONENT.IsVirtual = true
 
 COMPONENT.Templates = {

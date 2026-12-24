@@ -30,6 +30,7 @@ Holiday.ColorMap = {
 Holiday.ElementClasses = {
 	["2D"] = true,
 	["Mesh"] = true,
+	["2DMesh"] = true, -- Added in v2.2, where most 2D lights compile as this class.
 	["Projected"] = true,
 	["DynamicLight"] = true,
 }
@@ -98,11 +99,11 @@ end
 -- cache[originalState][targetState] = substitute state
 local cache = setmetatable( {}, { __mode = "k" } )
 
-local function buildSubstitute( state, root, target, classStates )
+local function buildSubstitute( state, root, rootName, target, classStates )
 	-- Every color field either state may set, so no original color leaks through.
 	local fields = {}
 	addColorFields( fields, root )
-	addColorFields( fields, classStates[root.Name] )
+	addColorFields( fields, classStates[rootName] )
 	addColorFields( fields, target )
 
 	return setmetatable( {}, {
@@ -124,7 +125,9 @@ function Holiday.GetState( element, state )
 	local colorMap = ( component and Holiday.CategoryColorMaps[component.Category] ) or Holiday.ColorMap
 
 	local root = findRootState( state )
-	local targetName = colorMap[root.Name]
+	-- Components may define a transition state such as "~B" outright instead of inheriting "B".
+	local rootName = isstring( root.Name ) and string.gsub( root.Name, "^~", "" ) or nil
+	local targetName = rootName and colorMap[rootName]
 	if ( not targetName ) then return state end
 
 	local classStates = PhotonElement.FindClass( element.Class ).States
@@ -143,7 +146,7 @@ function Holiday.GetState( element, state )
 
 	local substitute = stateCache[target]
 	if ( not substitute ) then
-		substitute = buildSubstitute( state, root, target, classStates )
+		substitute = buildSubstitute( state, root, rootName, target, classStates )
 		stateCache[target] = substitute
 	end
 

@@ -9,6 +9,7 @@ COMPONENT.Credits = {
 
 COMPONENT.PrintName = "2012 Chevrolet Impala"
 
+COMPONENT.Category = "Vehicle"
 COMPONENT.IsVirtual = true
 
 COMPONENT.Templates = {

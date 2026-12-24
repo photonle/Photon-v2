@@ -9,6 +9,7 @@ COMPONENT.Credits = {
 
 COMPONENT.PrintName = "2017 Dodge Demon"
 
+COMPONENT.Category = "Vehicle"
 COMPONENT.IsVirtual = true
 
 COMPONENT.Templates = {

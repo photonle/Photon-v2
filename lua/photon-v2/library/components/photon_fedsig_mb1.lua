@@ -88,61 +88,72 @@ COMPONENT.Templates = {
 		LEDs = {
 			Model = "models/noble/fedsig_mb1_mesh.mdl",
 			States = {
+				-- Inherits "B" so Holiday Mode recognizes these as blue. Each state's own colors still apply.
 				["POLICE_ANIM"] = {
+					Inherit = "B",
 					DrawMaterial = "photon/textures/mb1_police_anim",
 					BloomMaterial = "photon/textures/mb1_police_anim",
 					DrawColor = PhotonColor( 0, 255, 255 ),
 					BloomColor = PhotonColor( 0, 0, 255 ),
 				},
 				["POLICE"] = {
+					Inherit = "B",
 					DrawMaterial = "photon/textures/mb1_police",
 					BloomMaterial = "photon/textures/mb1_police",
 					DrawColor = PhotonColor( 0, 255, 255 ),
 					BloomColor = PhotonColor( 0, 0, 255 ),
 				},
 				["KEEP"] = {
+					Inherit = "B",
 					DrawMaterial = "photon/textures/mb1_keep",
 					BloomMaterial = "photon/textures/mb1_keep",
 					DrawColor = PhotonColor( 0, 255, 255 ),
 					BloomColor = PhotonColor( 0, 0, 255 ),
 				},
 				["BACK"] = {
+					Inherit = "B",
 					DrawMaterial = "photon/textures/mb1_back",
 					BloomMaterial = "photon/textures/mb1_back",
 					DrawColor = PhotonColor( 0, 255, 255 ),
 					BloomColor = PhotonColor( 0, 0, 255 ),
 				},
 				["ARROW"] = {
+					Inherit = "B",
 					DrawMaterial = "photon/textures/mb1_arrow",
 					BloomMaterial = "photon/textures/mb1_arrow",
 					DrawColor = PhotonColor( 0, 255, 255 ),
 					BloomColor = PhotonColor( 0, 0, 255 ),
 				},
 				["ARROW_R"] = {
+					Inherit = "B",
 					DrawMaterial = "photon/textures/mb1_arrow_r",
 					BloomMaterial = "photon/textures/mb1_arrow_r",
 					DrawColor = PhotonColor( 0, 255, 255 ),
 					BloomColor = PhotonColor( 0, 0, 255 ),
 				},
 				["SPLIT"] = {
+					Inherit = "B",
 					DrawMaterial = "photon/textures/mb1_split",
 					BloomMaterial = "photon/textures/mb1_split",
 					DrawColor = PhotonColor( 0, 255, 255 ),
 					BloomColor = PhotonColor( 0, 0, 255 ),
 				},
 				["TRAFFIC"] = {
+					Inherit = "B",
 					DrawMaterial = "photon/textures/mb1_traffic",
 					BloomMaterial = "photon/textures/mb1_traffic",
 					DrawColor = PhotonColor( 0, 255, 255 ),
 					BloomColor = PhotonColor( 0, 0, 255 ),
 				},
 				["NYPD"] = {
+					Inherit = "B",
 					DrawMaterial = "photon/textures/mb1_nypd",
 					BloomMaterial = "photon/textures/mb1_nypd",
 					DrawColor = PhotonColor( 0, 255, 255 ),
 					BloomColor = PhotonColor( 0, 0, 255 ),
 				},
 				["NYPD_ANIM"] = {
+					Inherit = "B",
 					DrawMaterial = "photon/textures/mb1_nypd_anim",
 					BloomMaterial = "photon/textures/mb1_nypd_anim",
 					DrawColor = PhotonColor( 0, 255, 255 ),
