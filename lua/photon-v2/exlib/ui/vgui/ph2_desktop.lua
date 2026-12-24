@@ -114,7 +114,7 @@ function PANEL:SetupRenderOptions()
 	form:AddParagraph( "Adjust the settings on this page to customize light appearance and performance options." )
 	form:CreateCheckBoxProperty( { "ph2_enable_projectedtextures_mp", "Bool" }, "Projected Textures", true, { Descriptor = "Enable in multiplayer (expensive)" } )
 	form:AddDivider()
-	form:AddParagraph( "Holiday Mode replaces blue and amber emergency lights with green and white." )
+	form:AddParagraph( "Holiday Mode replaces blue and amber emergency lights with green and white. Servers can turn this off for everyone." )
 	form:CreateComboBoxProperty( { "ph2_holiday_mode", "String" }, "Holiday Mode", "Automatic", {
 		{ "Automatic", "2" },
 		{ "On", "1" },
@@ -359,6 +359,9 @@ function PANEL:SetupServerPage()
 	form:AddDivider()
 	form:AddParagraph( "The Photon 2 camera SWEP removes camera roll rotation and displays a rule-of-thirds grid. It does not replace the original camera SWEP." )
 	form:CreateCheckBoxProperty( { "ph2_camera_swep_enabled", "Bool" }, "Photon 2 Camera", true, { Descriptor = "Enable Photon 2 camera" } )
+	form:AddDivider()
+	form:AddParagraph( "Holiday Mode recolors blue and amber emergency lights to green and white. Players choose whether to use it, and by default it turns on automatically from December 24 to 28. Turn this off to keep normal light colors for everyone." )
+	form:CreateCheckBoxProperty( { "ph2_holiday_mode_enabled", "Bool" }, "Holiday Mode", true, { Descriptor = "Allow Holiday Mode" } )
 end
 
 function PANEL:PostAutoRefresh()

@@ -5,6 +5,7 @@
 		amber -> white), based on Photon 1's Christmas mode.
 
 		ph2_holiday_mode: 0 = Off, 1 = On, 2 = Automatic (Dec 24 - 28)
+		ph2_holiday_mode_enabled (server): 0 = Off for everyone, 1 = Player's choice
 
 		Lights are recolored when they render a state (see PhotonElement:GetRenderState).
 		A state is recolored when its root state (the end of its Inherit chain) is
@@ -175,10 +176,17 @@ function Holiday.ReapplyAll()
 	end
 end
 
-function Holiday.Refresh()
+---@param serverEnabled? boolean Server setting, if just changed. Defaults to the ConVar's current value.
+function Holiday.Refresh( serverEnabled )
+	if ( serverEnabled == nil ) then
+		local serverConVar = GetConVar( "ph2_holiday_mode_enabled" )
+		serverEnabled = ( not serverConVar ) or serverConVar:GetBool()
+	end
+
 	local convar = GetConVar( "ph2_holiday_mode" )
 	local mode = convar and convar:GetInt() or MODE_AUTO
-	local shouldBeActive = ( mode == MODE_ON ) or ( ( mode == MODE_AUTO ) and Holiday.IsAutoWindow() )
+	local shouldBeActive = serverEnabled
+		and ( ( mode == MODE_ON ) or ( ( mode == MODE_AUTO ) and Holiday.IsAutoWindow() ) )
 
 	if ( shouldBeActive == active ) then return end
 	active = shouldBeActive
@@ -186,6 +194,15 @@ function Holiday.Refresh()
 end
 
 cvars.AddChangeCallback( "ph2_holiday_mode", function() Holiday.Refresh() end, "Photon2.Holiday" )
+
+-- Uses the supplied value because the update notification (see Photon2:ConVarUpdate) may
+-- arrive before the replicated ConVar itself has changed on the client.
+cvars.AddChangeCallback( "ph2_holiday_mode_enabled", function( _, _, newValue )
+	Holiday.Refresh( tobool( newValue ) )
+end, "Photon2.Holiday" )
+
+-- Checked again once fully connected in case the server's value wasn't available at load.
+hook.Add( "InitPostEntity", "Photon2.Holiday", function() Holiday.Refresh() end )
 
 -- Runs once when Photon 2 loads (i.e. on joining a game or server). The automatic
 -- window is not re-checked mid-session; changing the convar re-evaluates it.
