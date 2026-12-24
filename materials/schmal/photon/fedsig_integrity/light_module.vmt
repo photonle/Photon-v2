@@ -1,0 +1,10 @@
+"UnlitGeneric"
+{
+	// Names the modules in models/schmal/fedsig_valor_*_lights.mdl and
+	// models/schmal/fedsig_integrity_*_lights.mdl so the photon_fedsig_valor_* and
+	// photon_fedsig_integrity_* components can find their meshes. Photon draws them
+	// with its own material; this one is only seen if a lights model is spawned by itself.
+	"$basetexture" "color/white"
+	"$translucent" "1"
+	"$nocull" "1"
+}

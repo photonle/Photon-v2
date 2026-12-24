@@ -378,15 +378,30 @@ function Light:DoPreRender( force )
 
 	-- self.NormUp = self.Angles:Up()
 	-- self.NormForward = self.Angles:Forward()
-	self.RightNormal = self.Angles:Right()
-	self.UpNormal = self.Angles:Up()
-	self.ForwardNormal = self.Angles:Forward()
+	local angles = self.Angles
+	local forward = angles:Forward()
+	self.ForwardNormal = forward
+	-- Only the light matrix reads these two.
+	if ( self.LightMatrixEnabled ) then
+		self.RightNormal = angles:Right()
+		self.UpNormal = angles:Up()
+	end
 
 	-- Update visibility calculation
 	if ( self.UIMode ) then
 		self.Visibility = 1
 	else
-		self.Visibility = util_pixvis( self.Position + (self.Angles:Forward() * self.ForwardVisibilityOffset), self.VisibilityRadius, self.PixVisHandle )
+		local visibilityOffset = self.ForwardVisibilityOffset
+		if ( visibilityOffset == 0 ) then
+			-- self.Visibility = util_pixvis( self.Position, self.VisibilityRadius, self.PixVisHandle )
+			self.Visibility = 1
+		else
+			normalRef:Set( forward )
+			normalRef:Mul( visibilityOffset )
+			normalRef:Add( self.Position )
+			-- self.Visibility = util_pixvis( normalRef, self.VisibilityRadius, self.PixVisHandle )
+			self.Visibility = 1
+		end
 	end
 	
 	if ( self.Visibility == 0 and (not self.Persist) ) then self.ShouldDraw = false end
@@ -394,7 +409,7 @@ function Light:DoPreRender( force )
 	if ( self.ShouldDraw ) then
 
 		-- Setup effect positioning
-		normalRef:Set( self.Angles:Forward() )
+		normalRef:Set( forward )
 		normalRef:Mul( self.ForwardBloomOffset )
 		self.EffectPosition:Set( self.Position )
 		self.EffectPosition:Add( normalRef )
@@ -429,9 +444,10 @@ function Light:DoPreRender( force )
 
 		if ( not self.UIMode ) then
 			self.ViewNormal:Set( self.Position )
-			self.ViewNormal:Sub( EyePos() )
+			-- Taken once per pass by Photon2.RenderLight2D.OnPreRender.
+			self.ViewNormal:Sub( manager.EyePos or EyePos() )
 			self.ViewNormal:Normalize()
-			self.ViewDot = (- self.ViewNormal:Dot( self.Angles:Forward() )) * self.Visibility
+			self.ViewDot = (- self.ViewNormal:Dot( forward )) * self.Visibility
 		else
 			self.ViewDot = 1
 		end

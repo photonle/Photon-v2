@@ -19,6 +19,7 @@
 ---@field ManipulateAlpha? boolean If the mesh's alpha channel should be manipulated.
 ---@field EnableDraw? boolean Whether or the mesh should be rendered in the normal pass.
 ---@field EnableBloom? boolean Whether or not the mesh should be drawn during the bloom pass.
+---@field Brightness? number (Default = `1`) How much light the mesh gives per unit of area, from `0` to `8`. Scales the light's glow under the shader bloom; the light itself is drawn the same.
 ---@field DLight? boolean If the mesh should be illuminated by a Dynamic Light.
 ---@field DLightFallOff? number The number used to calculate the falloff of the Dynamic Light.
 

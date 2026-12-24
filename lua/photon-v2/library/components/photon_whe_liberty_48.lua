@@ -5,7 +5,7 @@ local sequence = Photon2.SequenceBuilder.New
 COMPONENT.Author = "Photon"
 
 COMPONENT.Credits = {
-	Model = "Tyler Designs, Roegen, Schmal",
+	Model = "Tyler Designs, Roegen, Schmal; ALPR: Paolo, SGM",
 	Code = "Schmal"
 }
 
@@ -13,54 +13,104 @@ COMPONENT.Title = [[Whelen Liberty (48")]]
 COMPONENT.Category = "Lightbar"
 COMPONENT.Model = "models/schmal/whelen_liberty_48.mdl"
 
-local w = 9.3
-local h = w/2
+--[[
+	Model body groups (source: .src/modelsrc/whelen_liberty_48)
+		front_inner		0 linear, 1 takedown, 2 double takedown, 3 full takedown, 4 blank,
+						5 center (one module centered on the bar, a takedown pod each side)
+		front_middle,
+		front_outer		0 linear, 1 takedown, 2 double takedown, 3 full takedown, 4 blank
+		rear_inner		0 linear, 1 blank, 2 center (as front_inner 5)
+		rear_middle,
+		rear_outer		0 linear, 1 blank
+		feet, straps	0 shown, 1 hidden
+		front_frame,
+		rear_frame		0 two 24" sections joined at the center,
+						1 three 16" sections joined either side of the inner modules
+		alpr			0 none, 1 license plate reader cameras: a plate under each foot
+						bends up past the bar's faces and carries a camera at each end
+						(front ones aimed forward and out, rear ones out to the side).
+						They follow the foot_l / foot_r bones.
+
+	The center options were made for Bellingham, WA's bars; pair them with the
+	three-section frame on the same face. State slots 5 and 6 color the front and
+	rear center modules. The ALT_MASS pattern does not drive the center modules.
+
+	Lights (source: .src/modelsrc/whelen_liberty_48_lights)
+		Every light but the projected takedown illumination is a mesh from
+		models/schmal/whelen_liberty_48_lights.mdl: the reflector (or LED cups) behind
+		it, taken from the bar's model, lifted a little off it and mapped with the
+		detail texture the light used to draw as a sprite. Lit, a mesh is drawn opaque
+		with that texture in the light's color, like the Vision SLR's pods. The meshes
+		are modeled in place, so their elements take no position or angle, and they
+		scale with the bar. An element finds its mesh by its template's MeshName and its MeshSubIndex:
+		its place among the lights of that template (the lights model's QC lists
+		them). That model is generated from the bar's; when the bar's lights change,
+		generate it again.
+--]]
 
 COMPONENT.States = {
 	[1] = "R",
 	[2] = "B",
 	[3] = "R",
-	[4] = "B"
+	[4] = "B",
+	[5] = "W",
+	[6] = "A"
 }
 
+local lightsModel = "models/schmal/whelen_liberty_48_lights.mdl"
+
+-- What the light meshes are drawn with: the textures of the 2D lights they replaced,
+-- opaque over the reflector they cover, in the light's color. Added over it instead,
+-- the detail washed out against the chrome.
+local function emissive( name, texture )
+	return PhotonMaterial.New({
+		Name = name,
+		Shader = "UnlitGeneric",
+		Mipmaps = true,
+		Parameters = {
+			["$basetexture"] = texture,
+			["$translucent"] = 0,
+			["$nocull"] = 1,
+			["$additive"] = 0
+		}
+	}).MaterialName
+end
+
+local moduleEmissive = emissive( "photon_whe_liberty_48_module_lit", "photon/lights/whe_lib_detail.png" )
+local cornerEmissive = emissive( "photon_whe_liberty_48_corner_lit", "photon/lights/whe_lib_corner_detail.png" )
+-- Each LED of a takedown, alley or pod maps onto one disc of this texture.
+local ledEmissive = emissive( "photon_whe_liberty_48_led_lit", "photon/lights/whe_lib_tkdn_shape.png" )
+
 COMPONENT.Templates = {
-	["2D"] = {
+	["Mesh"] = {
 		["Main"] = {
-			Shape = PhotonMaterial.GenerateLightQuad("photon/lights/whe_lib_shape.png").MaterialName,
-			Detail = PhotonMaterial.GenerateLightQuad("photon/lights/whe_lib_detail.png").MaterialName,
-			Width = w,
-			Height = h,
-			Scale = 1.8,
-			Ratio = 1.5
+			Model = lightsModel,
+			MeshName = "schmal/photon/whelen_liberty/light_main",
+			DrawMaterial = moduleEmissive
 		},
 		["Corner"] = {
-			Shape = PhotonMaterial.GenerateLightQuad("photon/lights/whe_lib_corner_shape.png").MaterialName,
-			Detail = PhotonMaterial.GenerateLightQuad("photon/lights/whe_lib_corner_detail.png").MaterialName,
-			Width = w * 1.1,
-			Height = h * 1.1,
-			Ratio = 1.8,
-			Scale = 2
+			Model = lightsModel,
+			MeshName = "schmal/photon/whelen_liberty/light_corner",
+			DrawMaterial = cornerEmissive
 		},
+		-- Alleys, single takedowns and the center sections' pods
 		["Takedown"] = {
-			Shape = PhotonMaterial.GenerateLightQuad("photon/lights/whe_lib_tkdn_shape.png").MaterialName,
-			Detail = PhotonMaterial.GenerateLightQuad("photon/lights/whe_lib_tkdn_shape.png").MaterialName,
-			Width = 2,
-			Height = 2,
-			Scale = 1.5
+			Model = lightsModel,
+			MeshName = "schmal/photon/whelen_liberty/light_takedown",
+			DrawMaterial = ledEmissive,
+			Brightness = 8
 		},
 		["TakedownDouble"] = {
-			Shape = PhotonMaterial.GenerateLightQuad("photon/lights/whe_lib_tkdn_dbl_shape.png").MaterialName,
-			Detail = PhotonMaterial.GenerateLightQuad("photon/lights/whe_lib_tkdn_dbl_shape.png").MaterialName,
-			Width = 7,
-			Height = 3.5,
-			Scale = 1.5
+			Model = lightsModel,
+			MeshName = "schmal/photon/whelen_liberty/light_takedown_double",
+			DrawMaterial = ledEmissive,
+			Brightness = 4
 		},
 		["TakedownFull"] = {
-			Shape = PhotonMaterial.GenerateLightQuad("photon/lights/whe_lib_tkdn_full_shape.png").MaterialName,
-			Detail = PhotonMaterial.GenerateLightQuad("photon/lights/whe_lib_tkdn_full_shape.png").MaterialName,
-			Width = 7,
-			Height = 3.5,
-			Scale = 1.5
+			Model = lightsModel,
+			MeshName = "schmal/photon/whelen_liberty/light_takedown_full",
+			DrawMaterial = ledEmissive,
+			Brightness = 3
 		}
 	},
 	["Projected"] = {
@@ -76,86 +126,96 @@ COMPONENT.Templates = {
 	}
 }
 
-COMPONENT.StateMap = "[1] 1 3 5 7 [3] 9 11 13 15 [2] 2 4 6 8 10 [4] 12 14 16"
+COMPONENT.StateMap = "[1] 1 3 5 7 [3] 9 11 13 15 [2] 2 4 6 8 10 [4] 12 14 16 [5] 44 [6] 47"
 
--- This model is so realistic, the modules aren't even centered accurately :)
 COMPONENT.Elements = {
-	[1] = { "Main", Vector( 8.6, 4.02, 1.35 ), Angle( 0, -90, 0 ), RequiredBodyGroups = { ["front_inner"] = 0 } },
-	[2] = { "Main", Vector( 8.6, -4.1, 1.35 ), Angle( 0, -90, 0 ), RequiredBodyGroups = { ["front_inner"] = 0 } },
+	[1] = { "Main", MeshSubIndex = 1, RequiredBodyGroups = { ["front_inner"] = 0 } },
+	[2] = { "Main", MeshSubIndex = 2, RequiredBodyGroups = { ["front_inner"] = 0 } },
 
-	[3] = { "Main", Vector( 8.6, 12.08, 1.35 ), Angle( 0, -90, 0 ), RequiredBodyGroups = { ["front_middle"] = 0 }  },
-	[4] = { "Main", Vector( 8.6, -12.15, 1.35 ), Angle( 0, -90, 0 ), RequiredBodyGroups = { ["front_middle"] = 0 } },
+	[3] = { "Main", MeshSubIndex = 3, RequiredBodyGroups = { ["front_middle"] = 0 } },
+	[4] = { "Main", MeshSubIndex = 4, RequiredBodyGroups = { ["front_middle"] = 0 } },
 
-	[5] = { "Main", Vector( 8.6, 20.04, 1.35 ), Angle( 0, -90, 0 ), RequiredBodyGroups = { ["front_outer"] = 0 } },
-	[6] = { "Main", Vector( 8.6, -20.1, 1.35 ), Angle( 0, -90, 0 ), RequiredBodyGroups = { ["front_outer"] = 0 } },
+	[5] = { "Main", MeshSubIndex = 5, RequiredBodyGroups = { ["front_outer"] = 0 } },
+	[6] = { "Main", MeshSubIndex = 6, RequiredBodyGroups = { ["front_outer"] = 0 } },
 
-	[7] = { "Corner", Vector( 4.9, 30, 1.35 ), Angle( 0, -90 + 36, 0 ) },
-	[8] = { "Corner", Vector( 4.9, -30, 1.35 ), Angle( 0, -90 - 36, 0 ) },
+	[7] = { "Corner", MeshSubIndex = 1 },
+	[8] = { "Corner", MeshSubIndex = 2 },
 
-	[9] = { "Corner", Vector( -4.9, 30, 1.35 ), Angle( 0, 90 - 36, 0 ) },
-	[10] = { "Corner", Vector( -4.9, -30, 1.35 ), Angle( 0, 90 + 36, 0 ) },
+	[9] = { "Corner", MeshSubIndex = 3 },
+	[10] = { "Corner", MeshSubIndex = 4 },
 
-	[11] = { "Main", Vector( -8.6, 20.1, 1.35 ), Angle( 0, 90, 0 ), RequiredBodyGroups = { ["rear_outer"] = 0 } },
-	[12] = { "Main", Vector( -8.6, -20.04, 1.35 ), Angle( 0, 90, 0 ), RequiredBodyGroups = { ["rear_outer"] = 0 } },
+	[11] = { "Main", MeshSubIndex = 7, RequiredBodyGroups = { ["rear_outer"] = 0 } },
+	[12] = { "Main", MeshSubIndex = 8, RequiredBodyGroups = { ["rear_outer"] = 0 } },
 
-	[13] = { "Main", Vector( -8.6, 12.15, 1.35 ), Angle( 0, 90, 0 ), RequiredBodyGroups = { ["rear_middle"] = 0 } },
-	[14] = { "Main", Vector( -8.6, -12.08, 1.35 ), Angle( 0, 90, 0 ), RequiredBodyGroups = { ["rear_middle"] = 0 } },
+	[13] = { "Main", MeshSubIndex = 9, RequiredBodyGroups = { ["rear_middle"] = 0 } },
+	[14] = { "Main", MeshSubIndex = 10, RequiredBodyGroups = { ["rear_middle"] = 0 } },
 
-	[15] = { "Main", Vector( -8.6, 4.1, 1.35 ), Angle( 0, 90, 0 ), RequiredBodyGroups = { ["rear_inner"] = 0 } },
-	[16] = { "Main", Vector( -8.6, -4.02, 1.35 ), Angle( 0, 90, 0 ), RequiredBodyGroups = { ["rear_inner"] = 0 } },
+	[15] = { "Main", MeshSubIndex = 11, RequiredBodyGroups = { ["rear_inner"] = 0 } },
+	[16] = { "Main", MeshSubIndex = 12, RequiredBodyGroups = { ["rear_inner"] = 0 } },
 
-	[17] = { "Takedown", Vector( 0, 34.2, 1.37 ), Angle( 0, 0, 0 ) },
-	[18] = { "Takedown", Vector( 0, -34.2, 1.37 ), Angle( 0, 180, 0 ) },
+	[17] = { "Takedown", MeshSubIndex = 1 },
+	[18] = { "Takedown", MeshSubIndex = 2 },
 
-	[19] = { "Takedown", Vector( 8.6, 4.05, 1.38 ), Angle( 0, -90, 0 ), RequiredBodyGroups = { ["front_inner"] = 1 } },
-	[20] = { "Takedown", Vector( 8.6, -4.05, 1.38 ), Angle( 0, -90, 0 ), RequiredBodyGroups = { ["front_inner"] = 1 } },
+	[19] = { "Takedown", MeshSubIndex = 3, RequiredBodyGroups = { ["front_inner"] = 1 } },
+	[20] = { "Takedown", MeshSubIndex = 4, RequiredBodyGroups = { ["front_inner"] = 1 } },
 
-	[21] = { "TakedownDouble", Vector( 8.6, 4.05, 1.38 ), Angle( 0, -90, 0 ), RequiredBodyGroups = { ["front_inner"] = 2 } },
-	[22] = { "TakedownDouble", Vector( 8.6, -4.05, 1.38 ), Angle( 0, -90, 0 ), RequiredBodyGroups = { ["front_inner"] = 2 } },
+	[21] = { "TakedownDouble", MeshSubIndex = 1, RequiredBodyGroups = { ["front_inner"] = 2 } },
+	[22] = { "TakedownDouble", MeshSubIndex = 2, RequiredBodyGroups = { ["front_inner"] = 2 } },
 
-	[23] = { "TakedownFull", Vector( 8.4, 4.05, 1.38 ), Angle( 0, -90, 0 ), RequiredBodyGroups = { ["front_inner"] = 3 } },
-	[24] = { "TakedownFull", Vector( 8.4, -4.05, 1.38 ), Angle( 0, -90, 0 ), RequiredBodyGroups = { ["front_inner"] = 3 } },
+	[23] = { "TakedownFull", MeshSubIndex = 1, RequiredBodyGroups = { ["front_inner"] = 3 } },
+	[24] = { "TakedownFull", MeshSubIndex = 2, RequiredBodyGroups = { ["front_inner"] = 3 } },
 
-	[25] = { "Takedown", Vector( 8.6, 12.1, 1.38 ), Angle( 0, -90, 0 ), RequiredBodyGroups = { ["front_middle"] = 1 } },
-	[26] = { "Takedown", Vector( 8.6, -12.1, 1.38 ), Angle( 0, -90, 0 ), RequiredBodyGroups = { ["front_middle"] = 1 } },
+	[25] = { "Takedown", MeshSubIndex = 5, RequiredBodyGroups = { ["front_middle"] = 1 } },
+	[26] = { "Takedown", MeshSubIndex = 6, RequiredBodyGroups = { ["front_middle"] = 1 } },
 
-	[27] = { "TakedownDouble", Vector( 8.6, 12.1, 1.38 ), Angle( 0, -90, 0 ), RequiredBodyGroups = { ["front_middle"] = 2 } },
-	[28] = { "TakedownDouble", Vector( 8.6, -12.1, 1.38 ), Angle( 0, -90, 0 ), RequiredBodyGroups = { ["front_middle"] = 2 } },
+	[27] = { "TakedownDouble", MeshSubIndex = 3, RequiredBodyGroups = { ["front_middle"] = 2 } },
+	[28] = { "TakedownDouble", MeshSubIndex = 4, RequiredBodyGroups = { ["front_middle"] = 2 } },
 
-	[29] = { "TakedownFull", Vector( 8.4, 12.1, 1.38 ), Angle( 0, -90, 0 ), RequiredBodyGroups = { ["front_middle"] = 3 } },
-	[30] = { "TakedownFull", Vector( 8.4, -12.1, 1.38 ), Angle( 0, -90, 0 ), RequiredBodyGroups = { ["front_middle"] = 3 } },
+	[29] = { "TakedownFull", MeshSubIndex = 3, RequiredBodyGroups = { ["front_middle"] = 3 } },
+	[30] = { "TakedownFull", MeshSubIndex = 4, RequiredBodyGroups = { ["front_middle"] = 3 } },
 
-	[31] = { "Takedown", Vector( 8.6, 20.07, 1.38 ), Angle( 0, -90, 0 ), RequiredBodyGroups = { ["front_outer"] = 1 } },
-	[32] = { "Takedown", Vector( 8.6, -20.07, 1.38 ), Angle( 0, -90, 0 ), RequiredBodyGroups = { ["front_outer"] = 1 } },
+	[31] = { "Takedown", MeshSubIndex = 7, RequiredBodyGroups = { ["front_outer"] = 1 } },
+	[32] = { "Takedown", MeshSubIndex = 8, RequiredBodyGroups = { ["front_outer"] = 1 } },
 
-	[33] = { "TakedownDouble", Vector( 8.6, 20.07, 1.38 ), Angle( 0, -90, 0 ), RequiredBodyGroups = { ["front_outer"] = 2 } },
-	[34] = { "TakedownDouble", Vector( 8.6, -20.07, 1.38 ), Angle( 0, -90, 0 ), RequiredBodyGroups = { ["front_outer"] = 2 } },
+	[33] = { "TakedownDouble", MeshSubIndex = 5, RequiredBodyGroups = { ["front_outer"] = 2 } },
+	[34] = { "TakedownDouble", MeshSubIndex = 6, RequiredBodyGroups = { ["front_outer"] = 2 } },
 
-	[35] = { "TakedownFull", Vector( 8.4, 20.07, 1.38 ), Angle( 0, -90, 0 ), RequiredBodyGroups = { ["front_outer"] = 3 } },
-	[36] = { "TakedownFull", Vector( 8.4, -20.07, 1.38 ), Angle( 0, -90, 0 ), RequiredBodyGroups = { ["front_outer"] = 3 } },
+	[35] = { "TakedownFull", MeshSubIndex = 5, RequiredBodyGroups = { ["front_outer"] = 3 } },
+	[36] = { "TakedownFull", MeshSubIndex = 6, RequiredBodyGroups = { ["front_outer"] = 3 } },
 
 	[37] = { "TakedownIllumination", Vector( 8.6, 16.5, 1.38 ), Angle( 0, -90, 0 ), RequiredBodyGroups = { ["front_outer"] = { 1, 2, 3 } } },
 	[38] = { "TakedownIllumination", Vector( 8.6, -16.5, 1.38 ), Angle( 0, -90, 0 ), RequiredBodyGroups = { ["front_outer"] = { 1, 2, 3 } } },
-	
+
 	[39] = { "TakedownIllumination", Vector( 8.6, 10.1, 1.38 ), Angle( 0, -90, 0 ), RequiredBodyGroups = { ["front_middle"] = { 1, 2, 3 } } },
 	[40] = { "TakedownIllumination", Vector( 8.6, -10.1, 1.38 ), Angle( 0, -90, 0 ), RequiredBodyGroups = { ["front_middle"] = { 1, 2, 3 } } },
-	
+
 	[41] = { "TakedownIllumination", Vector( 0, 34.2, 1.37 ), Angle( 0, 0, 0 ) },
 	[42] = { "TakedownIllumination", Vector( 0, -34.2, 1.37 ), Angle( 0, 180, 0 ) },
-	
-	[43] = { "TakedownIllumination", Vector( 8.6, 0, 1.38 ), Angle( 0, -90, 0 ), RequiredBodyGroups = { ["front_inner"] = { 1, 2, 3 } } },
 
+	[43] = { "TakedownIllumination", Vector( 8.6, 0, 1.38 ), Angle( 0, -90, 0 ), RequiredBodyGroups = { ["front_inner"] = { 1, 2, 3, 5 } } },
+
+	-- Center sections (front_inner 5, rear_inner 2)
+	[44] = { "Main", MeshSubIndex = 13, RequiredBodyGroups = { ["front_inner"] = 5 } },
+	[45] = { "Takedown", MeshSubIndex = 9, RequiredBodyGroups = { ["front_inner"] = 5 } },
+	[46] = { "Takedown", MeshSubIndex = 10, RequiredBodyGroups = { ["front_inner"] = 5 } },
+
+	[47] = { "Main", MeshSubIndex = 14, RequiredBodyGroups = { ["rear_inner"] = 2 } },
+	[48] = { "Takedown", MeshSubIndex = 11, RequiredBodyGroups = { ["rear_inner"] = 2 } },
+	[49] = { "Takedown", MeshSubIndex = 12, RequiredBodyGroups = { ["rear_inner"] = 2 } },
+	[50] = { "TakedownIllumination", Vector( -8.6, 0, 1.38 ), Angle( 0, 90, 0 ), RequiredBodyGroups = { ["rear_inner"] = 2 } },
 }
 
 COMPONENT.ElementGroups = {
-	["TakedownLeft"] = { 19, 21, 23, 25, 27, 29, 31, 33, 35 },
-	["TakedownRight"] = { 20, 22, 24, 26, 28, 30, 32, 34, 36 },
+	["TakedownLeft"] = { 19, 21, 23, 25, 27, 29, 31, 33, 35, 45 },
+	["TakedownRight"] = { 20, 22, 24, 26, 28, 30, 32, 34, 36, 46 },
 	["TakedownLeftIllum"] = { 37, 39, 43 },
 	["TakedownRightIllum"] = { 38, 40, 43 },
 	["AlleyLeft"] = { 17 },
 	["AlleyRight"] = { 18 },
 	["AlleyLeftIllum"] = { 41 },
-	["AlleyRightIllum"] = { 42 }
+	["AlleyRightIllum"] = { 42 },
+	["RearTakedown"] = { 48, 49 },
+	["RearTakedownIllum"] = { 50 }
 }
 
 local sequence = Photon2.SequenceBuilder.New
@@ -163,9 +223,10 @@ local sequence = Photon2.SequenceBuilder.New
 COMPONENT.Segments = {
 	All = {
 		Frames = {
-			[1] = "1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 [W] 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 32 33 34 35 36 37 38 39 40 41 42 43",
-			[2] = "1 3 5 7 9 11 13 15",
-			[3] = "2 4 6 8 10 12 14 16",
+			[1] = "1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 47 [W] 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 32 33 34 35 36 45 46 48 49",
+			-- The center modules (44, 47) flash with both sides.
+			[2] = "1 3 5 7 9 11 13 15 47",
+			[3] = "2 4 6 8 10 12 14 16 47",
 			-- [1] = "17 18",
 		},
 		Sequences = {
@@ -183,6 +244,7 @@ COMPONENT.Segments = {
 		},
 		Sequences = {
 			["ALT"] = sequence():Alternate( 1, 2, 7 ),
+			["ALT2"] = sequence():Alternate( 1, 2, 7 ):Do( 4 ):Alternate( 1, 2, 3 ):Do( 8 ),
 			["TRIPLE_FLASH"] = sequence():TripleFlash( 1, 2 ),
 			["ILLUM"] = { 3 }
 		}
@@ -195,6 +257,7 @@ COMPONENT.Segments = {
 		Sequences = {
 			["ALT"] = sequence():Alternate( 1, 2, 7 ),
 			["TRIPLE_FLASH"] = sequence():TripleFlash( 1, 2 ),
+			["DOUBLE_FLASH"] = sequence():DoubleFlash( 1, 2 ),
 		}
 	},
 	AlleyLeft = {
@@ -217,6 +280,19 @@ COMPONENT.Segments = {
 			["ILLUM"] = { 2 }
 		}
 	},
+	-- Rear-facing takedown pods of the rear center section (rear_inner 2)
+	RearTakedown = {
+		Frames = {
+			[1] = "[W] RearTakedown RearTakedownIllum",
+			[2] = "[W] 48",
+			[3] = "[W] 49",
+		},
+		Sequences = {
+			["ILLUM"] = { 1 },
+			["ALT"] = sequence():Alternate( 2, 3, 7 ),
+			["TRIPLE_FLASH"] = sequence():TripleFlash( 2, 3 ),
+		}
+	},
 	Marker = {
 		Frames = {
 			[1] = "7 8 9 10",
@@ -229,11 +305,11 @@ COMPONENT.Segments = {
 		Frames = {
 			[1] = "12",
 			[2] = "14",
-			[3] = "16",
-			[4] = "15",
+			[3] = "16 47",
+			[4] = "15 47",
 			[5] = "13",
 			[6] = "11",
-			[7] = "15 16",
+			[7] = "15 16 47",
 			[8] = "13 14",
 			[9] = "11 12",
 		},
@@ -247,19 +323,19 @@ COMPONENT.Segments = {
 		Frames = {
 			[1] = "[A] 12",
 			[2] = "[A] 12 14",
-			[3] = "[A] 12 14 16",
-			[4] = "[A] 12 14 16 15",
-			[5] = "[A] 12 14 16 15 13",
-			[6] = "[A] 12 14 16 15 13 11",
+			[3] = "[A] 12 14 16 47",
+			[4] = "[A] 12 14 16 15 47",
+			[5] = "[A] 12 14 16 15 13 47",
+			[6] = "[A] 12 14 16 15 13 11 47",
 			[7] = "[A] 11",
 			[8] = "[A] 11 13",
-			[9] = "[A] 11 13 15",
-			[10] = "[A] 11 13 15 16",
-			[11] = "[A] 11 13 15 16 14",
-			[12] = "[A] 11 13 15 16 14 12",
-			[13] = "[A] 15 16",
-			[14] = "[A] 13 15 16 14",
-			[15] = "[A] 11 13 15 16 14 12",
+			[9] = "[A] 11 13 15 47",
+			[10] = "[A] 11 13 15 16 47",
+			[11] = "[A] 11 13 15 16 14 47",
+			[12] = "[A] 11 13 15 16 14 12 47",
+			[13] = "[A] 15 16 47",
+			[14] = "[A] 13 15 16 14 47",
+			[15] = "[A] 11 13 15 16 14 12 47",
 		},
 		Sequences = {
 			["LEFT"] = sequence():Sequential( 1, 6 ):Add( 5, 6, 5, 6, 5, 6 ):Off( 1 ):StretchAll( 3 ),
@@ -269,7 +345,7 @@ COMPONENT.Segments = {
 	},
 	FrontCut = {
 		Frames = {
-			[1] = "[OFF] 1 2 3 4 5 6 7 8 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 32 33 34 35 36 37 38 39 40 41 42 43",
+			[1] = "[OFF] 1 2 3 4 5 6 7 8 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 32 33 34 35 36 37 38 39 40 41 42 43 44 45 46",
 		},
 		Sequences = {
 			["CUT"] = { 1 },
@@ -277,7 +353,7 @@ COMPONENT.Segments = {
 	},
 	RearCut = {
 		Frames = {
-			[1] = "[OFF] 17 9 11 13 15 16 14 12 10 17 18",
+			[1] = "[OFF] 17 9 11 13 15 16 14 12 10 17 18 47 48 49 50",
 		},
 		Sequences = {
 			["CUT"] = { 1 },
@@ -285,8 +361,8 @@ COMPONENT.Segments = {
 	},
 	Rear = {
 		Frames = {
-			[1] = "9 11 13 15",
-			[2] = "10 12 14 16",
+			[1] = "9 11 13 15 47",
+			[2] = "10 12 14 16 47",
 		},
 		Sequences = {
 			["ON"] = { 1 },

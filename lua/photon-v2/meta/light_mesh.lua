@@ -22,6 +22,11 @@ Light.BloomMaterial = "photon/common/glow"
 Light.EnableDraw = true
 Light.EnableBloom = true
 
+-- How much light the mesh gives per unit of area, from 0 to 8, set on a template or on one
+-- element. It scales the light's glow under the shader bloom, so a small light can out-glow
+-- a large one; the light itself is drawn the same. See Photon2.RenderLightMesh.GetCaptureColor.
+Light.Brightness = 1
+
 Light.Intensity = 0
 Light.IntensityGainFactor = 2
 Light.IntensityLossFactor = 2
@@ -70,7 +75,7 @@ Light.States = {
 		DrawColor = PhotonColor( 255, 180, 0 ):Blend( amber ):GetBlendColor(),
 	},
 	["W"] = {
-		BloomColor = PhotonColor( 128, 128, 255 ):Blend( white ):GetBlendColor(),
+		BloomColor = PhotonColor( 200, 200, 255 ):Blend( white ):GetBlendColor(),
 		DrawColor = PhotonColor( 255, 255, 255 ):Blend( white ):GetBlendColor(),
 	},
 	["SW"] = {
@@ -110,17 +115,8 @@ function Light.New( light, template )
 	
 	setmetatable( light, { __index = (template or PhotonElementMesh ) } )
 
-	-- error("new light?")
-	-- Convert material names into IMaterial objects
-
-	if ( isstring( light.DrawMaterial ) ) then
-		light.DrawMaterial = Material( light.DrawMaterial --[[@as string]] )
-	end
-
-	if ( isstring( light.BloomMaterial ) ) then
-		light.BloomMaterial = Material( light.BloomMaterial --[[@as string]] )
-	end
-
+	-- DrawMaterial and BloomMaterial stay names here. Light:Initialize turns them into
+	-- IMaterial objects.
 
 	return light
 end
@@ -137,18 +133,34 @@ function Light.NewTemplate( data )
 end
 
 function Light:Initialize( id, component )
+	-- Lazy loading of materials, as on PhotonElement2D. Here self is the compiled element, which
+	-- every spawned copy shares, so each name is looked up once. It is not done when the
+	-- component compiles: a vehicle's equipment entries compile while the libraries load, before
+	-- any PhotonMaterial is generated, and Material() returns the error material for a name
+	-- that does not exist yet.
+	if ( isstring( self.DrawMaterial ) ) then
+		self.DrawMaterial = PhotonElementMeshState.GetMaterial( self.DrawMaterial --[[@as string]] )
+	end
+
+	if ( isstring( self.BloomMaterial ) ) then
+		self.BloomMaterial = PhotonElementMeshState.GetMaterial( self.BloomMaterial --[[@as string]] )
+	end
+
+	-- The same for the materials its states name.
+	PhotonElementMeshState.ResolveMaterials( self.States )
+
 	self = PhotonElement.Initialize( self, id, component ) --[[@as PhotonElementMesh]]
 	local parentEntity = component.Entity
 	self.Matrix = Matrix()
 	self.DrawColor = PhotonElementColor()
 	self.BloomColor = PhotonElementColor()
+	-- BloomColor as the shader bloom's capture draws it: scaled for this light's Brightness.
+	self.CaptureColor = PhotonElementColor()
 	if ( isnumber( self.Scale ) ) then self.Scale = Vector( self.Scale --[[@as number]], self.Scale--[[@as number]], self.Scale--[[@as number]] ) end
 	
 	-- Fix for bizarre scaling bug in 64-bit game
 	self.Scale = self.Scale + Vector( 0.0000000001, 0.0000000001, 0.0000000001 )
 	self.FinalScale = self.Scale
-	
-	self.Matrix:SetScale( self.FinalScale )
 
 	local scale = parentEntity:GetModelScale()
 	if ( scale ~= 1 ) then
@@ -169,7 +181,8 @@ end
 function Light:SetLightScale( scale )
 	-- TODO
 	self.FinalScale = self.Scale * scale
-	self.Matrix:SetScale( self.FinalScale )
+	-- UpdatePlacement finds the placement for the new scale.
+	self.Placement = nil
 end
 
 -- Internal
@@ -214,6 +227,120 @@ local function interpolateY(ang, min, max)
 	return math.Round(Y, 3)
 end
 
+--[[
+		Placement
+
+	Where a light is depends on its component (or the bone it is on), and on its own position,
+	angles and scale there. The lights of a component for which all of that is the same share one
+	placement, and so one matrix: lights modeled in place all do. Photon2.RenderLightMesh.OnPreRender
+	then works each place out once, however many lights are there, and the draw passes set the
+	matrix once for all of them.
+--]]
+
+---@class PhotonMeshRig What the mesh lights of one spawned component share.
+---@field Anchors table<number, PhotonMeshAnchor> By bone, -1 for the component itself.
+---@field Placements table<string, PhotonMeshPlacement>
+---@field BonesPass? integer The pass the component's bones were last set up in.
+
+---@class PhotonMeshAnchor Where a component, or one of its bones, is in the world.
+---@field Rig PhotonMeshRig
+---@field Parent Entity
+---@field Bone number
+---@field Position? Vector
+---@field Angles? Angle
+---@field Pass? integer The pass it was last worked out in.
+
+---@class PhotonMeshPlacement Where one or more lights are in the world.
+---@field Anchor PhotonMeshAnchor
+---@field LocalPosition Vector
+---@field LocalAngles Angle
+---@field Scale Vector
+---@field Matrix VMatrix
+---@field Position? Vector
+---@field Angles? Angle
+---@field Pass? integer The pass it was last worked out in.
+
+-- An entry goes when no light uses it any more, such as after a change of scale.
+local weakValues = { __mode = "v" }
+
+-- Internal. Finds the placement the light shares, or makes it.
+---@return PhotonMeshPlacement
+function Light:FindPlacement()
+	local component = self.Component --[[@as table]]
+	---@type PhotonMeshRig
+	local rig = component.MeshRig
+	if ( not rig ) then
+		rig = { Anchors = setmetatable( {}, weakValues ), Placements = setmetatable( {}, weakValues ) }
+		component.MeshRig = rig
+	end
+
+	local bone = self.BoneParent --[[@as number]]
+	if ( bone < 0 ) then bone = -1 end
+
+	local position, angles, scale = self.LocalPosition, self.LocalAngles, self.FinalScale
+	-- Nine digits tell any two of the engine's numbers apart, so only equal ones share.
+	local key = string.format( "%d %.9g %.9g %.9g %.9g %.9g %.9g %.9g %.9g %.9g", bone,
+		position[1], position[2], position[3], angles[1], angles[2], angles[3], scale[1], scale[2], scale[3] )
+
+	local placement = rig.Placements[key]
+	if ( not placement ) then
+		local anchor = rig.Anchors[bone]
+		if ( not anchor ) then
+			anchor = { Rig = rig, Parent = self.Parent, Bone = bone }
+			rig.Anchors[bone] = anchor
+		end
+		placement = { Anchor = anchor, LocalPosition = position, LocalAngles = angles, Scale = scale, Matrix = Matrix() }
+		rig.Placements[key] = placement
+	end
+
+	self.Placement = placement
+	self.Matrix = placement.Matrix
+	return placement
+end
+
+---@param anchor PhotonMeshAnchor
+---@param pass? integer
+local function updateAnchor( anchor, pass )
+	local parent = anchor.Parent
+	if ( anchor.Bone < 0 ) then
+		anchor.Position, anchor.Angles = parent:GetPos(), parent:GetAngles()
+	else
+		local rig = anchor.Rig
+		if ( ( not pass ) or ( rig.BonesPass ~= pass ) ) then
+			parent:SetupBones()
+			rig.BonesPass = pass
+		end
+		local matrix = parent:GetBoneMatrix( anchor.Bone )
+		anchor.Position, anchor.Angles = matrix:GetTranslation(), matrix:GetAngles()
+	end
+	anchor.Pass = pass
+end
+
+-- Internal. Puts the light where its component is now.
+function Light:UpdatePlacement()
+	local placement = self.Placement or self:FindPlacement()
+	-- Nil outside of OnPreRender. The component may have moved since then, so nothing is reused.
+	local pass = manager.Pass
+
+	if ( ( not pass ) or ( placement.Pass ~= pass ) ) then
+		local anchor = placement.Anchor
+		if ( ( not pass ) or ( anchor.Pass ~= pass ) ) then updateAnchor( anchor, pass ) end
+
+		placement.Position, placement.Angles = LocalToWorld( placement.LocalPosition, placement.LocalAngles, anchor.Position, anchor.Angles )
+
+		-- SetAngles keeps the matrix's old scale on the wrong axes, so a non-uniform scale (a
+		-- PhotonElement2DMesh's width and height) would shear it. Reset first.
+		local matrix = placement.Matrix
+		matrix:Identity()
+		matrix:SetTranslation( placement.Position )
+		matrix:SetAngles( placement.Angles )
+		matrix:SetScale( placement.Scale )
+		placement.Pass = pass
+	end
+
+	self.Position, self.Angles = placement.Position, placement.Angles
+end
+
 -- Internal
 function Light:DoPreRender()
 	if ( #self.SortedInputActions < 1 ) and ( self.CurrentStateId == "OFF" ) then self.Deactivate = true end
@@ -222,20 +349,6 @@ function Light:DoPreRender()
 	if ( not self.IsActivated ) then return nil end
 
 	self:UpdateProxyState()
-
-	self.Position, self.Angles = LocalToWorld( self.LocalPosition, self.LocalAngles, self.Parent:GetPos(), self.Parent:GetAngles() )
-
-	if ( self.BoneParent < 0 ) then
-		
-	else
-		self.Parent:SetupBones()
-		local matrix = self.Parent:GetBoneMatrix( self.BoneParent --[[@as number]] )
-		self.Position, self.Angles = LocalToWorld( self.LocalPosition, self.LocalAngles, matrix:GetTranslation(), matrix:GetAngles() )
-	end
-
-	self.Matrix:SetTranslation( self.Position )
-	self.Matrix:SetAngles( self.Angles )
-	self.Matrix:SetScale( self.FinalScale )
 
 	
 	if ( self.IntensityTransitions ) then
@@ -259,6 +372,7 @@ function Light:DoPreRender()
 		end
 		self.DrawColor:SetIntensity( self.Intensity )
 		self.BloomColor:SetIntensity( self.Intensity )
+		self.CaptureColor:SetIntensity( self.Intensity )
 	end
 
 	if ( self.Proxies ) then
@@ -292,6 +406,13 @@ function Light:DoPreRender()
 		-- print( "PROXY!   ...   " .. tostring(self:GetProxy("R")))
 		self.DrawColor:SetIntensity( self.Intensity )
 		self.BloomColor:SetIntensity( self.Intensity )
+		self.CaptureColor:SetIntensity( self.Intensity )
+	end
+
+	-- A light that is dark this frame is not drawn, so it needs no place. A preview's light does:
+	-- its component runs after this, so the light can come on before it is drawn.
+	if ( ( self.Intensity > 0 ) or self.UIMode ) then
+		self:UpdatePlacement()
 	end
 
 	return self
@@ -301,12 +422,16 @@ end
 function Light:OnStateChange( state )
 	self.DrawColor:SetTarget( state.DrawColor )
 	self.BloomColor:SetTarget( state.BloomColor )
+	if ( manager and manager.GetCaptureColor ) then
+		self.CaptureColor:SetTarget( manager.GetCaptureColor( state.BloomColor, self.Brightness ) )
+	end
 
 	self.IntensityTransitions = state.IntensityTransitions
 	self.TargetIntensity = state.Intensity
 	self.IntensityGainFactor = state.IntensityGainFactor
 	self.IntensityLossFactor = state.IntensityLossFactor
 
+	-- IMaterial objects or nil, never names: see PhotonElementMeshState.ResolveMaterials.
 	self.DrawMaterial = state.DrawMaterial
 	self.BloomMaterial = state.BloomMaterial
 
@@ -316,10 +441,12 @@ function Light:OnStateChange( state )
 		self.Intensity = self.TargetIntensity
 		self.DrawColor:SetIntensity( self.Intensity )
 		self.BloomColor:SetIntensity( self.Intensity )
+		self.CaptureColor:SetIntensity( self.Intensity )
 	else
 		self.Intensity = self.TargetIntensity
 		self.DrawColor:SetIntensity( self.Intensity )
 		self.BloomColor:SetIntensity( self.Intensity )
+		self.CaptureColor:SetIntensity( self.Intensity )
 	end
 
 end

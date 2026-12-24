@@ -19,6 +19,17 @@ COMPONENT.States = {
 	[4] = "A"
 }
 
+COMPONENT.Materials = {
+    ["sentry/props/nforce/glass"] = {
+        EmissiveRefract = true,
+        EmissiveRefractTint = Vector( 1, 1, 1 )
+    },
+	["sentry/props/nforce/glass_side"] = {
+        EmissiveRefract = true,
+        EmissiveRefractTint = Vector( 1, 1, 1 )
+    },
+}
+
 COMPONENT.Preview = {
 	Position = Vector(),
 	Angles = Angle( 0, 90, 0 ),

@@ -333,7 +333,7 @@ COMPONENT.Segments = {
 			:QuadFlash(15,16)
 			:Steady(0,1)
 			,
-
+			["4"] = sequence():DoubleFlash(1,4):DoubleFlash(5,6),
 		}
 	},
 	Takedown = {

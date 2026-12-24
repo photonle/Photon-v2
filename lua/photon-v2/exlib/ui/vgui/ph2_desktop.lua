@@ -112,7 +112,27 @@ function PANEL:SetupRenderOptions()
 	form:Dock( FILL )
 	form.LabelWidth = 120
 	form:AddParagraph( "Adjust the settings on this page to customize light appearance and performance options." )
-	form:CreateCheckBoxProperty( { "ph2_enable_projectedtextures_mp", "Bool" }, "Projected Textures", true, { Descriptor = "Enable in multiplayer (expensive)" } )
+	form:AddDivider()
+	form:AddParagraph( "Projected Textures" )
+	form:AddParagraph( "Projected textures cast light onto the world and are performance intensive. You can adjust their strength and behavior below." )
+	form:CreateNumericSlider( { "ph2_ptx_strength", "Float" }, "Strength", 1, 0, 2, 2 )
+	form:CreateCheckBoxProperty( { "ph2_ptx_sp_enabled", "Bool" }, "Single Player", true, { Descriptor = "Enable projected lights" } )
+	form:CreateCheckBoxProperty( { "ph2_ptx_sp_effects", "Bool" }, "", true, { Descriptor = "Enable effect-only projected lights" } )
+	form:AddDivider()
+	form:AddParagraph( "Projected Textures - Multiplayer" )
+	form:CreateComboBoxProperty( { "ph2_ptx_mp_mode", "String" }, "Multiplayer", "Illumination", {
+		{ "Effects + Illumination", "all" },
+		{ "Illumination Only", "illumination" },
+		{ "Off", "off" },
+	} )
+	form:AddParagraph( "Lights on other players' vehicles can be limited separately. Optimized draws their illumination lights only while you are near the vehicle." )
+	form:CreateComboBoxProperty( { "ph2_ptx_other_mode", "String" }, "Other Players", "Off", {
+		{ "Effects + Illumination", "all" },
+		{ "Illumination Only", "illumination" },
+		{ "Optimized", "optimized" },
+		{ "Off", "off" },
+	} )
+	form:CreateNumericSlider( { "ph2_ptx_other_strength", "Float" }, "Strength", 1, 0, 2, 2 )
 	form:AddDivider()
 	form:AddParagraph( "You can select a Graphics Preset to improve performance or enhance appearance." )
 	form:CreateComboBoxProperty( "ph2_bloom_preset", "Graphics Preset", "Select...", { 
@@ -126,26 +146,29 @@ function PANEL:SetupRenderOptions()
 	end)
 
 	form:AddParagraph( "If desired, the specific variables can be configured below." )
+
 	form:AddDivider()
+	form:AddParagraph( "Shader" )
+	form:AddParagraph( "Photon 2.2 uses an all new shader for better appearance and performance. You may optionally switch back to the legacy shader if desired." )
+	form:CreateComboBoxProperty( { "ph2_bloom_shader", "String" }, "Bloom Shader", "Legacy", {
+		{ "Photon 2.0 (Legacy)", "0" },
+		{ "Photon 2.2 (New)", "1" },
+	} )
+	form:AddParagraph( "Your shader selection will determine which settings are available below." )
+	-- Only the settings of the bloom shader in use are shown.
+	-- local shaderOptionsSection = form:BeginSection()
+	-- form:AddDivider()
+	-- form:CreateCheckBoxProperty( { "ph2_bloom_shader_refract", "Bool" }, "Draw Refractive", true, { Descriptor = "Draw lights through refractive glass" } )
+	-- form:EndSection()
+
+	local legacySection = form:BeginSection()
+	form:AddDivider()
+	form:AddParagraph( "2D Light Options (Legacy)")
 	form:CreateCheckBoxProperty( { "ph2_enable_subtractive_sprites", "Bool" }, "Subtractive 2D", true, { Descriptor = "Draw subtractive sprites" } )
 	form:CreateCheckBoxProperty( { "ph2_enable_additive_sprites", "Bool" }, "Additive 2D", true, { Descriptor = "Draw additive sprites" } )
 	form:CreateCheckBoxProperty( { "ph2_enable_overexposure_sprites", "Bool" }, "Overexposure 2D", true, { Descriptor = "Simulate overexposure" } )
-
 	form:AddParagraph( "Subtractive rendering increases light color saturation, while additive rendering enhances bloom intensity. Overexposure simulation makes lights appear less saturated in dark areas. You can disable these options for slightly better performance. (Applies to 2D lights only.)" )
-	form:AddDivider()
-	form:AddParagraph( "Legacy is the original bloom effect. Experimental is a new shader-based bloom that is still being tested. If it cannot load on your system, Legacy is used instead." )
-	form:CreateComboBoxProperty( { "ph2_bloom_shader", "String" }, "Bloom Shader", "Legacy", {
-		{ "Legacy", "0" },
-		{ "Experimental", "1" },
-	} )
-
-	-- Only the settings of the bloom shader in use are shown.
-	local shaderOptionsSection = form:BeginSection()
-	form:AddDivider()
-	form:CreateCheckBoxProperty( { "ph2_bloom_shader_refract", "Bool" }, "Draw Refractive", true, { Descriptor = "Draw lights through refractive glass" } )
-	form:EndSection()
-
-	local legacySection = form:BeginSection()
+	
 	form:AddDivider()
 	form:AddParagraph( "Bloom intensity affects the amount of additive color saturation. Higher values are more expensive to render and may introduce minor artifacting." )
 	form:CreateNumericSlider( { "ph2_bloom_add_src_passes", "Int" }, "Source Intensity", 0, 0, 32, 0, { Descriptor = "Adjust the intensity of the effect" } )
@@ -163,7 +186,7 @@ function PANEL:SetupRenderOptions()
 
 	local shaderSection = form:BeginSection()
 	form:AddDivider()
-	form:AddParagraph( "Intensity sets the strength of the glow, and Source Intensity the brightness of the lights themselves. Soft Clip keeps bright lights from washing out at high intensity.\n\nSpread balances a tight glow around each light (lower) against a wide halo (higher). Radius widens each blur step, and Levels sets how far the glow can reach.\n\nColor Bleed shifts the color of very bright light toward its center, as a camera does. Fringe tints the outer edge of the glow.\n\nGraphics Presets do not change these settings." )
+	form:AddParagraph( "Shader Options" )
 	form:CreateNumericSlider( { "ph2_bloom_shader_intensity", "Float" }, "Intensity", 0, 0, 32, 2 )
 	form:CreateNumericSlider( { "ph2_bloom_shader_source", "Float" }, "Source Intensity", 0, 0, 8, 2 )
 	form:CreateNumericSlider( { "ph2_bloom_shader_shoulder", "Float" }, "Soft Clip", 0, 0, 1, 2 )
@@ -173,13 +196,29 @@ function PANEL:SetupRenderOptions()
 	form:CreateNumericSlider( { "ph2_bloom_shader_fringe", "Float" }, "Fringe", 0, 0, 2, 2 )
 	local maxLevels = ( Photon2.RenderBloomShader and Photon2.RenderBloomShader.MaxLevels ) or 8
 	form:CreateNumericSlider( { "ph2_bloom_shader_levels", "Int" }, "Levels", 0, 1, maxLevels, 0 )
+	form:AddParagraph( "Intensity sets the strength of the glow, and Source Intensity the brightness of the lights themselves. Soft Clip keeps bright lights from washing out at high intensity.\n\nSpread balances a tight glow around each light (lower) against a wide halo (higher). Radius widens each blur step, and Levels sets how far the glow can reach.\n\nColor Bleed shifts the color of very bright light toward its center, as a camera does. Fringe tints the outer edge of the glow.\n\nGraphics Presets do not change these settings." )
+	form:AddButton( "Reset to Default", function()
+		-- The defaults come from the ConVars themselves (cl_convars.lua), so they are not repeated here.
+		for _, name in ipairs( {
+			"ph2_bloom_shader_intensity",
+			"ph2_bloom_shader_source",
+			"ph2_bloom_shader_shoulder",
+			"ph2_bloom_shader_spread",
+			"ph2_bloom_shader_radius",
+			"ph2_bloom_shader_spill",
+			"ph2_bloom_shader_fringe",
+			"ph2_bloom_shader_levels",
+		} ) do
+			local convar = GetConVar( name )
+			convar:SetString( convar:GetDefault() )
+		end
+	end )
 	form:EndSection()
 
 	-- Follows the ConVar rather than the combo box, so the menu bar toggle and the console
 	-- switch the sections too.
 	local function showBloomShaderSettings( value )
 		local experimental = ( tonumber( value ) or 0 ) ~= 0
-		form:SetSectionVisible( shaderOptionsSection, experimental )
 		form:SetSectionVisible( legacySection, not experimental )
 		form:SetSectionVisible( shaderSection, experimental )
 	end

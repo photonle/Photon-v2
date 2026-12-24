@@ -1,0 +1,6 @@
+"patch"
+{
+	// The 56-inch bar's right center section's dome top: lens.vmt under a name of its
+	// own, so a vehicle can swap it for a colored one (lens_red, lens_blue, lens_amber)
+	"include"	"materials/schmal/photon/whelen_justice/lens.vmt"
+}

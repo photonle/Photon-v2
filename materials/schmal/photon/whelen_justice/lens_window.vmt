@@ -1,0 +1,6 @@
+"patch"
+{
+	// The window in an end dome's wall, in front of its alley light: it stays clear
+	// when the dome is colored
+	"include"	"materials/schmal/photon/whelen_justice/lens_wall.vmt"
+}

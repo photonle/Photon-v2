@@ -391,6 +391,31 @@ function Photon2.SequenceBuilder:SetTiming( frameDuration )
 	return self
 end
 
+-- Alternates between two frames with a specified flash count and hold duration for each phase.
+--- @param frameA integer The first frame to alternate.
+--- @param frameB integer The second frame to alternate.
+--- @param flashCount? integer The number of flashes per phase (default 4).
+--- @param hold? integer The number of frames to hold each phase (default 2).
+function Photon2.SequenceBuilder:InterFlash( frameA, frameB, flashCount, hold )
+	flashCount = flashCount or 4
+	hold = (hold or 3) - 1
+	local result = {}
+	local currentFrame = frameA
+	for phase=1, 2 do
+		for i=1, flashCount do
+			result[#result+1] = currentFrame
+			currentFrame = ( currentFrame == frameA ) and frameB or frameA
+		end
+		currentFrame = ( currentFrame == frameA ) and frameB or frameA
+		for i=1, hold do
+			result[#result+1] = currentFrame
+		end
+		currentFrame = frameB
+	end
+	self:Append( result )
+	return self
+end
+
 setmetatable( Photon2.SequenceBuilder, {
 	__call = function()
 		return setmetatable( { _previous = {} }, Photon2.SequenceBuilder )

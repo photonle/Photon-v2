@@ -80,19 +80,19 @@ COMPONENT.Templates = {
 }
 
 COMPONENT.Elements = {
-	[1] = { "Lens", Indexes = { 3 } }, -- lens,
-	[2] = { "Mesh", Vector( 0, 0, 0 ), Angle( 0, -90, 0 ), "schmal/photon/sos_int/reflector", DrawMaterial = "schmal/photon/sos_int/emis_bloom" },
+	-- [1] = { "Lens", Indexes = { 3 } }, -- lens,
+	[1] = { "Mesh", Vector( 0, 0, 0 ), Angle( 0, -90, 0 ), "schmal/photon/sos_int/reflector", DrawMaterial = "schmal/photon/sos_int/emis_bloom" },
 	-- Uses sprite to augment glow effect
-	[3] = { "LED_Main", Vector( 0, 0.75, 0.02 ), Angle( 0, 0, 0 ) },
+	-- [3] = { "LED_Main", Vector( 0, 0.75, 0.02 ), Angle( 0, 0, 0 ) },
 }
 
 local sequence = Photon2.SequenceBuilder.New
 
 COMPONENT.ElementGroups = {
-	["Intersector"] = { 1, 2, 3 },
+	["Intersector"] = { 1 },
 }
 
-COMPONENT.StateMap = "[1/2/3] Intersector"
+COMPONENT.StateMap = "[1] Intersector"
 
 COMPONENT.Segments = {
 	Intersector = {

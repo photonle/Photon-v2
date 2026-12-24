@@ -51,6 +51,12 @@ PhotonElementMesh = PhotonElementMesh
 ---@type PhotonElementMeshState
 PhotonElementMeshState = PhotonElementMeshState
 
+---@type PhotonElement2DMesh
+PhotonElement2DMesh = PhotonElement2DMesh
+
+---@type PhotonElement2DMeshState
+PhotonElement2DMeshState = PhotonElement2DMeshState
+
 ---@type PhotonElementSound
 PhotonElementSound = PhotonElementSound
 
@@ -158,7 +164,8 @@ PhotonMaterial = PhotonMaterial
 ---@field AutomaticHeadlights? boolean Injects component code to setup automatic headlight on/off behavior.
 
 ---@class PhotonLibraryComponentTemplates
----@field ["2D"]? table<string, PhotonElement2DProperties> 2D sprite-based light.
+---@field ["2D"]? table<string, PhotonElement2DProperties> 2D sprite-based light. Compiles as `2DMesh` unless the template sets `LegacyRender = true` or has no quad to draw (no `Shape` or `Detail` texture, or a `Width` or `Height` of `0`).
+---@field ["2DMesh"]? table<string, PhotonElement2DProperties> 2D light data drawn as a mesh light: a quad textured with the Detail (scene) and Shape (bloom) materials.
 ---@field Bone? table<string, PhotonElementBoneProperties> Bone manipulation.
 ---@field Mesh? table<string, PhotonElementMeshProperties> 3D mesh-based light.
 ---@field Projected? table<string, PhotonElementProjectedProperties> Projected texture lighting.
@@ -241,7 +248,7 @@ PhotonMaterial = PhotonMaterial
 ---@class PhotonEquipmentEntityProperties : PhotonEquipmentEntryProperties
 ---@field Position Vector Local position.
 ---@field Angles Angle Local angles.
----@field Scale? number Entity scale.
+---@field Scale? number|Vector Entity scale. A Vector scales each axis separately.
 ---@field SubMaterials? table<integer | string, string>
 ---@field BodyGroups? table<string, integer | string>
 ---@field PoseParameters? table<string, number>

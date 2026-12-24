@@ -35,7 +35,8 @@ COMPONENT.Templates = {
 			LightMatrix = {
 				Vector(-3.16,0,0),
 				Vector(3.16,0,0),
-			}
+			},
+			Brightness = 8
 		},
 		Light_side_1 = {
 			Shape = PhotonMaterial.GenerateLightQuad("photon/lights/sos_mpower_3_1.png").MaterialName,
@@ -49,7 +50,8 @@ COMPONENT.Templates = {
 			LightMatrix = {
 				Vector(-1.15,0,0),
 				Vector(1.15,0,0),
-			}
+			},
+			Brightness = 8
 		},
 		Light_2 = {
 			Shape = PhotonMaterial.GenerateLightQuad("photon/lights/sos_mpower_6_2.png").MaterialName,
@@ -63,7 +65,8 @@ COMPONENT.Templates = {
 			LightMatrix = {
 				Vector(-3.16,0,0),
 				Vector(3.16,0,0),
-			}
+			},
+			Brightness = 8
 		},
 		Light_side_2 = {
 			Shape = PhotonMaterial.GenerateLightQuad("photon/lights/sos_mpower_3_2.png").MaterialName,
@@ -77,7 +80,8 @@ COMPONENT.Templates = {
 			LightMatrix = {
 				Vector(-1.15,0,0),
 				Vector(1.15,0,0),
-			}
+			},
+			Brightness = 8
 		},
 		Light_c = {
 			Shape = PhotonMaterial.GenerateLightQuad("photon/lights/sos_mpower_6_c.png").MaterialName,
@@ -91,7 +95,8 @@ COMPONENT.Templates = {
 			LightMatrix = {
 				Vector(-3.16,0,0),
 				Vector(3.16,0,0),
-			}
+			},
+			Brightness = 8
 		},
 		Light_side_c = {
 			Shape = PhotonMaterial.GenerateLightQuad("photon/lights/sos_mpower_3_c.png").MaterialName,
@@ -105,7 +110,8 @@ COMPONENT.Templates = {
 			LightMatrix = {
 				Vector(-1.15,0,0),
 				Vector(1.15,0,0),
-			}
+			},
+			Brightness = 8
 		},
 	},
 	["Projected"] = {
@@ -333,6 +339,7 @@ COMPONENT.Segments = {
 			:QuadFlash(15,16)
 			:Steady(0,1)
 			,
+			["4"] = sequence():DoubleFlash(1,4):DoubleFlash(5,6),
 
 		}
 	},

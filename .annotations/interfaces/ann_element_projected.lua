@@ -31,3 +31,14 @@
 ---@field Matrix? VMatrix
 ---@field TargetIntensity number
 ---@field Material? string (Optional) Material that texture will be used from.
+---@field Policy? PhotonProjectedPolicy (Client) The projected light settings that apply to this light's controller. Shared with the controller's other lights.
+---@field WantsTexture boolean If the light has been lit since it was activated, so it should have a projected texture when its policy allows one.
+
+-- The projected light settings resolved for one controller (cl_render_light_projected.lua).
+-- Created once per controller and only ever mutated: lights hold a direct reference to it.
+---@class PhotonProjectedPolicy
+---@field Scale number Brightness multiplier. 0 = draw nothing.
+---@field AllowEffects boolean If false, effect inputs are filtered out.
+---@field Own boolean If the controller is the local player's own vehicle (multiplayer).
+---@field InRange boolean If the viewer is within the "optimized" distance (hysteresis state).
+---@field Elements table<PhotonElementProjected, true> Weak-keyed. The lights that use this policy.

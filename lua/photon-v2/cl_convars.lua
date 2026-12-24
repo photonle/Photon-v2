@@ -17,7 +17,16 @@ CreateClientConVar( "ph2_hud_color_accent_inactive", "0,0,0,128", true, false, "
 CreateClientConVar( "ph2_hud_color_accent_alt", "255,255,255,96", true, false, "HUD alternate accent." )
 
 
+-- Replaced by the ph2_ptx_* settings below. Kept registered only so that cl_render_light_projected.lua can carry its saved value over once (ph2_ptx_migrated).
 CreateClientConVar( "ph2_enable_projectedtextures_mp", "0", true, true, "If projected texture lights should be rendered in multiplayer. Disabling will increase performance." )
+CreateClientConVar( "ph2_ptx_strength", "1", true, false, "Brightness multiplier for all projected texture lights.", 0, 2 )
+CreateClientConVar( "ph2_ptx_sp_enabled", "1", true, false, "Single player: if projected texture lights should be drawn.", 0, 1 )
+CreateClientConVar( "ph2_ptx_sp_effects", "1", true, false, "Single player: if effect-only projected lights (rotator beams, wig-wags) should be drawn.", 0, 1 )
+CreateClientConVar( "ph2_ptx_mp_mode", "illumination", true, false, "Multiplayer: projected lights on your own vehicle. all, illumination or off." )
+CreateClientConVar( "ph2_ptx_other_strength", "1", true, false, "Brightness multiplier for projected lights on other players' vehicles.", 0, 2 )
+CreateClientConVar( "ph2_ptx_other_mode", "off", true, false, "Multiplayer: projected lights on other players' vehicles. all, illumination, optimized or off." )
+CreateClientConVar( "ph2_ptx_optimized_distance", "2000", true, false, "Distance within which the 'optimized' mode draws another vehicle's illumination lights.", 0 )
+CreateClientConVar( "ph2_ptx_migrated", "0", true, false, "(Internal) If ph2_enable_projectedtextures_mp has been carried over to the ph2_ptx settings." )
 CreateClientConVar( "ph2_enable_subtractive_sprites", "1", true, false, "If subtractive sprite effects should be enabled (2D lighting)." )
 CreateClientConVar( "ph2_enable_additive_sprites", "1", true, false, "If additive sprite effects should be enabled (2D lighting)." )
 CreateClientConVar( "ph2_enable_overexposure_sprites", "1", true, false, "If overexposure sprite effects should be enabled (2D lighting)." )
@@ -49,4 +58,5 @@ CreateClientConVar( "ph2_bloom_shader_float", "1", true, false, "Shader bloom: 1
 CreateClientConVar( "ph2_bloom_shader_refract", "1", true, false, "Shader bloom: refractive lenses that components declare bend and tint the glow of the lights behind them.", 0, 1 )
 CreateClientConVar( "ph2_bloom_shader_spill", "0", true, false, "Shader bloom: Color Bleed. Overexposed channels spill part of their excess into the others, shifting the hue near a light's centre. 0 = off.", 0 )
 CreateClientConVar( "ph2_bloom_shader_fringe", "0", true, false, "Shader bloom: Fringe. How much of ph2_bloom_shader_fringe_tint is applied to each channel's spread, tinting the outer glow. 0 = off.", 0 )
+CreateClientConVar( "ph2_bloom_shader_burn", "0", true, false, "Shader bloom: Highlight Burn. How quickly the bright detail of a mesh light turns white above ph2_bloom_shader_burn_threshold, where its glow overexposes. 0 = off.", 0 )
 CreateClientConVar( "ph2_bloom_shader_debug", "0", true, false, "Shader bloom debug view: 0 normal, 1 capture, 2 bloom, 3 mesh source, 4 light only, 10+i down[i], 20+i up[i].", 0 )

@@ -103,28 +103,19 @@ VEHICLE.Equipment = {
 									["TRI_FLASH_SOLO"] = sequence():Add( 1, 1, 0, 1, 1, 0, 1, 1 ):AppendPhaseGap(),
 								},
 							},
-							Reverse_flasher_l = {
+							Reverse_flasher = {
 								Frames = {
-									[0] = "[PASS] 15",
-									[1] = "[R] 15",
-									[2] = "[W] 15",
+									[0] = "[PASS] 15 16",
+									[1] = "[R] 15 [W] 16",
+									[2] = "[W] 15 [B] 16",
+									[3] = "[R] 15 [B] 16",
+									[4] = "[R] 15",
+									[5] = "[B] 16",
 								},
 								Sequences = {
-									["ALTERNATE"] = sequence():Alternate(1,0,10),
-									["TRI_FLASH_SOLO"] = sequence():Add( 1, 1, 0, 1, 1, 0, 1, 1 ):AppendPhaseGap():Add( 2, 2, 0, 2, 2, 0, 2, 2 ):AppendPhaseGap(),
-									["STEADY"] = { 1 },
-								}
-							},
-							Reverse_flasher_r = {
-								Frames = {
-									[0] = "[PASS] 16",
-									[1] = "[B] 16",
-									[2] = "[W] 16",
-								},
-								Sequences = {
-									["ALTERNATE"] = sequence():Alternate(1,0,10),
-									["TRI_FLASH_SOLO"] = sequence():Add( 1, 1, 0, 1, 1, 0, 1, 1 ):AppendPhaseGap():Add( 2, 2, 0, 2, 2, 0, 2, 2 ):AppendPhaseGap(),
-									["STEADY"] = { 1 },
+									["ALTERNATE"] = sequence():Alternate(4,5,10),
+									["TRI_FLASH_SOLO"] = sequence():Add( 1, 1, 0, 1, 1, 0, 1, 1 ):Add( 2, 2, 0, 2, 2, 0, 2, 2 ),
+									["STEADY"] = { 3 },
 								}
 							},
 						},
@@ -135,8 +126,7 @@ VEHICLE.Equipment = {
 									HighBeamR = "PASS",
 									HeadlightL = "PASS",
 									HeadlightR = "PASS",
-									Reverse_flasher_l = "ALTERNATE",
-									Reverse_flasher_r = "ALTERNATE:180",
+									Reverse_flasher = "ALTERNATE",
 								},
 								["MODE2"] = {
 									HighBeamL = "WIGWAG",
@@ -145,8 +135,7 @@ VEHICLE.Equipment = {
 									HeadlightR = "WIGWAG",
 									Taillight_flasher_l = "TRI_FLASH_SOLO:180",
 									Taillight_flasher_r = "TRI_FLASH_SOLO:180",
-									Reverse_flasher_l = "TRI_FLASH_SOLO",
-									Reverse_flasher_r = "TRI_FLASH_SOLO:180",
+									Reverse_flasher = "TRI_FLASH_SOLO:180",
 								},
 								["MODE3"] = {
 									HighBeamL = "WIGWAG",
@@ -155,14 +144,12 @@ VEHICLE.Equipment = {
 									HeadlightR = "WIGWAG",
 									Taillight_flasher_l = "TRI_FLASH_SOLO:180",
 									Taillight_flasher_r = "TRI_FLASH_SOLO:180",
-									Reverse_flasher_l = "TRI_FLASH_SOLO",
-									Reverse_flasher_r = "TRI_FLASH_SOLO:180",
+									Reverse_flasher = "TRI_FLASH_SOLO:180",
 								}
 							},
 							["Emergency.Marker"] = {
 								["ON"] = {
-									Reverse_flasher_l = "STEADY",
-									Reverse_flasher_r = "STEADY",
+									Reverse_flasher = "STEADY",
 								},
 							}
 						},
@@ -202,7 +189,10 @@ VEHICLE.Equipment = {
 									Light = "ALTERNATE"
 								},
 								["MODE2"] = {
-									Light = "3"
+									Light = "4"
+								},
+								["MODE3"] = {
+									Light = "4"
 								},
 							},
 							["Emergency.Marker"] = {
@@ -228,24 +218,31 @@ VEHICLE.Equipment = {
 						Position = Vector( -48.05, 49.6, 43.6 ),
 						Angles = Angle( -10, 187.5, 0 ),
 						Scale = 0.9,
-						States = {"R"},
+						States = {"B"},
 						Segments = {
 							Light = {
 								Frames = {
 									[1] = "[1] 1",
 									[2] = "[W] 1",
+									[3] = "[R] 1",
+									[4] = "[B] 1",
 								},
 								Sequences = {
 									["ALTERNATE"] = sequence():Alternate(1,0,10),
+									["ALTERNATE_R"] = sequence():Alternate(3,0,10),
+									["ALTERNATE_B"] = sequence():Alternate(4,0,10),
 									["TRI_FLASH_SOLO"] = sequence():Add( 1, 1, 0, 1, 1, 0, 1, 1 ):AppendPhaseGap():Add( 2, 2, 0, 2, 2, 0, 2, 2 ):AppendPhaseGap(),
+									["TRI_FLASH"] = sequence():Add( 1, 1, 0, 1, 1, 0, 1, 1 ):AppendPhaseGap(),
 									["STEADY"] = { 1 },
+									["STEADY_R"] = { 3 },
+									["STEADY_B"] = { 4 },
 								}
 							},
 						},
 						Inputs = {
 							["Emergency.Warning"] = {
 								["MODE1"] = {
-									Light = "ALTERNATE"
+									Light = "ALTERNATE_R"
 								},
 								["MODE2"] = {
 									Light = "TRI_FLASH_SOLO"
@@ -253,7 +250,7 @@ VEHICLE.Equipment = {
 							},
 							["Emergency.Marker"] = {
 								["ON"] = {
-									Light = "STEADY",
+									Light = "STEADY_R",
 								}
 							}
 						},
@@ -269,7 +266,7 @@ VEHICLE.Equipment = {
 						Inputs = {
 							["Emergency.Warning"] = {
 								["MODE1"] = {
-									Light = "ALTERNATE:-135"
+									Light = "ALTERNATE_R:-135"
 								},
 							},
 						},
@@ -285,9 +282,14 @@ VEHICLE.Equipment = {
 						Inputs = {
 							["Emergency.Warning"] = {
 								["MODE1"] = {
-									Light = "ALTERNATE:180"
+									Light = "ALTERNATE_B:180"
 								},
 							},
+							["Emergency.Marker"] = {
+								["ON"] = {
+									Light = "STEADY_B",
+								}
+							}
 						},
 					},
 					{
@@ -297,13 +299,18 @@ VEHICLE.Equipment = {
 						Angles = Angle( -20, -4, -2.5 ),
 						Scale = 0.9,
 						Phase = 135,
-						States = {"B"},
+						States = {"R"},
 						Inputs = {
 							["Emergency.Warning"] = {
 								["MODE1"] = {
-									Light = "ALTERNATE:45"
+									Light = "ALTERNATE_B:45"
 								},
 							},
+							["Emergency.Marker"] = {
+								["ON"] = {
+									Light = "STEADY_B",
+								}
+							}
 						},
 					},
 					--headlight
@@ -374,7 +381,7 @@ VEHICLE.Equipment = {
 						Inputs = {
 							["Emergency.Warning"] = {
 								["MODE1"] = {
-									Light = "ALTERNATE:135"
+									Light = "ALTERNATE:315"
 								},
 							},
 						},
@@ -390,9 +397,14 @@ VEHICLE.Equipment = {
 						Inputs = {
 							["Emergency.Warning"] = {
 								["MODE1"] = {
-									Light = "ALTERNATE:-180"
+									Light = "ALTERNATE"
 								},
 							},
+							["Emergency.Marker"] = {
+								["ON"] = {
+									Light = "STEADY_B",
+								}
+							}
 						},
 					},
 					{
@@ -418,6 +430,11 @@ VEHICLE.Equipment = {
 									Light = "ALTERNATE:45"
 								},
 							},
+							["Emergency.Marker"] = {
+								["ON"] = {
+									Light = "STEADY_B",
+								}
+							}
 						},
 					},
 
@@ -462,10 +479,10 @@ VEHICLE.Equipment = {
 									Light = "ALTERNATE"
 								},
 								["MODE2"] = {
-									Light = "TRI_FLASH_SOLO"
+									Light = "TRI_FLASH:180"
 								},
 								["MODE3"] = {
-									Light = "TRI_FLASH_SOLO"
+									Light = "TRI_FLASH:180"
 								},
 							},
 							["Emergency.Directional"] = {
@@ -500,10 +517,10 @@ VEHICLE.Equipment = {
 									Light = "ALTERNATE"
 								},
 								["MODE2"] = {
-									Light = "TRI_FLASH_SOLO:90"
+									Light = "TRI_FLASH:180"
 								},
 								["MODE3"] = {
-									Light = "TRI_FLASH_SOLO:90"
+									Light = "TRI_FLASH:180"
 								},
 							},
 						},
@@ -522,10 +539,10 @@ VEHICLE.Equipment = {
 									Light = "ALTERNATE"
 								},
 								["MODE2"] = {
-									Light = "TRI_FLASH_SOLO"
+									Light = "TRI_FLASH:180"
 								},
 								["MODE3"] = {
-									Light = "TRI_FLASH_SOLO"
+									Light = "TRI_FLASH:180"
 								},
 							},
 						},
@@ -548,7 +565,18 @@ VEHICLE.Equipment = {
 								["MODE1"] = {
 									Light = "ALTERNATE:90"
 								},
+								["MODE2"] = {
+									Light = "TRI_FLASH:270"
+								},
+								["MODE3"] = {
+									Light = "TRI_FLASH:270"
+								},
 							},
+							["Emergency.Marker"] = {
+								["ON"] = {
+									Light = "STEADY_B",
+								}
+							}
 						},
 					},
 					{
@@ -568,12 +596,17 @@ VEHICLE.Equipment = {
 									Light = "ALTERNATE:90"
 								},
 								["MODE2"] = {
-									Light = "TRI_FLASH_SOLO:90"
+									Light = "TRI_FLASH:270"
 								},
 								["MODE3"] = {
-									Light = "TRI_FLASH_SOLO:90"
+									Light = "TRI_FLASH:270"
 								},
 							},
+							["Emergency.Marker"] = {
+								["ON"] = {
+									Light = "STEADY_B",
+								}
+							}
 						},
 					},
 					{
@@ -592,7 +625,18 @@ VEHICLE.Equipment = {
 								["MODE1"] = {
 									Light = "ALTERNATE:90"
 								},
+								["MODE2"] = {
+									Light = "TRI_FLASH:270"
+								},
+								["MODE3"] = {
+									Light = "TRI_FLASH:270"
+								},
 							},
+							["Emergency.Marker"] = {
+								["ON"] = {
+									Light = "STEADY_B",
+								}
+							}
 						},
 					},
 					--spoiler left
@@ -613,10 +657,10 @@ VEHICLE.Equipment = {
 									Light = "ALTERNATE"
 								},
 								["MODE2"] = {
-									Light = "TRI_FLASH_SOLO"
+									Light = "TRI_FLASH"
 								},
 								["MODE3"] = {
-									Light = "TRI_FLASH_SOLO"
+									Light = "TRI_FLASH"
 								},
 							},
 						},
@@ -638,10 +682,10 @@ VEHICLE.Equipment = {
 									Light = "ALTERNATE"
 								},
 								["MODE2"] = {
-									Light = "TRI_FLASH_SOLO:90"
+									Light = "TRI_FLASH"
 								},
 								["MODE3"] = {
-									Light = "TRI_FLASH_SOLO:90"
+									Light = "TRI_FLASH"
 								},
 							},
 						},
@@ -663,10 +707,10 @@ VEHICLE.Equipment = {
 									Light = "ALTERNATE"
 								},
 								["MODE2"] = {
-									Light = "TRI_FLASH_SOLO"
+									Light = "TRI_FLASH"
 								},
 								["MODE3"] = {
-									Light = "TRI_FLASH_SOLO"
+									Light = "TRI_FLASH"
 								},
 							},
 						},
@@ -689,12 +733,17 @@ VEHICLE.Equipment = {
 									Light = "ALTERNATE:90"
 								},
 								["MODE2"] = {
-									Light = "TRI_FLASH_SOLO"
+									Light = "TRI_FLASH:90"
 								},
 								["MODE3"] = {
-									Light = "TRI_FLASH_SOLO"
+									Light = "TRI_FLASH:90"
 								},
 							},
+							["Emergency.Marker"] = {
+								["ON"] = {
+									Light = "STEADY_B",
+								}
+							}
 						},
 					},
 					{
@@ -714,12 +763,17 @@ VEHICLE.Equipment = {
 									Light = "ALTERNATE:90"
 								},
 								["MODE2"] = {
-									Light = "TRI_FLASH_SOLO:90"
+									Light = "TRI_FLASH:90"
 								},
 								["MODE3"] = {
-									Light = "TRI_FLASH_SOLO:90"
+									Light = "TRI_FLASH:90"
 								},
 							},
+							["Emergency.Marker"] = {
+								["ON"] = {
+									Light = "STEADY_B",
+								}
+							}
 						},
 					},
 					{
@@ -739,12 +793,17 @@ VEHICLE.Equipment = {
 									Light = "ALTERNATE:90"
 								},
 								["MODE2"] = {
-									Light = "TRI_FLASH_SOLO"
+									Light = "TRI_FLASH:90"
 								},
 								["MODE3"] = {
-									Light = "TRI_FLASH_SOLO"
+									Light = "TRI_FLASH:90"
 								},
 							},
+							["Emergency.Marker"] = {
+								["ON"] = {
+									Light = "STEADY_B",
+								}
+							}
 						},
 					},
 				}

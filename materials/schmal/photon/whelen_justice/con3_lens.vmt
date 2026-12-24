@@ -1,0 +1,19 @@
+"VertexlitGeneric"
+{
+	// The Con-3s' lens-optics: all but opaque, with the cups behind them painted on.
+	// Its flutes are in the normal map, and lighter along their crests.
+	"$basetexture"	"schmal/photon/whelen_justice/con3_lens"
+	"$bumpmap"	"schmal/photon/whelen_justice/con3_lens_nm"
+	"$translucent"	"1"
+	"$phong"	"1"
+	"$phongtint"	"[1 1 1]"
+	"$phongexponent"	"12"
+	"$phongboost"	"2"
+	"$phongfresnelranges"	"[1 1 1]"
+	"$rimlight"	"1"
+	"$rimlightexponent"	"2"
+	"$rimlightboost"	"2"
+	"$envmap"	"env_cubemap"
+	"$envmaptint"	"[.14 .14 .14]"
+	"$nodecal"	"1"
+}

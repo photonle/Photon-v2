@@ -19,14 +19,21 @@ COMPONENT.Preview = {
 	Zoom = 1
 }
 
+COMPONENT.Materials = {
+    ["sentry/props/spotlight/par46_ref"] = {
+        EmissiveRefract = true,
+        EmissiveRefractTint = Vector( 3.5, 3.5, 3.5 )
+    },
+}
+
 local downSpeed = 100
 local upSpeed = 400
 
 COMPONENT.Templates = {
 	["2D"] = {
 		Light = {
-			Shape = PhotonMaterial.GenerateLightQuad("photon/lights/sgm_par46_shape.png").MaterialName,
-			Detail = PhotonMaterial.GenerateLightQuad("photon/lights/sgm_par46_detail.png").MaterialName,
+			Shape = PhotonMaterial.GenerateLightQuad("photon/lights/sgm_par46_dots.png").MaterialName,
+			Detail = PhotonMaterial.GenerateLightQuad("photon/lights/sgm_par46_dots.png").MaterialName,
 			Width = 7.6,
 			Height = 7.6,
 			Scale = 2
@@ -81,7 +88,7 @@ COMPONENT.States = {
 COMPONENT.StateMap = "[1] 1 2 [UP] 3 4 5"
 
 COMPONENT.Elements = {
-	[1] = { "Light", Vector( 0, 2, 3.9 ), Angle = Angle( 0, 0, 0 ), BoneParent = 4 },
+	[1] = { "Light", Vector( 0, 1.2, 3.8 ), Angle = Angle( 0, 0, 0 ), BoneParent = 4 },
 	[2] = { "Projected", Vector( 0, 2, 3.9 ), Angle = Angle( 0, 0, 0 ), BoneParent = 4 },
 	[3] = { "Shaft" },
 	[4] = { "Lamp" },

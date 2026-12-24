@@ -1,0 +1,6 @@
+"patch"
+{
+	// The 50-inch bar's center section's dome wall: lens_wall.vmt under a name of its
+	// own, so a vehicle can swap it for a colored one (lens_wall_red, lens_wall_blue, lens_wall_amber)
+	"include"	"materials/schmal/photon/whelen_justice/lens_wall.vmt"
+}
