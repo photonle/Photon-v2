@@ -1,0 +1,17 @@
+"UnlitGeneric"
+{
+	"$basetexture"		"sentry/props/dbs4000/lights/arrows"
+	"$nocull" 1
+	"$additive" 1
+	"$vertexalpha" 1
+	"$vertexcolor" 1
+	"Proxies"
+	{
+		"AnimatedTexture"
+		{
+			"animatedTextureVar" "$basetexture"
+			"animatedTextureFrameNumVar" "$frame"
+			"animatedTextureFrameRate" "15"
+		}
+	}
+}

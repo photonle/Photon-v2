@@ -1,0 +1,5 @@
+"DecalModulate"
+{
+	"$basetexture" "sentry/props/dbs4000/glass_colored"
+	"$model" "1"
+}
