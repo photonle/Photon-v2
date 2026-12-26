@@ -1,0 +1,9 @@
+"UnlitGeneric"
+{
+	// Names a light mesh so that components can find it (MeshName). Photon draws it with
+	// a material of its own, from photon/lights/code3_xt_mesh.png; this one is only seen
+	// if the model is spawned by itself. Written by .src/modelsrc/light_optics/.
+	"$basetexture" "color/white"
+	"$translucent" "1"
+	"$nocull" "1"
+}

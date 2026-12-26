@@ -132,7 +132,8 @@ class Mesh:
 
 	def map_bones( self, pick ):
 		"""Gives each corner its own bone, pick( point ): a part whose corners follow
-		different bones stretches between them."""
+		different bones stretches between them. pick can also share a corner among up to
+		three bones, as a tuple of ( bone, weight )."""
 		self.tris = [ ( m, tuple( pick( q ) for q in p ), g, p, uv ) for m, b, g, p, uv in self.tris ]
 		return self
 
@@ -527,7 +528,9 @@ def write_smd( path, mesh, bones, to_space, units ):
 				p = to_space( P[k] ) * units
 				n = to_space( N[t, k] )
 				b = bone[k] if isinstance( bone, tuple ) else bone
-				out.append( "  %d %.6f %.6f %.6f %.6f %.6f %.6f %.6f %.6f 1 %d 1.000000" % ( b, *p, *n, uv[k, 0], uv[k, 1], b ) )
+				links = b if isinstance( b, tuple ) else ( ( b, 1.0 ), )
+				out.append( "  %d %.6f %.6f %.6f %.6f %.6f %.6f %.6f %.6f %d %s" % (
+					links[0][0], *p, *n, uv[k, 0], uv[k, 1], len( links ), " ".join( "%d %.6f" % link for link in links ) ) )
 		out.append( "end" )
 	with open( path, "w", newline = "\r\n" ) as f:
 		f.write( "\n".join( out ) + "\n" )

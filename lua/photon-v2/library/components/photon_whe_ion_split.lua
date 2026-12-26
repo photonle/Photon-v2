@@ -14,16 +14,29 @@ COMPONENT.Preview = {
 }
 COMPONENT.Model = "models/sentry/props/ion_photon.mdl"
 
-local size = 2.7
+-- Light meshes: models/schmal/light_optics.mdl (source: .src/modelsrc/light_optics)
+-- A light is the right half of the head, seen from the front. The left half is the same mesh with 180
+-- degrees of roll. An element's position is the middle of the whole head's front, and it faces +X at
+-- Angle( 0, 0, 0 ).
+
+local headEmissive = PhotonMaterial.New({
+	Name = "photon_whe_ion_lit",
+	Shader = "UnlitGeneric",
+	Mipmaps = true,
+	Parameters = {
+		["$basetexture"] = "photon/lights/whe_ion_mesh.png",
+		["$translucent"] = 0,
+		["$nocull"] = 1,
+		["$additive"] = 0
+	}
+}).MaterialName
 
 COMPONENT.Templates = {
-	["2D"] = {
+	["Mesh"] = {
 		Light = {
-			Width  = size,
-			Height = size/2,
-			-- Detail = PhotonMaterial.GenerateLightQuad("photon/lights/whe_ion_half_shape.png").MaterialName,
-			Detail = PhotonMaterial.GenerateLightQuad("photon/lights/whe_ion_half_detail.png").MaterialName,
-			Shape = PhotonMaterial.GenerateLightQuad("photon/lights/whe_ion_half_shape.png").MaterialName,
+			Model = "models/schmal/light_optics.mdl",
+			MeshName = "schmal/photon/light_optics/whelen_ion_half",
+			DrawMaterial = headEmissive
 		}
 	}
 }
@@ -36,9 +49,8 @@ COMPONENT.States = {
 COMPONENT.StateMap = "[1] 1 [2] 2"
 
 COMPONENT.Elements = {
-	-- [1] = { "Light", Vector( 0, 0.5, 0 ), Angle( 0, 0, 0 ) }
-	[1] = { "Light", Vector( -1.45, 0.6, 0 ), Angle( 0, 0, 0 ) },
-	[2] = { "Light", Vector( 1.45, 0.6, 0 ), Angle( 0, 0, 180 ) }
+	[1] = { "Light", Vector( 0, 0.534, 0 ), Angle( 0, 90, 0 ) },
+	[2] = { "Light", Vector( 0, 0.534, 0 ), Angle( 0, 90, 180 ) }
 }
 
 
@@ -110,8 +122,8 @@ COMPONENT.Preview = {
 
 
 COMPONENT.Elements = {
-	[1] = { "Light", Vector( -1.45, 1.8, 0 ), Angle( 0, 0, 0 ) },
-	[2] = { "Light", Vector( 1.45, 1.8, 0 ), Angle( 0, 0, 180 ) }
+	[1] = { "Light", Vector( 0, 1.698, 0 ), Angle( 0, 90, 0 ) },
+	[2] = { "Light", Vector( 0, 1.698, 0 ), Angle( 0, 90, 180 ) }
 }
 
 
@@ -128,9 +140,8 @@ COMPONENT.Base = "photon_whe_ion_split_surface"
 COMPONENT.Model = "models/anemolis/props/anemolis_lsurfaceion.mdl"
 
 COMPONENT.Elements = {
-	-- [1] = { "Light", Vector( 0, 0.5, 0 ), Angle( 0, 0, 0 ) }
-	[1] = { "Light", Vector( -1.45, 1.8, 0 ), Angle( 0, 0, 0 ) },
-	[2] = { "Light", Vector( 1.4, 1.8, 0 ), Angle( 0, 0, 180 ) }
+	[1] = { "Light", Vector( 0, 1.698, 0 ), Angle( 0, 90, 0 ) },
+	[2] = { "Light", Vector( 0, 1.698, 0 ), Angle( 0, 90, 180 ) }
 }
 
 Photon2.RegisterComponent( COMPONENT )

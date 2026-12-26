@@ -1,12 +1,21 @@
 "VertexLitGeneric"
 {
-	// The printed and molded details in detail.vtf: circuit boards, LEDs, the lighthead
-	// plates' tops, the screw heads' tops, the badges and the feet's pads
+	// Every opaque part but the black base, in one material to save draw calls. The textures
+	// tell metals and plastics apart: detail's alpha masks the reflections, detail_nm's the
+	// phong, and detail_exp holds the phong's exponent, how much the part's color tints it,
+	// and the rim light.
 	"$basetexture"	"schmal/photon/whelen_justice/detail"
 	"$bumpmap"	"schmal/photon/whelen_justice/detail_nm"
+	"$phongexponenttexture"	"schmal/photon/whelen_justice/detail_exp"
+	"$envmap"	"env_cubemap"
+	"$envmaptint"	"[.32 .32 .32]"
 	"$phong"	"1"
-	"$phongexponent"	"12"
-	"$phongboost"	"0.5"
-	"$phongfresnelranges"	"[0.2 0.6 1]"
+	"$phongboost"	"0.9"
+	"$phongalbedotint"	"1"
+	"$phongfresnelranges"	"[0 0.5 1]"
+	"$rimlight"	"1"
+	"$rimlightexponent"	"17"
+	"$rimlightboost"	"1"
+	"$rimmask"	"1"
 	"$nodecal"	"1"
 }

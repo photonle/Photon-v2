@@ -63,7 +63,7 @@ function Segment.New( name, segmentData, lightGroups, componentInputPriorities )
 			local key = frame[i][1]
 			local value = frame[i][2]
 			if isstring(key) then
-				local group = lightGroups[key]
+				local group = lightGroups and lightGroups[key]
 				if ( not group ) then
 					error( string.format( "Undefined StateGroup [%s] in segment.", key ) )
 				end
@@ -118,12 +118,12 @@ function Segment.New( name, segmentData, lightGroups, componentInputPriorities )
 			local insert
 			
 			if (#lightData == 1) then
-				insert = (tonumber(lightData[1]) or lightData[1])
+				insert = Photon2.ComponentBuilder.ParseElementName( lightData[1], lightGroups )
 				if ( ( insert) and contextState ~= nil ) then
 					insert = { insert, tonumber(contextState) or contextState }
 				end
 			else
-				insert = { (tonumber(lightData[1]) or lightData[1]), (tonumber(lightData[2]) or lightData[2]) }
+				insert = { Photon2.ComponentBuilder.ParseElementName( lightData[1], lightGroups ), (tonumber(lightData[2]) or lightData[2]) }
 			end
 
 			if ( insert ) then

@@ -1,5 +1,6 @@
 include("sh_init.lua")
 include("cl_mesh_cache.lua")
+include("cl_component_view.lua")
 include("cl_convars.lua")
 include("cl_net.lua")
 include("cl_render.lua")
@@ -24,6 +25,7 @@ include("cl_input.lua")
 include("sh_ent_meta.lua")
 include("sh_library.lua")
 include("sh_index.lua")
+include("cl_thumbnail.lua")
 
 if CLIENT then
 	hook.Add("Initialize", "Photon2:Initialize", LoadPhoton2MetaFiles)

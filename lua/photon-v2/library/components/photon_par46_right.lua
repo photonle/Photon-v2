@@ -43,6 +43,8 @@ COMPONENT.Templates = {
 		}
 	},
 	["Mesh"] = {
+		-- The LED lamp's light. This lamp has a bulb (the 2D light above).
+		Light = UNSET,
 		Mesh = {
 			Model = "models/sentry/props/spotlight_dyn.mdl",
 			Scale = 1.0,
@@ -76,6 +78,7 @@ COMPONENT.Templates = {
 local sequence = Photon2.SequenceBuilder.New
 
 COMPONENT.Elements = {
+	[1] = { "Light", Vector( 0, 1.2, 3.8 ), Angle( 0, 0, 0 ), BoneParent = 4 },
 	[6] = { "Mesh", Vector( -1.954, 0, 0 ), Angle( 0, 90, 0 ), "sentry/props/spotlight/light_dyn", DrawMaterial = "sentry/props/spotlight/dyn/glow_gradient_a", BloomMaterial = "sentry/props/spotlight/dyn/glow", DLight = true, BoneParent = 5,  },
 }
 

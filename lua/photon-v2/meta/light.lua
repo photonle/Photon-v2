@@ -21,6 +21,7 @@ local printf = Photon2.Debug.PrintF
 ---@field RequiredBodyGroups? table<number | string, number | table<number>>
 ---@field HasBodyGroupRequirements boolean
 ---@field UIMode? boolean
+---@field ScreenPosition? { x: number, y: number } Where DrawDebug draws the element's number. Set by the component preview.
 --@field Initialize fun(self: PhotonElement, id: number, component: PhotonLightingComponent): PhotonElement
 --@field CheckBodyGroupRequirements fun(self: PhotonElement): boolean
 --@field OnStateChange fun(self: PhotonElement)
@@ -45,10 +46,7 @@ function Light:Initialize( id, component )
 		UIMode = component.UIMode
 	}
 
-	-- Stored on the instance because `self` is the template that every spawned
-	-- copy of the component shares. Looked up now rather than on a timer: the
-	-- model is already set (PhotonBaseEntity.Initialize), and a timer can fire
-	-- after the entity has been removed.
+	-- Stored on the instance, as `self` is the template that every copy of the component shares.
 	if ( CLIENT and isstring( self.BoneParent ) ) then
 		light.BoneParent = light.Parent:LookUpBoneOrError( self.BoneParent )
 	end
@@ -99,10 +97,8 @@ function Light:CheckBodyGroupRequirements()
 					result[index] = newSelectionTable
 				end
 
-				self.RequiredBodyGroups = result
-
-				metaTable.Processed = true
-				setmetatable( self.RequiredBodyGroups, metaTable )
+				-- The original table's metatable may be shared by every copy of the component.
+				self.RequiredBodyGroups = setmetatable( result, { Processed = true } )
 			end
 		else
 			self.HasBodyGroupRequirements = false
@@ -377,6 +373,23 @@ function Light:GetProxy( id )
 	return self.Parent--[[@as PhotonLightingComponent]].Elements[proxy[1]][proxy[2]]
 end
 
-function Light:DrawDebug()
+-- Returns where to draw the element's number in the component preview, or nil if the element
+-- isn't in one place.
+---@return Vector?
+function Light:GetIndicatorPosition() end
 
+-- Draws the element's number in the component preview. Numbers of unlit elements are faint.
+function Light:DrawDebug()
+	local position = self.ScreenPosition
+	if ( not position ) then return end
+	local alpha = math.min( 90 + 255 * ( self.Intensity or 0 ), 255 )
+	local text = tostring( self.Id )
+	surface.SetFont( "DebugOverlay" )
+	local width, height = surface.GetTextSize( text )
+	local x, y = math.Round( position.x - width * 0.5 ), math.Round( position.y - height * 0.5 )
+	surface.SetDrawColor( 0, 0, 0, alpha * 0.7 )
+	surface.DrawRect( x - 2, y, width + 4, height )
+	surface.SetTextColor( 255, 255, 255, alpha )
+	surface.SetTextPos( x, y )
+	surface.DrawText( text )
 end

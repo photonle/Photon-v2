@@ -10,13 +10,10 @@ local print = Photon2.Debug.Print
 
 local RealTime = RealTime
 
--- When true, a component with no active sequence stops running its elements on each frame
--- tick, after one last pass has put every element in its resting state. Set to false to
--- tick every component on every frame, e.g. to compare performance.
+-- When true, a component with no active sequence stops updating its elements after one last pass.
 local SKIP_IDLE_FRAME_TICKS = true
 
--- Compiles 2D templates as 2DMesh. A template stays 2D when it sets LegacyRender = true or has
--- no quad to draw (see hasQuad).
+-- Compiles 2D templates as 2DMesh, unless they set LegacyRender = true or have no quad to draw.
 local CONVERT_2D_TO_MESH = true
 
 ---@class PhotonLightingComponent : PhotonBaseEntity
@@ -70,16 +67,15 @@ local dumpLibraryData = false
 
 local BLANK_TEXTURE = "photon/common/blank"
 
--- Whether a Shape or Detail value names a texture. Unset, empty and the blank texture do not.
+-- Unset, empty and blank textures don't count.
 local function namesTexture( value )
 	if ( value == nil ) then return false end
 	if ( isstring( value ) ) then return ( value ~= "" ) and ( value ~= BLANK_TEXTURE ) end
 	return true
 end
 
--- Whether a 2D template has a quad to draw. Some templates are used as points of light: they
--- set no Shape or Detail texture, or a Width or Height of 0, so a 2D light draws only its glow
--- sprites for them. A 2DMesh has no glow sprites and would draw nothing.
+-- Some 2D templates only draw glow sprites (they have no texture, or a size of 0). A 2DMesh would
+-- draw nothing for them.
 ---@param template table
 ---@return boolean
 local function hasQuad( template )
@@ -87,9 +83,8 @@ local function hasQuad( template )
 	return namesTexture( template.Shape ) or namesTexture( template.Detail )
 end
 
--- Moves each ["2D"] template to ["2DMesh"] (PhotonElement2DMesh), unless it sets LegacyRender
--- or has no quad to draw. The moved templates get a copy of the component's 2D element states;
--- states the component already defines for 2DMesh win. Changes data in place.
+-- Moves ["2D"] templates to ["2DMesh"], and gives them a copy of the component's 2D states. Changes
+-- data in place.
 ---@param name string
 ---@param data PhotonLibraryComponent
 local function convert2DTemplates( name, data )
@@ -106,7 +101,7 @@ local function convert2DTemplates( name, data )
 			elseif ( not hasQuad( template ) ) then
 				kept = kept + 1
 				glowOnly = glowOnly + 1
-			-- A name 2DMesh already has stays, so the duplicate template name error still fires.
+			-- Left in place, so the duplicate template name error still shows.
 			elseif ( target[templateName] ~= nil ) then
 				kept = kept + 1
 			else
@@ -144,12 +139,12 @@ function Component.New( name, data )
 
 	data = Photon2.Library.Components:GetInherited( data )
 
-	-- Before the state slots below, so they are added to the 2DMesh element states too.
+	-- Before the state slots below, so 2DMesh gets them too.
 	if ( CONVERT_2D_TO_MESH ) then
 		if ( PhotonElement2DMesh ) then
 			convert2DTemplates( name, data )
 		else
-			-- A client loads new meta files only with the map, not on auto-refresh.
+			-- Clients only load new meta files with the map, not on auto-refresh.
 			warnOnce( "PhotonElement2DMesh is not loaded, so 2D templates compile as 2D. It loads with the next map." )
 		end
 	end
@@ -459,7 +454,8 @@ function Component.New( name, data )
 		for key, value in pairs( data.Options ) do
 			if ( component.DefinedOptions[key] ) then
 				if ( not istable( value ) ) then value = { value } end
-				component.DefinedOptions[key].Action( component, unpack( value ) )
+				-- An argument that isn't given leaves a hole, so the last index is needed.
+				component.DefinedOptions[key].Action( component, unpack( value, 1, table.maxn( value ) ) )
 			else
 				warn( "Option [%s] is not defined in the component's .DefineOptions table.", key )
 			end
@@ -647,7 +643,8 @@ function Component:Initialize( ent, controller, uiMode )
 			component.CurrentModes = table.Copy( controller.CurrentModes )
 		end
 	else
-		self.UseControllerModes = false
+		-- Set on this instance, as every copy of the component shares the compiled one.
+		component.UseControllerModes = false
 		component.CurrentModes = {}
 	end
 
@@ -909,7 +906,6 @@ function Component:FrameTick( all, noIncrement )
 		elements[i]:UpdateState()
 	end
 
-	-- With no sequence running, the pass above has left every element in its resting state.
 	self.IdleSettled = ( next( self.ActiveSequences ) == nil )
 end
 

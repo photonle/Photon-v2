@@ -1,7 +1,7 @@
 "VertexlitGeneric"
 {
 	"$basetexture" "sentry/shared/glass"
-	"$bumpmap"    "sentry/props/spotlight/par46_ref"
+	"$bumpmap"    "sentry/props/spotlight/par46_ref_mip"
 	"$envmap" env_cubemap
 	"$translucent" 1
 	"$halflambert" 1

@@ -284,6 +284,55 @@ local schemas = {
 	Singular = "Schema",
 }
 
+-- Compatibility with copies of the Vision SLR (photon_fedsig_visionslr) in other addons. Mesh and
+-- projected lights didn't move with their component's Scale until 2.2, so its pod lights were placed
+-- for a scale of 1.08. Copies that still have those exact positions are corrected here.
+local visionSlrPodModel = "models/schmal/fedsig_visionslr_pod_emis.mdl"
+local visionSlrOldScale = 1.08
+local visionSlrOldPositions = {
+	Vector( 0.95, 0, 1.87 ),
+	Vector( 0.8, 0, 1.8 ),
+	Vector( -3.99, 23.03, 1.29 ),
+	Vector( -3.99, -23.03, 1.3 ),
+	Vector( 3.25, 15.37, 1.3 ),
+	Vector( 3.25, -15.37, 1.3 ),
+	Vector( 10.45, 7.7, 1.3 ),
+	Vector( 10.45, -7.7, 1.3 ),
+	Vector( 17.68, 0, 1.3 ),
+}
+
+---@param data table Raw component data.
+local function correctVisionSlrCopy( data )
+	if ( not ( istable( data.Elements ) and istable( data.Templates ) and istable( data.Templates.Mesh ) ) ) then return end
+
+	local isCopy = false
+	for _, template in pairs( data.Templates.Mesh ) do
+		if ( istable( template ) and isstring( template.Model ) and ( string.lower( template.Model ) == visionSlrPodModel ) ) then
+			isCopy = true
+			break
+		end
+	end
+	if ( not isCopy ) then return end
+
+	local count = 0
+	for _, element in pairs( data.Elements ) do
+		local position = istable( element ) and element[2]
+		if ( isvector( position ) ) then
+			for i = 1, #visionSlrOldPositions do
+				if ( position:IsEqualTol( visionSlrOldPositions[i], 0.001 ) ) then
+					element[2] = position / visionSlrOldScale
+					count = count + 1
+					break
+				end
+			end
+		end
+	end
+
+	if ( count > 0 ) then
+		info( "Component [%s] is a copy of the Vision SLR from before mesh lights scaled their position. Corrected %d light(s).", tostring( data.Name ), count )
+	end
+end
+
 ---@type PhotonLibraryType
 local components = {
 	Name = "Components",
@@ -325,6 +374,7 @@ local components = {
 	PreRegister = function( self, data )
 		-- Required for backwards compatibility
 		data.Title = data.Title or data.PrintName
+		correctVisionSlrCopy( data )
 		PHOTON_LIBRARY_COMPONENT = nil
 	end,
 	PostRegister = function( self, name )
@@ -339,6 +389,30 @@ local components = {
 		else
 			return nil
 		end
+	end,
+	-- Returns the components that vehicles made from this one, one for each place it is used, with
+	-- the vehicle's title and author.
+	---@param name string
+	---@return { Name: string, Vehicle: string, Author: string | string[], Index: number }[]
+	GetVehicleVariants = function( self, name )
+		local variants = {}
+		for id, component in pairs( self.Repository ) do
+			if ( component.Generated and ( component.Base == name ) ) then
+				local vehicleName, index = string.match( id, "<(.+):(%d+)>$" )
+				local vehicle = Photon2.Library.Vehicles:Get( vehicleName ) or {}
+				variants[#variants + 1] = {
+					Name = id,
+					Vehicle = vehicle.Title or vehicleName or "",
+					Author = vehicle.Author,
+					Index = tonumber( index ) or 0
+				}
+			end
+		end
+		table.sort( variants, function( a, b )
+			if ( a.Vehicle ~= b.Vehicle ) then return a.Vehicle < b.Vehicle end
+			return a.Index < b.Index
+		end )
+		return variants
 	end,
 	UI = {
 		PreviewPanel = "Photon2UIComponentPreviewer",
@@ -358,6 +432,13 @@ local components = {
 				DefaultSortBy = true
 			},
 			{
+				Label = "Author",
+				Property = "Author",
+				Search = true,
+				MinWidth = 80,
+				MaxWidth = 128
+			},
+			{
 				Label = "Source",
 				Property = "SourceType",
 				MaxWidth = 56,
@@ -370,6 +451,26 @@ local components = {
 				Search = true,
 				Visible = false
 			},
+		},
+		Variants = {
+			Label = "Vehicle variants",
+			Get = function( self, name ) return self:GetVehicleVariants( name ) end,
+			ColumnSchema = {
+				{
+					Label = "Vehicle",
+					Property = "Vehicle"
+				},
+				{
+					Label = "Component ID",
+					Property = "Name"
+				},
+				{
+					Label = "Author",
+					Property = "Author",
+					MinWidth = 80,
+					MaxWidth = 128
+				},
+			}
 		}
 	}
 }
@@ -393,6 +494,40 @@ local vehicles = {
 	end
 }
 
+-- Settings saved from the bloom tone mapping window (ph2_bloom_tonemap.lua).
+---@type PhotonLibraryType
+local bloomConfigurations = {
+	Name = "BloomConfigurations",
+	Folder = "bloom_configurations",
+	Singular = "BloomConfiguration",
+	OnServer = false,
+	UI = {
+		PreviewPanel = "Photon2UIBloomConfigurationPreview",
+		BrowserColumnSchema = {
+			{
+				Label = "Name",
+				Property = "Name",
+				Search = true
+			},
+			{
+				Label = "Bloom",
+				Property = "Bloom",
+				Search = true,
+				MinWidth = 56,
+				MaxWidth = 56
+			},
+			{
+				Label = "Modified",
+				Modified = true,
+				MinWidth = 112,
+				MaxWidth = 112,
+				DefaultSortBy = true,
+				DefaultSortDescending = true
+			},
+		}
+	}
+}
+
 ---@param entry PhotonLibraryType
 function Photon2.Library.AddType( entry )
 	entry = PhotonLibraryType.New( entry )
@@ -405,6 +540,7 @@ Photon2.Library.AddType( interactionSounds )
 Photon2.Library.AddType( schemas )
 Photon2.Library.AddType( components )
 Photon2.Library.AddType( vehicles )
+Photon2.Library.AddType( bloomConfigurations )
 
 function Photon2.BuildParentLibraryComponent( childId, parentId )
 	---@type PhotonLibraryComponent
@@ -437,7 +573,8 @@ function Photon2.Library.Initialize()
 		"Vehicles",
 		"InteractionSounds",
 		"Commands",
-		"InputConfigurations"
+		"InputConfigurations",
+		"BloomConfigurations"
 	})
 	hook.Run( "Photon2.PostInitializeLibrary" )
 	printf( "Photon 2 libraries loaded in %.2f seconds.", SysTime() - startTime )

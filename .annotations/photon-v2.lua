@@ -123,7 +123,7 @@ PhotonMaterial = PhotonMaterial
 ---@field StateMap table<integer, string[]> | string
 ---@field Phase string|number Pattern variant identifier.
 ---@field Segments table<string, PhotonLibraryComponentSegment>
----@field ElementGroups table<string, table<number>>
+---@field ElementGroups table<string, table<number>> Names for lights, and the ids of the elements each one stands for. A name can be a number ("1", "1.2"): in the text of a frame or a StateMap, a group's name comes before an element's id.
 ---@field ElementStates { SubMat: table, Mesh: table } Light states.
 ---@field States table<integer, string> Pre-defined state slots.
 ---@field RenderGroup RENDERGROUP
@@ -213,6 +213,12 @@ PhotonMaterial = PhotonMaterial
 ---@field Icon string Optional tone icon name, if applicable.
 
 ---@class PhotonSiren : PhotonLibrarySiren
+
+-- Settings saved from the bloom tone mapping window (`ph2_bloom_tonemap`).
+---@class PhotonLibraryBloomConfiguration
+---@field Name string (Internal) Overwritten by the filename.
+---@field Bloom "Shader" | "Legacy" The bloom the settings are for. Loading the configuration switches to it.
+---@field Values table<string, string> Setting values by convar name, as the window copies them (`"6"`, `"0.2 0.01"`). Only the settings of `Bloom` are saved. A value is checked when loaded as a pasted one is: a number is limited to its slider's range, and a value that is not valid is skipped.
 
 ---@class PhotonEquipmentTable
 -- Photon Components.

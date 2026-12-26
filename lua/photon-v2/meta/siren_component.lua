@@ -12,18 +12,18 @@ local Component = exmeta.New()
 
 ---@param ent photon_entity
 ---@param controller PhotonController
+---@param uiMode? boolean
 ---@return PhotonLightingComponent
-function Component:Initialize( ent, controller )
+function Component:Initialize( ent, controller, uiMode )
 	-- Calls the base constructor but passes LightingComponent as "self"
 	-- so LightingComponent is what's actually used for the metatable,
 	-- not PhotonBaseEntity.
-	local component = PhotonBaseEntity.Initialize( self, ent, controller ) --[[@as PhotonSirenComponent]]
+	local component = PhotonBaseEntity.Initialize( self, ent, controller, uiMode ) --[[@as PhotonSirenComponent]]
 
-	if ( component.Siren ) then
-		if ( isnumber( component.Siren ) ) then
-			local sirenName = controller.CurrentProfile.Siren[component.Siren]
-			component.Siren = sirenName
-		end
+	-- A number is one of the vehicle's sirens, which can't be looked up without a controller.
+	if ( isnumber( component.Siren ) and IsValid( controller ) ) then
+		local sirenName = controller.CurrentProfile.Siren[component.Siren]
+		component.Siren = sirenName
 	end
 
 	if ( IsValid( controller ) ) then
@@ -33,7 +33,8 @@ function Component:Initialize( ent, controller )
 			component.CurrentModes = table.Copy( controller.CurrentModes )
 		end
 	else
-		self.UseControllerModes = false
+		-- Set on this instance, as every copy of the component shares the compiled one.
+		component.UseControllerModes = false
 		component.CurrentModes = {}
 	end
 

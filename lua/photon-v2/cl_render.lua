@@ -22,9 +22,8 @@ local rt_Scene		= nil
 
 local overlayConVar = GetConVar("ph2_debug_light_overlay")
 
--- Length of the world light reaching the eye from above. The overexposure effect of the 2D
--- and mesh lights is driven by it. render.ComputeLighting is a world query, so it is sampled
--- once per rendered frame, however many lights and passes ask for it.
+-- Returns how much light reaches the eye from above, for the overexposure effect. Only sampled
+-- once per frame.
 local eyeLightFrame = -1
 local eyeLightLevel = 0
 local eyeLightNormal = Vector( 0, 0, 1 )
@@ -37,6 +36,66 @@ function Photon2.Render.GetEyeLightLevel()
 		eyeLightLevel = render.ComputeLighting( EyePos(), eyeLightNormal ):Length()
 	end
 	return eyeLightLevel
+end
+
+--[[
+	Preview views
+
+	A preview view draws a single component inside a panel (see PhotonBaseEntity:CreateForUI),
+	through the same passes as the world's lights and bloom. With a view, a pass only draws
+	that component's lights, seen from the view's camera. Without one, it draws the world's.
+--]]
+
+---@class PhotonPreviewView
+---@field Entity Entity The component's entity.
+---@field Origin Vector
+---@field Angles Angle
+---@field FOV number
+---@field X number The panel's place on the screen, in pixels.
+---@field Y number
+---@field W number
+---@field H number
+---@field ZNear number
+---@field ZFar number
+---@field ScreenWidth number
+---@field ScreenHeight number
+---@field Clip number[] Left, top, right and bottom of the part of the screen the view may change: the panel, less what its parents cut off.
+
+-- Starts the camera a pass draws its lights with: the view's, or the current one.
+---@param view? PhotonPreviewView
+function Photon2.Render.StartCamera( view )
+	if ( view ) then
+		cam.Start3D( view.Origin, view.Angles, view.FOV, view.X, view.Y, view.W, view.H, view.ZNear, view.ZFar )
+	else
+		cam.Start3D()
+	end
+end
+
+-- Shows a texture's stored values unchanged.
+local screenCopyMaterial = CreateMaterial( "ph2_preview_screen_copy", "UnlitGeneric", {
+	["$basetexture"] = "_rt_FullFrameFB",
+	["$ignorez"] = "1",
+	["$gammacolorread"] = "1",
+	["$linearwrite"] = "1",
+} )
+
+-- Updates the copy of the screen that Refract materials sample. With a view, it only holds the
+-- view's part of the screen.
+---@param view? PhotonPreviewView
+function Photon2.Render.UpdateRefractTexture( view )
+	if ( view ) then render.UpdateScreenEffectTexture() end
+	-- Refract samples whichever copy was updated last.
+	render.UpdateRefractTexture()
+	if ( not view ) then return end
+	local width, height = view.ScreenWidth, view.ScreenHeight
+	local target = render.GetPowerOfTwoTexture()
+	render.PushRenderTarget( target )
+	cam.Start2D()
+		surface.SetDrawColor( 255, 255, 255, 255 )
+		surface.SetMaterial( screenCopyMaterial )
+		surface.DrawTexturedRectUV( 0, 0, target:Width(), target:Height(), view.X / width, view.Y / height, ( view.X + view.W ) / width, ( view.Y + view.H ) / height )
+	cam.End2D()
+	render.PopRenderTarget()
 end
 
 -- function Photon2.Render.RunQueue( domain, alternateTable )

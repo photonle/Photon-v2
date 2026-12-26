@@ -13,6 +13,9 @@ COMPONENT.Title = [[SoundOff Signal mpower Fascia 4" - Vertical License Mount]]
 COMPONENT.Category = "Perimeter"
 COMPONENT.Model = "models/sentry/props/soundofffascia_plate_vertical.mdl"
 
+-- Light meshes: models/schmal/light_optics.mdl (source: .src/modelsrc/light_optics)
+-- An element's position is the middle of the light's front. It faces +X at Angle( 0, 0, 0 ).
+
 COMPONENT.Preview = {
 	Position = Vector(),
 	Angles = Angle( 0, 180, 0 ),
@@ -24,21 +27,25 @@ COMPONENT.States = {
 	[2] = "B"
 }
 
-local s = 2
+-- Shared by name between the mPower components.
+local opticsEmissive = PhotonMaterial.New({
+	Name = "photon_sos_mpower_lit",
+	Shader = "UnlitGeneric",
+	Mipmaps = true,
+	Parameters = {
+		["$basetexture"] = "photon/lights/sos_mpower_mesh.png",
+		["$translucent"] = 0,
+		["$nocull"] = 1,
+		["$additive"] = 0
+	}
+}).MaterialName
 
 COMPONENT.Templates = {
-	["2D"] = {
+	["Mesh"] = {
 		Full = {
-			Shape = PhotonMaterial.GenerateLightQuad("photon/lights/sos_mpf4_shape.png").MaterialName,
-			Detail = PhotonMaterial.GenerateLightQuad("photon/lights/sos_mpf4_detail.png").MaterialName,
-			Width = 6,
-			Height = 6,
-			Ratio = 1,
-			Scale = 1,
-			ForwardVisibilityOffset = -0.1,
-			ForwardBloomOffset = 0.1,
-			LightMatrix = { Vector(s, 0, 0), Vector(-s, 0, 0),  },
-			LightMatrixScaleMultiplier = 0.6
+			Model = "models/schmal/light_optics.mdl",
+			MeshName = "schmal/photon/light_optics/sos_mpf4",
+			DrawMaterial = opticsEmissive
 		}
 	}
 }
@@ -46,8 +53,8 @@ COMPONENT.Templates = {
 COMPONENT.StateMap = "[1/2] 1 [2/1] 2"
 
 COMPONENT.Elements = {
-	[1] = { "Full", Vector(0.5,0,0), Angle(0, -90, 0), BoneParent = 1 },
-	[2] = { "Full", Vector(0.5, 0,0), Angle(0, -90, 0), BoneParent = 0 }
+	[1] = { "Full", Vector( 0.411, 0, 0 ), Angle( 0, 0, 0 ), BoneParent = 1 },
+	[2] = { "Full", Vector( 0.411, 0, 0 ), Angle( 0, 0, 0 ), BoneParent = 0 }
 }
 
 local sequence = Photon2.SequenceBuilder.New

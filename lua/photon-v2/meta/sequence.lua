@@ -7,7 +7,7 @@ NAME = "PhotonSequence"
 ---@field Segment PhotonElementingSegment
 ---@field CurrentFrame integer Currently active frame of the sequence.
 ---@field IsRepeating boolean
----@field RestartFrame integer
+---@field RestartFrame integer Step the sequence goes back to after its last one. Any steps before it only play once, when the sequence starts.
 ---@field FramesByIndex integer[]
 ---@field UsedLightsByIndex table<integer, boolean>
 ---@field UsedLights PhotonElement[]
@@ -21,17 +21,39 @@ NAME = "PhotonSequence"
 ---@field VariableFrameDurationSlow number
 ---@field VariableFrameDurationFast number
 ---@field VariableFrameDurationRate number
+---@field DriftInterval? number If set, the elements drift out of step with each other. Average seconds between each one's picks.
+---@field LateElements? boolean[] (Drift) If each of the UsedLights is one step late.
+---@field StepBefore? table<PhotonElement, string> (Drift) The step played before the active one.
 local Sequence = exmeta.New()
+
+local _, warn = Photon2.Debug.Declare( "Sequence" )
 
 local print = Photon2.Debug.Print
 local printf = Photon2.Debug.PrintF
 
 local RealTime = RealTime
+local random = math.random
+
+-- Of sequences without a timing of their own, which the controller steps
+local REGULAR_FRAME_DURATION = 1/24
 
 Sequence.IsRepeating = true
 Sequence.RestartFrame = 1
 Sequence.FrameDuration = nil
 Sequence.PhaseOffset = 0
+
+-- Returns the step to play at a position that may be past the sequence's end.
+---@param sequence PhotonSequence
+---@param position integer
+---@return integer
+local function getStepIndex( sequence, position )
+	local restart = sequence.RestartFrame
+	if ( restart == 1 ) then return ( ( position - 1 ) % #sequence ) + 1 end
+	-- Position is 0 until a sequence takes its first step
+	if ( position < 1 ) then return 1 end
+	if ( position <= #sequence ) then return position end
+	return restart + ( ( position - restart ) % ( #sequence - restart + 1 ) )
+end
 
 -- Returns initialized Sequence for a spawned component.
 ---@param segment PhotonElementingSegment
@@ -49,7 +71,8 @@ function Sequence:Initialize( name, segment, priorityScore, rank, phase )
 
 	if ( phase ) then
 		-- ErrorNoHalt("\n\n\nSequence initialized with a PHASE OFFSET: " .. tostring( phase ) .. "\n\n\n")
-		instance.PhaseOffset = Photon2.Util.PhaseOffset( #self.FramesByIndex, phase )
+		-- Degrees are of the part that repeats
+		instance.PhaseOffset = Photon2.Util.PhaseOffset( #self.FramesByIndex - self.RestartFrame + 1, phase )
 		-- print("Actual phase offset: " .. tostring( instance.PhaseOffset ) )
 	end
 
@@ -91,7 +114,8 @@ function Sequence.New( name, frameSequence, segment, data )
 		Name = name,
 		IsRepeating = shouldRepeat,
 		Synchronize = frameSequence.Synchronize,
-		FrameDuration = frameSequence.FrameDuration
+		FrameDuration = frameSequence.FrameDuration,
+		DriftInterval = frameSequence.DriftInterval
 	}
 
 	if ( frameSequence.VariableFrameDuration ) then
@@ -144,6 +168,14 @@ function Sequence.New( name, frameSequence, segment, data )
 		usedLights[#usedLights+1] = lightIndex
 	end
 
+	if ( shouldRepeat and frameSequence.RestartFrame ) then
+		if ( rebuiltFrameSequence[frameSequence.RestartFrame] ) then
+			sequence.RestartFrame = frameSequence.RestartFrame
+		else
+			warn( "Sequence [%s] can't restart at [%s], as it has %s steps. It will restart at its first one.", tostring( name ), tostring( frameSequence.RestartFrame ), #rebuiltFrameSequence )
+		end
+	end
+
 	sequence.UsedLightsByIndex = usedLights
 	sequence.FramesByIndex = rebuiltFrameSequence
 
@@ -156,6 +188,30 @@ function Sequence:OnPulse()
 		return true
 	end
 	return false
+end
+
+-- Sends the active step to the elements of a drifting sequence. Late elements get the step before
+-- it. An element only changes between late and on time while both steps are the same to it, so it
+-- never skips a flash.
+---@param isNewStep? boolean
+function Sequence:ApplyDriftingFrame( isNewStep )
+	if ( isNewStep ) then self.StepBefore = self.PreviousFrame end
+
+	local active = self.ActiveFrame
+	local before = self.StepBefore or active
+	local late = self.LateElements
+	local chance = ( self.FrameDuration or REGULAR_FRAME_DURATION ) / self.DriftInterval
+
+	local usedLights = self.UsedLights
+	for i=1, #usedLights do
+		local light = usedLights[i]
+		local stateId = active[light]
+		if ( isNewStep and ( stateId == before[light] ) and ( random() < chance ) ) then
+			late[i] = random() < 0.5
+		end
+		if ( late[i] ) then stateId = before[light] end
+		if ( stateId ) then light:SetInput( self.Name, stateId ) end
+	end
 end
 
 function Sequence:ApplyCurrentFrame( frame )
@@ -180,10 +236,12 @@ function Sequence:ApplyCurrentFrame( frame )
 		self.CurrentFrame = (frame - 1 % #self) + 1
 	end
 
-	local phasedCurrentFrame = ( ( self.CurrentFrame + self.PhaseOffset - 1 ) % #self ) + 1
+	local phasedCurrentFrame = getStepIndex( self, self.CurrentFrame + self.PhaseOffset )
 
 	self.ActiveFrame = self[phasedCurrentFrame]
-	if not (self.PreviousFrame == self.ActiveFrame) then
+	if ( self.DriftInterval ) then
+		self:ApplyDriftingFrame()
+	elseif not (self.PreviousFrame == self.ActiveFrame) then
 		if ( not self.ActiveFrame ) then
 			error( "Invalid frame [" .. tostring( self.CurrentFrame ) .. "]" )
 		end
@@ -234,7 +292,7 @@ function Sequence:IncrementFrame( frame, force )
 		end
 
 	else
-		self.CurrentFrame = (frame % #self) + 1
+		self.CurrentFrame = getStepIndex( self, frame + 1 )
 	end
 
 	-- self.CurrentFrame = frame
@@ -247,10 +305,12 @@ function Sequence:IncrementFrame( frame, force )
 	-- 		self.CurrentFrame = #self
 	-- 	end
 	-- end
-	local phasedCurrentFrame = ( ( self.CurrentFrame + self.PhaseOffset - 1 ) % #self ) + 1
+	local phasedCurrentFrame = getStepIndex( self, self.CurrentFrame + self.PhaseOffset )
 	-- print("======\nCurrentFrame: " .. tostring( self.CurrentFrame ) .. "\nNew: " .. tostring(( )) )
 	self.ActiveFrame = self[phasedCurrentFrame]
-	if not (self.PreviousFrame == self.ActiveFrame) then
+	if ( self.DriftInterval ) then
+		self:ApplyDriftingFrame( true )
+	elseif not (self.PreviousFrame == self.ActiveFrame) then
 		-- print( "current frame: " .. tostring(self.CurrentFrame) )
 		if ( not self.ActiveFrame ) then
 			error( "Invalid frame [" .. tostring( self.CurrentFrame ) .. "]" )
@@ -273,6 +333,11 @@ function Sequence:Activate()
 		if ( self.FrameDuration ) then
 			self.NextFrame = RealTime() + self.FrameDuration
 		end
+	end
+	if ( self.DriftInterval ) then
+		-- Every element starts in step
+		self.LateElements = {}
+		self.StepBefore = nil
 	end
 	local usedLights = self.UsedLights
 	for i=1, #usedLights do

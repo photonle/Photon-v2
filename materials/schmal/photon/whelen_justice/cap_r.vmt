@@ -1,0 +1,6 @@
+"patch"
+{
+	// The right end section's frost under its dome's top: lens_cap.vmt under a name of
+	// its own, so a vehicle can swap it for a colored one (cap_red, cap_blue, cap_amber)
+	"include"	"materials/schmal/photon/whelen_justice/lens_cap.vmt"
+}

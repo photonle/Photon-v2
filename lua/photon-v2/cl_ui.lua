@@ -603,6 +603,10 @@ function Photon2.UI.PopulateMenuBar()
 		debugMenu:AddOption( "Create New Vehicle...", function()
 			local form = vgui.Create( "Photon2UIVehicleCreator" )
 		end)
+
+		debugMenu:AddOption( "Vehicle Thumbnails...", function()
+			RunConsoleCommand( "ph2_thumbnail_studio" )
+		end)
 		
 		debugMenu:AddSpacer()
 

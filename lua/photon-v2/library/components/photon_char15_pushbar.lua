@@ -17,28 +17,42 @@ COMPONENT.Title = [[Push Bumper - 2015 Dodge Charger Pursuit]]
 COMPONENT.Category = "Bumper"
 COMPONENT.Model = "models/schmal/char15_pushbar_pit.mdl"
 
+-- Light meshes: models/schmal/light_optics.mdl (source: .src/modelsrc/light_optics)
+-- An element's position is the middle of the light's front. It faces +X at Angle( 0, 0, 0 ).
+
 COMPONENT.BodyGroups = {
 	["upper_lights"] = "upper_impaxx",
 	["side_lights"] = "side_impaxx",
 }
 
+local impaxxEmissive = PhotonMaterial.New({
+	Name = "photon_fedsig_impaxx_lit",
+	Shader = "UnlitGeneric",
+	Mipmaps = true,
+	Parameters = {
+		["$basetexture"] = "photon/lights/fs_impaxx_mesh.png",
+		["$translucent"] = 0,
+		["$nocull"] = 1,
+		["$additive"] = 0
+	}
+}).MaterialName
+
 COMPONENT.Templates = {
-	["2D"] = {
+	["Mesh"] = {
 		Impaxx = {
-			Detail = PhotonMaterial.GenerateLightQuad("photon/lights/visionslr_sm_detail.png").MaterialName,
-			Shape = PhotonMaterial.GenerateLightQuad("photon/lights/visionslr_sm_shape.png").MaterialName,
-			Width = 5.4,
-			Height = 5.4/2,
-		},
+			Model = "models/schmal/light_optics.mdl",
+			MeshName = "schmal/photon/light_optics/fedsig_impaxx",
+			DrawMaterial = impaxxEmissive
+		}
 	}
 }
 
 COMPONENT.Elements = {
-	[1] = { "Impaxx", Vector( -12.9, -9.45, 12.25 ), Angle( 0, 90, 0 ), RequiredBodyGroups = { ["upper_lights"] = 1 } },
-	[2] = { "Impaxx", Vector( -12.9, 9.45, 12.25 ), Angle( 0, 90, 0 ), RequiredBodyGroups = { ["upper_lights"] = 1 } },
+	[1] = { "Impaxx", Vector( -12.774, -9.449, 12.162 ), Angle( 0, 180, 0 ), RequiredBodyGroups = { ["upper_lights"] = 1 } },
+	[2] = { "Impaxx", Vector( -12.774, 9.449, 12.162 ), Angle( 0, 180, 0 ), RequiredBodyGroups = { ["upper_lights"] = 1 } },
 	
-	[3] = { "Impaxx", Vector( -11.75, -21.7, 7.05 ), Angle( 0, 180 - 38, 0 ), RequiredBodyGroups = { ["side_lights"] = 1 } },
-	[4] = { "Impaxx", Vector( -11.75, 21.7, 7.05 ), Angle( 0, 38, 0 ), RequiredBodyGroups = { ["side_lights"] = 1 } },
+	[3] = { "Impaxx", Vector( -11.713, -21.646, 6.985 ), Angle( 0, -128.1, 0 ), RequiredBodyGroups = { ["side_lights"] = 1 } },
+	[4] = { "Impaxx", Vector( -11.713, 21.646, 6.985 ), Angle( 0, 128.1, 0 ), RequiredBodyGroups = { ["side_lights"] = 1 } },
 }
 
 COMPONENT.StateMap = "[1/2] 1 3 [2/1] 2 4"

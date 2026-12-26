@@ -144,6 +144,59 @@ function meta:SaveToDataAndRegister( data )
 	self:LoadDataJsonFile( data.Name .. ".json", data )
 end
 
+-- file.Write silently skips names with ":", "?" or non-ASCII letters, and "/" or "\" would make
+-- a folder.
+local dataNamePattern = "^[%w _%-%.%(%)]+$"
+local dataNameMaxLength = 64
+
+-- Checks a name for an entry about to be saved to data. Returns the name it will have (file.Write
+-- saves names in lower case), or nil and the reason it can't be used.
+---@param name string
+---@return string? name
+---@return string? reason
+function meta:CheckDataEntryName( name )
+	name = string.lower( string.Trim( tostring( name or "" ) ) )
+	if ( name == "" ) then
+		return nil, "Enter a name."
+	end
+	if ( #name > dataNameMaxLength ) then
+		return nil, string.format( "Names can be at most %d characters long.", dataNameMaxLength )
+	end
+	if ( not string.match( name, dataNamePattern ) ) then
+		return nil, "Names can only use letters, numbers, spaces and - _ . ( )"
+	end
+	if ( string.match( name, "^%." ) or string.match( name, "%.$" ) ) then
+		return nil, "Names cannot start or end with a period."
+	end
+	return name
+end
+
+-- Returns the file an entry was loaded from and its search path, or nil if it has no file of its own.
+---@param name string
+---@return string? path
+---@return string? gamePath
+function meta:GetEntryFile( name )
+	local entry = self.Repository and self.Repository[name]
+	if ( not entry ) then return nil end
+	if ( entry.SourceType == "Data" ) then
+		return string.format( "%s%s/%s.json", dataPath, self.Folder, name ), "DATA"
+	elseif ( entry.SourceType == "Lua" ) then
+		return self.LuaPath .. name .. ".lua", "LUA"
+	end
+	return nil
+end
+
+-- Returns when an entry's file was last changed (as os.time), or nil if that isn't known.
+---@param name string
+---@return number?
+function meta:GetModifiedTime( name )
+	local path, gamePath = self:GetEntryFile( name )
+	if ( not path ) then return nil end
+	local time = file.Time( path, gamePath )
+	if ( ( not time ) or ( time <= 0 ) ) then return nil end
+	return time
+end
+
 -- Loads library objects that were created in Lua
 function meta:LoadLuaLibrary()
 	local path = luaPath .. self.Folder .. "/"

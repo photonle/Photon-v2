@@ -3,6 +3,18 @@ Photon2.ComponentBuilder = {}
 
 local string = string
 
+-- Reads a name from a frame or a StateMap. Group names come first, so a group can be called "1"
+-- or "1.2". Any other whole number is an element's ID.
+---@param name string
+---@param elementGroups? table<string, integer[]>
+---@return string | integer
+function Photon2.ComponentBuilder.ParseElementName( name, elementGroups )
+	if ( elementGroups and elementGroups[name] ) then return name end
+	local id = tonumber( name )
+	if ( id and id % 1 == 0 ) then return id end
+	return name
+end
+
 ---@param colorMap string
 ---@param lightGroups table<string, integer[]>
 function Photon2.ComponentBuilder.StateMap( colorMap, lightGroups, stateSlots )
@@ -47,19 +59,17 @@ function Photon2.ComponentBuilder.StateMap( colorMap, lightGroups, stateSlots )
 				end
 			end
 		else
-			local asNumber = tonumber( block )
-			if ( not isnumber( asNumber ) ) then
-				local group = lightGroups[block]
+			local element = Photon2.ComponentBuilder.ParseElementName( block, lightGroups )
+			if ( isnumber( element ) ) then
+				result[element] = current
+			else
+				local group = lightGroups and lightGroups[element]
 				if ( not group ) then
 					error( string.format( "Invalid light group [%s]", block ) )
 				end
 				for _i=1, #group do
 					result[group[_i]] = current
 				end
-			elseif ( asNumber ) then
-				result[asNumber] = current
-			else
-				error( "StateMap parsing failed. Received: [" .. tostring(colorMap) .. "]" )
 			end
 		end
 	end
@@ -85,10 +95,9 @@ end
 function Photon2.ComponentBuilder.SetupAutomaticVehicleLighting( component )
 	local mixin = {
 		VirtualOutputs = {
-			-- The first entry whose conditions all match wins, so PARKING has to come
-			-- before HEADLIGHTS. HEADLIGHTS has no transmission condition so that the
-			-- headlights stay on after an engine-off exit until PlayerExitedLinkedVehicle
-			-- turns Vehicle.Lights off ("coming home" lights).
+			-- The first entry that matches wins, so PARKING has to come before HEADLIGHTS. HEADLIGHTS has no
+			-- transmission condition, so the headlights stay on after the engine is turned off, until
+			-- PlayerExitedLinkedVehicle turns them off.
 			["Vehicle.AutomaticLighting"] = {
 				{
 					Mode = "PARKING",
@@ -228,43 +237,29 @@ function Photon2.ComponentBuilder.SetupFrontNoM1( component, params )
 	Photon2.ComponentBuilder.SetupFrontCut( component)
 end
 
--- Modifies a component to add a special debug channel and _quietly_ recompiles. It's somewhat hacky-
--- but it plays nicely with the component registration and compilation process. This might be somewhat
--- laggy on very complex components but it probably doesn't matter.
-function Photon2.ComponentBuilder.ApplyDebugSequences( entryName, inputAction )
-	local component = Photon2.Library.Components:Get( entryName )
-	component.Segments = component.Segments or {}
-	-- This will probably be necessary for the sequence creation UI
-	-- component.Segments["#DEBUG"] = {
-
-	-- }
+-- Compiles a component with changes, for a preview. It isn't registered, so the library entry and
+-- spawned vehicles aren't affected.
+---@param entryName string
+---@param inputs? table Added to the component's Inputs, by channel.
+---@param segments? table Added to its Segments, by name.
+---@param options? table<string, any> Replaces its Options.
+---@return PhotonLightingComponent
+function Photon2.ComponentBuilder.CompilePreview( entryName, inputs, segments, options )
+	-- Inherited here, so that the given options also replace the base's.
+	local component = Photon2.Library.Components:GetInherited( entryName )
+	component.Base = nil
 	component.Inputs = component.Inputs or {}
-	component.Inputs["#DEBUG"] = {
-		["ON"] = inputAction
-	}
-
-	Photon2.Library.Components:Compile( component )
-end
-
-function Photon2.ComponentBuilder.ApplyDebugElementGroup( entryName, elementGroup )
-	local component = Photon2.Library.Components:Get( entryName )
 	component.Segments = component.Segments or {}
-	component.Segments["#DEBUG"] = {
-		Frames = {
-			[1] = elementGroup
-		},
-		Sequences = {
-			["ON"] = { 1 }
-		}
-	}
-
-	return Photon2.ComponentBuilder.ApplyDebugSequences( entryName, { ["#DEBUG"] = "ON" } )
+	for channel, modes in pairs( inputs or {} ) do component.Inputs[channel] = modes end
+	for name, segment in pairs( segments or {} ) do component.Segments[name] = segment end
+	if ( options ) then component.Options = options end
+	return PhotonLightingComponent.New( entryName, component )
 end
 
 Photon2.SegmentBuilder = {}
 
--- state: the state every lit element uses. A number is a StateMap index, so the
--- component's color slots apply. Defaults to "A".
+-- state: the state of every lit element. A number is a StateMap index, so the component's color
+-- slots apply. Defaults to "A".
 function Photon2.SegmentBuilder.SignalMaster( _1, _2, _3, _4, _5, _6, _7, _8, state )
 	state = state or "A"
 	local sequence = Photon2.SequenceBuilder.New

@@ -12,11 +12,26 @@ COMPONENT.Title = [[Federal Signal Vision SLR]]
 COMPONENT.Category = "Lightbar"
 COMPONENT.Model = "models/schmal/fedsig_visionslr.mdl"
 
+-- SignalMaster and HotFeet meshes: models/schmal/light_optics.mdl (source: .src/modelsrc/light_optics)
+-- An element's position is the middle of the light's front. It faces +X at Angle( 0, 0, 0 ).
+
 COMPONENT.Preview = {
 	Position = Vector(),
 	Angles = Angle( 0, 180, 0 ),
 	Zoom = 0.9
 }
+
+local impaxxEmissive = PhotonMaterial.New({
+	Name = "photon_fedsig_impaxx_lit",
+	Shader = "UnlitGeneric",
+	Mipmaps = true,
+	Parameters = {
+		["$basetexture"] = "photon/lights/fs_impaxx_mesh.png",
+		["$translucent"] = 0,
+		["$nocull"] = 1,
+		["$additive"] = 0
+	}
+}).MaterialName
 
 COMPONENT.Templates = {
 	["Bone"] = {
@@ -29,30 +44,22 @@ COMPONENT.Templates = {
 			Model = "models/schmal/fedsig_visionslr_pod_emis.mdl",
 			DrawMaterial = "schmal/photon/fedsig_visionslr/pod_emis",
 			Brightness = 3
-		}
-	},
-	["2D"] = {
+		},
 		SignalMaster = {
-			Shape = PhotonMaterial.GenerateLightQuad("photon/lights/visionslr_sm_shape.png").MaterialName,
-			Detail = PhotonMaterial.GenerateLightQuad("photon/lights/visionslr_sm_detail.png").MaterialName,
-			Width = 4.7,
-			Height = 4.5/2,
+			Model = "models/schmal/light_optics.mdl",
+			MeshName = "schmal/photon/light_optics/fedsig_visionslr_rear",
+			DrawMaterial = impaxxEmissive
 		},
 		AlleyHotFeet = {
-			Shape = PhotonMaterial.GenerateLightQuad("photon/lights/visionslr_sm_shape.png").MaterialName,
-			Detail = PhotonMaterial.GenerateLightQuad("photon/lights/visionslr_sm_shape.png").MaterialName,
-			Width = 4.7,
-			Height = 4.5/2,
+			Model = "models/schmal/light_optics.mdl",
+			MeshName = "schmal/photon/light_optics/fedsig_visionslr_alley",
+			DrawMaterial = impaxxEmissive,
 			RequiredBodyGroups = { ["Hotfeet"] = { 0 } }
 		},
 		ForwardHotFeet = {
-			Shape = PhotonMaterial.GenerateLightQuad("photon/lights/visionslr_sm_shape.png").MaterialName,
-			Detail = PhotonMaterial.GenerateLightQuad("photon/lights/visionslr_sm_shape.png").MaterialName,
-			Width = 4.5,
-			Height = 4.5/2,
-			Scale = 1.2,
-			Ratio = 2,
-			VisibilityRadius = 0,
+			Model = "models/schmal/light_optics.mdl",
+			MeshName = "schmal/photon/light_optics/fedsig_impaxx",
+			DrawMaterial = impaxxEmissive,
 			RequiredBodyGroups = { ["Hotfeet"] = { 0 } }
 		}
 	},
@@ -280,62 +287,62 @@ COMPONENT.ElementGroups = {
 
 COMPONENT.Elements = {
 	[1] = { "Pod", BoneId = 8, Axis = "y", Speed = 600 },
-	[2] = { "PodEmissive", Vector( 0.95, 0, 1.87 ), Angle( 0, 0, 0 ), "schmal/photon/fedsig_visionslr/pod_emis", BoneParent = 8 },
-	[3] = { "PodEmissive", Vector( -3.99, 23.03, 1.29 ), Angle( 0, 0, 0 ), "schmal/photon/fedsig_visionslr/leds_emis" },
+	[2] = { "PodEmissive", Vector( 0.8796, 0, 1.7315 ), Angle( 0, 0, 0 ), "schmal/photon/fedsig_visionslr/pod_emis", BoneParent = 8 },
+	[3] = { "PodEmissive", Vector( -3.6944, 21.3241, 1.1944 ), Angle( 0, 0, 0 ), "schmal/photon/fedsig_visionslr/leds_emis" },
 
 	[4] = { "Pod", BoneId = 2, Axis = "y", Speed = 1 },
-	[5] = { "PodEmissive", Vector( 0.95, 0, 1.87 ), Angle( 0, 0, 0 ), "schmal/photon/fedsig_visionslr/pod_emis", BoneParent = 2 },
-	[6] = { "PodEmissive", Vector( -3.99, -23.03, 1.3 ), Angle( 0, 0, 0 ), "schmal/photon/fedsig_visionslr/leds_emis" },
+	[5] = { "PodEmissive", Vector( 0.8796, 0, 1.7315 ), Angle( 0, 0, 0 ), "schmal/photon/fedsig_visionslr/pod_emis", BoneParent = 2 },
+	[6] = { "PodEmissive", Vector( -3.6944, -21.3241, 1.2037 ), Angle( 0, 0, 0 ), "schmal/photon/fedsig_visionslr/leds_emis" },
 
 	[7] = { "Pod", BoneId = 7, Axis = "y", Speed = 1 },
-	[8] = { "PodEmissive", Vector( 0.95, 0, 1.87 ), Angle( 0, 0, 0 ), "schmal/photon/fedsig_visionslr/pod_emis", BoneParent = 7 },
-	[9] = { "PodEmissive", Vector( 3.25, 15.37, 1.3 ), Angle( 0, 0, 0 ), "schmal/photon/fedsig_visionslr/leds_emis" },
+	[8] = { "PodEmissive", Vector( 0.8796, 0, 1.7315 ), Angle( 0, 0, 0 ), "schmal/photon/fedsig_visionslr/pod_emis", BoneParent = 7 },
+	[9] = { "PodEmissive", Vector( 3.0093, 14.2315, 1.2037 ), Angle( 0, 0, 0 ), "schmal/photon/fedsig_visionslr/leds_emis" },
 
 	[10] = { "Pod", BoneId = 3, Axis = "y", Speed = 1 },
-	[11] = { "PodEmissive", Vector( 0.95, 0, 1.87 ), Angle( 0, 0, 0 ), "schmal/photon/fedsig_visionslr/pod_emis", BoneParent = 3 },
-	[12] = { "PodEmissive", Vector( 3.25, -15.37, 1.3 ), Angle( 0, 0, 0 ), "schmal/photon/fedsig_visionslr/leds_emis" },
+	[11] = { "PodEmissive", Vector( 0.8796, 0, 1.7315 ), Angle( 0, 0, 0 ), "schmal/photon/fedsig_visionslr/pod_emis", BoneParent = 3 },
+	[12] = { "PodEmissive", Vector( 3.0093, -14.2315, 1.2037 ), Angle( 0, 0, 0 ), "schmal/photon/fedsig_visionslr/leds_emis" },
 
 	[13] = { "Pod", BoneId = 6, Axis = "y", Speed = 1 },
-	[14] = { "PodEmissive", Vector( 0.95, 0, 1.87 ), Angle( 0, 0, 0 ), "schmal/photon/fedsig_visionslr/pod_emis", BoneParent = 6 },
-	[15] = { "PodEmissive", Vector( 10.45, 7.7, 1.3 ), Angle( 0, 0, 0 ), "schmal/photon/fedsig_visionslr/leds_emis" },
+	[14] = { "PodEmissive", Vector( 0.8796, 0, 1.7315 ), Angle( 0, 0, 0 ), "schmal/photon/fedsig_visionslr/pod_emis", BoneParent = 6 },
+	[15] = { "PodEmissive", Vector( 9.6759, 7.1296, 1.2037 ), Angle( 0, 0, 0 ), "schmal/photon/fedsig_visionslr/leds_emis" },
 	
 	[16] = { "Pod", BoneId = 4, Axis = "y", Speed = 1 },
-	[17] = { "PodEmissive", Vector( 0.95, 0, 1.87 ), Angle( 0, 0, 0 ), "schmal/photon/fedsig_visionslr/pod_emis", BoneParent = 4 },
-	[18] = { "PodEmissive", Vector( 10.45, -7.7, 1.3 ), Angle( 0, 0, 0 ), "schmal/photon/fedsig_visionslr/leds_emis" },
+	[17] = { "PodEmissive", Vector( 0.8796, 0, 1.7315 ), Angle( 0, 0, 0 ), "schmal/photon/fedsig_visionslr/pod_emis", BoneParent = 4 },
+	[18] = { "PodEmissive", Vector( 9.6759, -7.1296, 1.2037 ), Angle( 0, 0, 0 ), "schmal/photon/fedsig_visionslr/leds_emis" },
 
 	[19] = { "Pod", BoneId = 5, Axis = "y", Speed = 1 },
-	[20] = { "PodEmissive", Vector( 0.95, 0, 1.87 ), Angle( 0, 0, 0 ), "schmal/photon/fedsig_visionslr/pod_emis", BoneParent = 5 },
-	[21] = { "PodEmissive", Vector( 17.68, 0, 1.3 ), Angle( 0, 0, 0 ), "schmal/photon/fedsig_visionslr/leds_emis" },
+	[20] = { "PodEmissive", Vector( 0.8796, 0, 1.7315 ), Angle( 0, 0, 0 ), "schmal/photon/fedsig_visionslr/pod_emis", BoneParent = 5 },
+	[21] = { "PodEmissive", Vector( 16.3704, 0, 1.2037 ), Angle( 0, 0, 0 ), "schmal/photon/fedsig_visionslr/leds_emis" },
 
 	-- edge = 17
-	[22] = { "SignalMaster", Vector( -11.9, 2.54, 0.05 ), Angle( 0, 90, 0 ) },
-	[23] = { "SignalMaster", Vector( -11.9, -2.54, 0.05 ), Angle( 0, 90, 0 ) },
+	[22] = { "SignalMaster", Vector( -11.957, 2.505, 0.035 ), Angle( 0, 180, 0 ) },
+	[23] = { "SignalMaster", Vector( -11.957, -2.51, 0.035 ), Angle( 0, 180, 0 ) },
 
-	[24] = { "SignalMaster", Vector( -11.9, 7.35, 0.05 ), Angle( 0, 90, 0 ) },
-	[25] = { "SignalMaster", Vector( -11.9, -7.35, 0.05 ), Angle( 0, 90, 0 ) },
+	[24] = { "SignalMaster", Vector( -11.957, 7.335, 0.035 ), Angle( 0, 180, 0 ) },
+	[25] = { "SignalMaster", Vector( -11.957, -7.34, 0.035 ), Angle( 0, 180, 0 ) },
 
-	[26] = { "SignalMaster", Vector( -11.9, 12.2, 0.05 ), Angle( 0, 90, 0 ) },
-	[27] = { "SignalMaster", Vector( -11.9, -12.2, 0.05 ), Angle( 0, 90, 0 ) },
+	[26] = { "SignalMaster", Vector( -11.957, 12.165, 0.035 ), Angle( 0, 180, 0 ) },
+	[27] = { "SignalMaster", Vector( -11.957, -12.17, 0.035 ), Angle( 0, 180, 0 ) },
 
-	[28] = { "SignalMaster", Vector( -11.9, 17, 0.05 ), Angle( 0, 90, 0 ) },
-	[29] = { "SignalMaster", Vector( -11.9, -17, 0.05 ), Angle( 0, 90, 0 ) },
+	[28] = { "SignalMaster", Vector( -11.957, 16.995, 0.035 ), Angle( 0, 180, 0 ) },
+	[29] = { "SignalMaster", Vector( -11.957, -17, 0.035 ), Angle( 0, 180, 0 ) },
 
-	[30] = { "PodProjected", Vector( 0.8, 0, 1.8 ), Angle( 0, -90, 0 ), BoneParent = 8 },
-	[31] = { "PodProjected", Vector( 0.8, 0, 1.8 ), Angle( 0, -90, 0 ), BoneParent = 2 },
+	[30] = { "PodProjected", Vector( 0.7407, 0, 1.6667 ), Angle( 0, -90, 0 ), BoneParent = 8 },
+	[31] = { "PodProjected", Vector( 0.7407, 0, 1.6667 ), Angle( 0, -90, 0 ), BoneParent = 2 },
 
-	[32] = { "PodProjected", Vector( 0.8, 0, 1.8 ), Angle( 0, -90, 0 ), BoneParent = 7 },
-	[33] = { "PodProjected", Vector( 0.8, 0, 1.8 ), Angle( 0, -90, 0 ), BoneParent = 3 },
+	[32] = { "PodProjected", Vector( 0.7407, 0, 1.6667 ), Angle( 0, -90, 0 ), BoneParent = 7 },
+	[33] = { "PodProjected", Vector( 0.7407, 0, 1.6667 ), Angle( 0, -90, 0 ), BoneParent = 3 },
 
-	[34] = { "PodProjected", Vector( 0.8, 0, 1.8 ), Angle( 0, -90, 0 ), BoneParent = 6 },
-	[35] = { "PodProjected", Vector( 0.8, 0, 1.8 ), Angle( 0, -90, 0 ), BoneParent = 4 },
+	[34] = { "PodProjected", Vector( 0.7407, 0, 1.6667 ), Angle( 0, -90, 0 ), BoneParent = 6 },
+	[35] = { "PodProjected", Vector( 0.7407, 0, 1.6667 ), Angle( 0, -90, 0 ), BoneParent = 4 },
 	
-	[36] = { "PodProjected", Vector( 0.8, 0, 1.8 ), Angle( 0, -90, 0 ), BoneParent = 5 },
+	[36] = { "PodProjected", Vector( 0.7407, 0, 1.6667 ), Angle( 0, -90, 0 ), BoneParent = 5 },
 
-	[37] = { "AlleyHotFeet", Vector( -7.3, 27.8, 0 ), Angle( 0, -6, 0 ) },
-	[38] = { "AlleyHotFeet", Vector( -7.3, -27.8, 0 ), Angle( 0, 180 + 6, 0 ) },
+	[37] = { "AlleyHotFeet", Vector( -7.29, 27.821, 0.026 ), Angle( 0, 84, 0 ) },
+	[38] = { "AlleyHotFeet", Vector( -7.291, -27.821, 0.026 ), Angle( 0, -84, 0 ) },
 
-	[39] = { "ForwardHotFeet", Vector( 5.9, 24.76, -1.49 ), Angle( 0, -90, 0 ) },
-	[40] = { "ForwardHotFeet", Vector( 5.9, -24.76, -1.49 ), Angle( 0, -90, 0 ) },
+	[39] = { "ForwardHotFeet", Vector( 5.87, 24.792, -1.507 ), Angle( 0, 0, 0 ), Scale = 0.829 },
+	[40] = { "ForwardHotFeet", Vector( 5.87, -24.792, -1.507 ), Angle( 0, 0, 0 ), Scale = 0.829 },
 }
 
 COMPONENT.StateMap = "[ROT] 1 4 7 10 13 16 19 [R] 2 3 5 6 8 9 11 12 20 21 30 31 32 33 36 [B] 14 15 17 18 34 35 [A] 22 23 24 25 26 27 28 29 [W] 37 38 39 40"

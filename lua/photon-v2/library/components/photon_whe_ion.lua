@@ -17,17 +17,27 @@ COMPONENT.Preview = {
 
 COMPONENT.Model = "models/sentry/props/ion_photon.mdl"
 
-local size = 6
+-- Light meshes: models/schmal/light_optics.mdl (source: .src/modelsrc/light_optics)
+-- An element's position is the middle of the light's front. It faces +X at Angle( 0, 0, 0 ).
+
+local headEmissive = PhotonMaterial.New({
+	Name = "photon_whe_ion_lit",
+	Shader = "UnlitGeneric",
+	Mipmaps = true,
+	Parameters = {
+		["$basetexture"] = "photon/lights/whe_ion_mesh.png",
+		["$translucent"] = 0,
+		["$nocull"] = 1,
+		["$additive"] = 0
+	}
+}).MaterialName
 
 COMPONENT.Templates = {
-	["2D"] = {
+	["Mesh"] = {
 		Light = {
-			Width  = size,
-			Height = size/4,
-			Detail = PhotonMaterial.GenerateLightQuad("photon/lights/whe_ion_detail.png").MaterialName,
-			Shape = PhotonMaterial.GenerateLightQuad("photon/lights/whe_ion_shape.png").MaterialName,
-			Scale = 1.2,
-			Ratio = 1.2
+			Model = "models/schmal/light_optics.mdl",
+			MeshName = "schmal/photon/light_optics/whelen_ion",
+			DrawMaterial = headEmissive
 		}
 	}
 }
@@ -41,7 +51,7 @@ COMPONENT.States = {
 COMPONENT.StateMap = "[1/2/3] 1"
 
 COMPONENT.Elements = {
-	[1] = { "Light", Vector( 0, 0.6, 0 ), Angle( 0, 0, 0 ) }
+	[1] = { "Light", Vector( 0, 0.534, 0 ), Angle( 0, 90, 0 ) }
 }
 
 COMPONENT.ElementGroups = {
@@ -127,7 +137,7 @@ COMPONENT.Preview = {
 
 
 COMPONENT.Elements = {
-	[1] = { "Light", Vector( 0, 1.8, 0 ), Angle( 0, 0, 0 ) }
+	[1] = { "Light", Vector( 0, 1.698, 0 ), Angle( 0, 90, 0 ) }
 }
 
 Photon2.RegisterComponent( COMPONENT )
@@ -139,7 +149,7 @@ COMPONENT.Base = "photon_whe_ion_surface"
 COMPONENT.Model = "models/anemolis/props/anemolis_lsurfaceion.mdl"
 
 COMPONENT.Elements = {
-	[1] = { "Light", Vector( 0, 1.8, 0 ), Angle( 0, 0, 0 ) }
+	[1] = { "Light", Vector( 0, 1.698, 0 ), Angle( 0, 90, 0 ) }
 }
 
 Photon2.RegisterComponent( COMPONENT )
@@ -150,7 +160,8 @@ COMPONENT.Title = "Whelen Ion (Spitfire)"
 COMPONENT.Name = "photon_whe_ion_spitfire"
 COMPONENT.Base = "photon_whe_ion"
 COMPONENT.Model = "models/schmal/whelen_spitfire.mdl"
-COMPONENT.Author = {
+COMPONENT.Author = "Photon"
+COMPONENT.Credits = {
 	["Model"] = "Karn14, Schmal",
 	["Code"] = "Schmal"
 }
@@ -179,7 +190,7 @@ COMPONENT.DefineOptions = {
 }
 
 COMPONENT.Elements = {
-	[1] = { "Light", Vector( 0, 0.5, 0 ), Angle( 0, 0, 0 ) }
+	[1] = { "Light", Vector( 0, 0.534, 0 ), Angle( 0, 90, 0 ) }
 }
 
 Photon2.RegisterComponent( COMPONENT )

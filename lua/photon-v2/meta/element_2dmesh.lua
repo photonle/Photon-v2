@@ -6,27 +6,18 @@ BASE = "PhotonElementMesh"
 local info, warn, warnOnce = Photon2.Debug.Declare( "Element2DMesh" )
 
 --[[
-	A 2D light drawn as a mesh light.
+	Draws a 2D light as a mesh light.
 
-	It takes a 2D light's authoring data unchanged (Shape, Detail, Width, Height, Rotation,
-	flips, states) and draws one shared unit quad through the mesh light renderer
-	(cl_render_light_mesh.lua), scaled to Width x Height. The scene draw uses the Detail
-	texture and the bloom draw the Shape texture, each through an additive copy of the
-	texture's material (Photon2.RenderLightMesh.GetQuadMaterial).
+	Uses the template of a 2D light (Shape, Detail, Width, Height, Rotation, flips and states)
+	to draw a quad through the mesh light renderer: Detail in the scene, and Shape in the
+	bloom.
 
-	PhotonLightingComponent.New compiles every ["2D"] template as this class unless the
-	template sets LegacyRender = true or has no quad to draw: no Shape or Detail texture, or a
-	Width or Height of 0. Such a template only draws the 2D glow sprites, which this class does
-	not draw.
+	["2D"] templates are compiled as this class, unless they set LegacyRender = true or don't
+	have a texture or size to draw (see PhotonLightingComponent.New).
 
-	Activation, pre-render (placement, fades, proxies) and state changes are PhotonElementMesh's
-	own, so a light of this class sits in Photon2.RenderLightMesh.Active with the mesh lights
-	and every mesh light pass draws it. Brightness works as on a mesh light.
-
-	The 2D fields Scale, Ratio, InnerSpread, LightMatrix, LightMatrixScaleMultiplier,
-	ForwardBloomOffset, ForwardVisibilityOffset, VisibilityRadius, Persist, DrawLightPoints,
-	DrawSource and DrawGlow are ignored. Scale in particular is the 2D glow sprite size and is
-	never read.
+	These 2D fields are ignored: Scale, Ratio, InnerSpread, LightMatrix,
+	LightMatrixScaleMultiplier, ForwardBloomOffset, ForwardVisibilityOffset,
+	VisibilityRadius, Persist, DrawLightPoints, DrawSource and DrawGlow.
 --]]
 
 ---@class PhotonElement2DMesh : PhotonElementMesh
@@ -45,7 +36,7 @@ local Light = exmeta.New()
 
 Light.Class = "2DMesh"
 
--- As on PhotonElement2D: a 2D light faces along its component's +Y unless turned.
+-- A 2D light faces +Y unless it is rotated.
 Light.Rotation = Angle( 0, 90, 0 )
 
 Light.Width = 1
@@ -53,7 +44,7 @@ Light.Height = 1
 Light.Shape = "photon/common/blank"
 Light.Detail = "photon/common/blank"
 
--- PhotonElement2D's values, so authored fades keep their timing.
+-- The same as PhotonElement2D, to keep the timing of existing fades.
 Light.IntensityGainFactor = 1
 Light.IntensityLossFactor = 10
 
@@ -63,8 +54,7 @@ local BLANK = "photon/common/blank"
 
 local redHalogen = { r = 255, g = 50, b = 70 }
 
--- The built-in 2D states the mesh palette lacks, translated as PhotonElement2DMeshState
--- translates an authored state. Every other state comes from PhotonElementMesh.States.
+-- 2D states that PhotonElementMesh.States doesn't have.
 local states = {
 	["HR"] = {
 		Title = "Halogen Red",
@@ -85,10 +75,8 @@ function Light.OnFileLoad()
 	end
 end
 
--- exmeta merges this file into the class with table.Merge, which follows __index. On the
--- class's first load it has no States table of its own yet, so a Light.States set in this
--- file would be merged into PhotonElementMesh.States instead. The table is put on the class
--- once exmeta has loaded it.
+-- Set once the class has loaded, as exmeta would otherwise merge these into
+-- PhotonElementMesh.States.
 hook.Add( "EXMeta.TableLoaded", "Photon2.Element2DMesh:States", function( name, class )
 	if ( name ~= "PhotonElement2DMesh" ) then return end
 	rawset( class, "States", states )
@@ -100,12 +88,11 @@ function Light.NewTemplate( data )
 	return setmetatable( data, { __index = PhotonElement2DMesh } )
 end
 
--- Runs on both realms when a component compiles.
 ---@param light table
 ---@param template? PhotonElement2DMesh
 ---@return PhotonElement2DMesh
 function Light.New( light, template )
-	-- Shorthand position and angles, as PhotonElement2D.New maps them.
+	-- Shorthand position and angles
 	if ( not light.LocalPosition and isvector( light[2] ) ) then
 		light.LocalPosition = light[2]
 	else
@@ -120,9 +107,8 @@ function Light.New( light, template )
 
 	setmetatable( light, { __index = ( template or PhotonElement2DMesh ) } )
 
-	-- A 2D light draws at Rotation turned by its own angles (PhotonElement2D's
-	-- TranslatedLocalAngles). PhotonElementMesh:DoPreRender places a mesh at LocalAngles, so
-	-- the combined angles go there.
+	-- A 2D light turns its Rotation by its own angles. PhotonElementMesh only uses LocalAngles, so
+	-- they are combined here.
 	local matrix = Matrix()
 	matrix:SetAngles( light.Rotation )
 	matrix:Rotate( light.LocalAngles )
@@ -134,15 +120,14 @@ end
 
 local fallbackMaterial
 
--- Name of a Shape or Detail value, for the log.
 local function sourceName( source )
 	if ( isstring( source ) ) then return source end
 	if ( type( source ) == "IMaterial" ) then return source:GetName() end
 	return tostring( source )
 end
 
--- Gives the compiled element (shared by every spawned copy of the component) its quad mesh
--- and materials, once. Client only.
+-- Gives the compiled element (shared by every copy of the component) its quad mesh and
+-- materials.
 ---@param light PhotonElement2DMesh A spawned element.
 local function resolveQuad( light )
 	---@type PhotonElement2DMesh
@@ -160,10 +145,8 @@ local function resolveQuad( light )
 	local bloomMaterial = manager.GetQuadMaterial( bloomSource )
 
 	if ( not ( drawMaterial and bloomMaterial ) ) then
-		-- Not resolved, so the next spawn of the component tries again. The render passes set
-		-- these materials before they check for a mesh, so they must be real IMaterials. They go
-		-- on the element, not on this copy: a state change sets the copy's own DrawMaterial and
-		-- BloomMaterial to the state's, which is nil unless the state names one.
+		-- Not marked as resolved, so the next spawn tries again. The render passes need valid
+		-- IMaterials until then.
 		fallbackMaterial = fallbackMaterial or Material( "photon/common/glow" )
 		element.DrawMaterial = fallbackMaterial
 		element.BloomMaterial = fallbackMaterial
@@ -174,7 +157,7 @@ local function resolveQuad( light )
 		return
 	end
 
-	-- A negative size flips as FlipHorizontal / FlipVertical do; both together cancel out.
+	-- A negative size flips as FlipHorizontal and FlipVertical do.
 	local flipHorizontal = ( element.FlipHorizontal and true or false ) ~= ( element.Width < 0 )
 	local flipVertical = ( element.FlipVertical and true or false ) ~= ( element.Height < 0 )
 
@@ -188,16 +171,14 @@ end
 ---@param component PhotonLightingComponent
 ---@return PhotonElement2DMesh
 function Light:Initialize( id, component )
-	-- Not PhotonElementMesh.Initialize: that reads Scale as the mesh size and looks up a model mesh.
+	-- PhotonElementMesh.Initialize isn't used, as it looks up a model's mesh.
 	self = PhotonElement.Initialize( self, id, component ) --[[@as PhotonElement2DMesh]]
 	self.Matrix = Matrix()
 	self.DrawColor = PhotonElementColor()
 	self.BloomColor = PhotonElementColor()
-	-- BloomColor as the shader bloom's capture draws it: scaled for this light's Brightness.
 	self.CaptureColor = PhotonElementColor()
 
-	-- The unit quad's X is its facing, so only Y and Z carry the size. Flips are separate
-	-- meshes (see resolveQuad): a negative scale would turn the quad's back to the viewer.
+	-- The quad faces along X, so only Y and Z carry the size.
 	self.FinalScale = Vector( 1, math.abs( self.Width ), math.abs( self.Height ) )
 
 	local scale = component.Entity:GetModelScale()
@@ -207,22 +188,25 @@ function Light:Initialize( id, component )
 
 	if ( CLIENT ) then
 		resolveQuad( self )
-		-- As PhotonElementMesh.Initialize does, which this class does not call.
 		PhotonElementMeshState.ResolveMaterials( self.States )
 	end
 
 	return self
 end
 
--- Called again by PhotonLightingComponent:OnScaleChange, so each value is computed from the
--- element's own, never from one already scaled.
+-- Uses the compiled element's own values, as this is called again when the component's scale
+-- changes.
 ---@param scale number
 function Light:SetLightScale( scale )
 	self.FinalScale = Vector( 1, math.abs( self.Width ), math.abs( self.Height ) ) * scale
 	self.LocalPosition = nil
 	self.LocalPosition = self.LocalPosition * scale
-	-- As PhotonElementMesh.SetLightScale does.
 	self.Placement = nil
+end
+
+-- The quad is centered on the light's own position.
+function Light:GetMeshCenter()
+	return vector_origin
 end
 
 Light.OnFileLoad()

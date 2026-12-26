@@ -12,11 +12,8 @@ COMPONENT.Title = [[SoundOff Signal nForce Surface Mount]]
 COMPONENT.Category = "Perimeter"
 COMPONENT.Model = "models/sentry/props/nforce_18.mdl"
 
-COMPONENT.Preview = {
-	Position = Vector(),
-	Angles = Angle( 0, 180, 0 ),
-	Zoom = 3
-}
+-- Light meshes: models/schmal/light_optics.mdl (source: .src/modelsrc/light_optics)
+-- An element's position is the middle of the light's front. It faces +X at Angle( 0, 0, 0 ).
 
 COMPONENT.DefineOptions = {
 	Marker = {
@@ -36,29 +33,33 @@ COMPONENT.States = {
 	[3] = "W"
 }
 
-local s = 1.6
+-- Shared by name between the nForce components.
+local moduleEmissive = PhotonMaterial.New({
+	Name = "photon_sos_nforce_module_lit",
+	Shader = "UnlitGeneric",
+	Mipmaps = true,
+	Parameters = {
+		["$basetexture"] = "photon/lights/sos_nforce_mesh.png",
+		["$translucent"] = 0,
+		["$nocull"] = 1,
+		["$additive"] = 0
+	}
+}).MaterialName
 
 COMPONENT.Templates = {
-	["2D"] = {
+	["Mesh"] = {
 		Light = {
-			Shape = PhotonMaterial.GenerateLightQuad("photon/lights/sos_nforce_main_shape.png").MaterialName,
-			Detail = PhotonMaterial.GenerateLightQuad("photon/lights/sos_nforce_main_detail.png").MaterialName,
-			Width = 11.5,
-			Height = -9.5,
-			Ratio = 2.4,
-			Scale = 1.2,
-			ForwardVisibilityOffset = -0.1,
-			ForwardBloomOffset = 0.5,
-			LightMatrix = { Vector(s, 0, 0), Vector(-s, 0, 0),  },
-			LightMatrixScaleMultiplier = 1,
-		},
+			Model = "models/schmal/light_optics.mdl",
+			MeshName = "schmal/photon/light_optics/sos_nforce18",
+			DrawMaterial = moduleEmissive
+		}
 	}
 }
 
 COMPONENT.StateMap = "[1/2/3] 1"
 
 COMPONENT.Elements = {
-	[1] = { "Light", Vector(0, 1.3, 0.02), Angle(0, 0, 0) },
+	[1] = { "Light", Vector( 0, 1.253, 0.033 ), Angle( 0, 90, 0 ) },
 }
 
 local sequence = Photon2.SequenceBuilder.New

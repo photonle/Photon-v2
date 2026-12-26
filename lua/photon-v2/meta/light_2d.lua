@@ -442,10 +442,12 @@ function Light:DoPreRender( force )
 		end
 
 
-		if ( not self.UIMode ) then
+		local eyePosition = manager.EyePos or EyePos()
+		-- The preview's camera, which is nil until its panel has drawn once.
+		if ( self.UIMode ) then eyePosition = self.Parent.PreviewEyePosition end
+		if ( eyePosition ) then
 			self.ViewNormal:Set( self.Position )
-			-- Taken once per pass by Photon2.RenderLight2D.OnPreRender.
-			self.ViewNormal:Sub( manager.EyePos or EyePos() )
+			self.ViewNormal:Sub( eyePosition )
 			self.ViewNormal:Normalize()
 			self.ViewDot = (- self.ViewNormal:Dot( forward )) * self.Visibility
 		else
@@ -495,41 +497,11 @@ function Light:DoPreRender( force )
 	return self
 end
 
-function Light:DrawDebug()
-	-- if ( self.Id ~= 1 ) then return end
-	-- cam.Start3D2D( self.Position, self.Angles, 1 )
-	-- surface.SetFont( "DebugOverlay" )
-	-- surface.SetDrawColor( 255, 255, 255 )
-	-- self:DoPreRender()
-	-- cam.Start3D()
-	
-	-- cam.Start2D()
-
-	-- local pos = self.Position:ToScreen()
-	-- render.DrawSphere( self.Position, 3, 4, 4, Color( 255, 0, 0 ) )
-	-- PrintTable( pos )
-	-- cam.End3D()
-	-- cam.Start3D2D( self.Position, self.Angles, 1 )
-	-- 	surface.SetDrawColor( 255, 0, 0, 255 )
-	-- 	surface.DrawRect( 0, 0, 8, 8 )
-	-- cam.End3D2D()
-	-- cam.Start2D()
-	if ( self.ScreenPosition ) then
-		local color = Color( 255, 255, 255, 255 )
-		if ( self.CurrentStateId == "OFF" ) then color = Color( 255, 255, 255, 100 ) end
-		draw.DrawText( self.Id, "DebugOverlay", self.ScreenPosition.x, self.ScreenPosition.y - 6, ColorAlpha( color, ( 255 * self.Intensity ) + 100 ) , TEXT_ALIGN_CENTER )
-		-- local pos = self.Position:ToScreen()
-		-- draw.DrawText( self.Id, "DebugOverlay",pos.x,pos.y, Color( 0, 255, 0 ) )
-	end
-	-- cam.End2D()
-	-- cam.End3D2D()
- 
-	-- cam.End2D()
-	-- surface.SetTextPos( pos.x, pos.y )
-	-- surface.DrawText( "HELLO" )
-	-- debugoverlay.Text( self.Position, "hi", 0, false)
-	-- cam.End3D2D()
-
+---@return Vector?
+function Light:GetIndicatorPosition()
+	-- Only a lit light is placed each frame.
+	if ( not self.IsActivated ) then self:DoPreRender( true ) end
+	return self.Position
 end
 
 function Light:OnStateChange( state )

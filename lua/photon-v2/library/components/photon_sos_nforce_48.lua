@@ -12,6 +12,10 @@ COMPONENT.Title = [[SoundOff Signal nForce (48")]]
 COMPONENT.Category = "Lightbar"
 COMPONENT.Model = "models/photon/sentry/nforce.mdl"
 
+-- Light meshes: models/schmal/sos_nforce_48_lights.mdl (source: .src/modelsrc/sos_nforce)
+-- They are modeled in place on the bar, so elements take no position or angle. An element's
+-- MeshSubIndex is its own number.
+
 COMPONENT.Preview = {
 	Position = Vector(),
 	Angles = Angle( 0, 90, 0 ),
@@ -29,32 +33,32 @@ COMPONENT.Materials = {
     },
 }
 
-local s = 1.2
+local lightsModel = "models/schmal/sos_nforce_48_lights.mdl"
+
+-- Shared by name between the nForce components.
+local moduleEmissive = PhotonMaterial.New({
+	Name = "photon_sos_nforce_module_lit",
+	Shader = "UnlitGeneric",
+	Mipmaps = true,
+	Parameters = {
+		["$basetexture"] = "photon/lights/sos_nforce_mesh.png",
+		["$translucent"] = 0,
+		["$nocull"] = 1,
+		["$additive"] = 0
+	}
+}).MaterialName
 
 COMPONENT.Templates = {
-	["2D"] = {
+	["Mesh"] = {
 		Main = {
-			Shape = PhotonMaterial.GenerateLightQuad("photon/lights/sos_nforce_main_shape.png").MaterialName,
-			Detail = PhotonMaterial.GenerateLightQuad("photon/lights/sos_nforce_main_detail.png").MaterialName,
-			Width = 9.9,
-			Height = 9.9,
-			Ratio = 2.4,
-			Scale = 1.2,
-			ForwardVisibilityOffset = -0.1,
-			ForwardBloomOffset = 0.5,
-			LightMatrix = { Vector(s, 0, 0), Vector(-s, 0, 0),  },
-			LightMatrixScaleMultiplier = 1,
+			Model = lightsModel,
+			MeshName = "schmal/photon/sos_nforce/light",
+			DrawMaterial = moduleEmissive
 		},
 		Corner3 = {
-			Shape = PhotonMaterial.GenerateLightQuad("photon/lights/sos_nforce_corner3_shape.png").MaterialName,
-			Detail = PhotonMaterial.GenerateLightQuad("photon/lights/sos_nforce_corner3_detail.png").MaterialName,
-			Width = 9.9,
-			Height = 9.9,
-			Ratio = 1,
-
-			Scale = 1.2,
-			ForwardVisibilityOffset = -0.1,
-			ForwardBloomOffset = 0.5
+			Model = lightsModel,
+			MeshName = "schmal/photon/sos_nforce/light",
+			DrawMaterial = moduleEmissive
 		}
 	},
 	["Projected"] = {
@@ -77,44 +81,44 @@ COMPONENT.States = {
 COMPONENT.StateMap = "[1/3/4] 1 3 5 7 9 11 13 15 17 19 21 23 25 [2/3/4] 2 4 6 8 10 12 14 16 18 20 22 24 26"
 
 COMPONENT.Elements = {
-	[1] = { "Main", Vector( -3.56, 6.6, -0.2 ), Angle( 0, 0, 0 ) },
-	[2] = { "Main", Vector( 3.56, 6.6, -0.2 ), Angle( 0, 0, 0 ) },
+	[1] = { "Main", MeshSubIndex = 1 },
+	[2] = { "Main", MeshSubIndex = 2 },
 	
-	[3] = { "Main", Vector( -11.17, 6.6, -0.2 ), Angle( 0, 0, 0 ) },
-	[4] = { "Main", Vector( 11.17, 6.6, -0.2 ), Angle( 0, 0, 0 ) },
+	[3] = { "Main", MeshSubIndex = 3 },
+	[4] = { "Main", MeshSubIndex = 4 },
 
-	[5] = { "Main", Vector( -18.4, 6.6, -0.2 ), Angle( 0, 0, 0 ) },
-	[6] = { "Main", Vector( 18.4, 6.6, -0.2 ), Angle( 0, 0, 0 ) },
+	[5] = { "Main", MeshSubIndex = 5 },
+	[6] = { "Main", MeshSubIndex = 6 },
 	
-	[7] = { "Corner3", Vector( -23.6, 6.1, -0.2 ), Angle( 0, 16, 0 ) },
-	[8] = { "Corner3", Vector( 23.6, 6.1, -0.2 ), Angle( 0, -16, 0 ) },
+	[7] = { "Corner3", MeshSubIndex = 7 },
+	[8] = { "Corner3", MeshSubIndex = 8 },
 
-	[9] = { "Corner3", Vector( -25.98, 4.75, -0.2 ), Angle( 0, 43, 0 ) },
-	[10] = { "Corner3", Vector( 25.98, 4.75, -0.2 ), Angle( 0, -43, 0 ) },
+	[9] = { "Corner3", MeshSubIndex = 9 },
+	[10] = { "Corner3", MeshSubIndex = 10 },
 
-	[11] = { "Corner3", Vector( -27.34, 2.43, -0.2 ), Angle( 0, 77, 0 ) },
-	[12] = { "Corner3", Vector( 27.34, 2.43, -0.2 ), Angle( 0, -77, 0 ) },
+	[11] = { "Corner3", MeshSubIndex = 11 },
+	[12] = { "Corner3", MeshSubIndex = 12 },
 
-	[13] = { "Corner3", Vector( -27.34, -2.43, -0.2 ), Angle( 0, 180-77, 0 ) },
-	[14] = { "Corner3", Vector( 27.34, -2.43, -0.2 ), Angle( 0, 180+77, 0 ) },
+	[13] = { "Corner3", MeshSubIndex = 13 },
+	[14] = { "Corner3", MeshSubIndex = 14 },
 
-	[15] = { "Corner3", Vector( -25.98, -4.75, -0.2 ), Angle( 0, 180-43, 0 ) },
-	[16] = { "Corner3", Vector( 25.98, -4.75, -0.2 ), Angle( 0, 180+43, 0 ) },
+	[15] = { "Corner3", MeshSubIndex = 15 },
+	[16] = { "Corner3", MeshSubIndex = 16 },
 
-	[17] = { "Corner3", Vector( -23.6, -6.1, -0.2 ), Angle( 0, 180-16, 0 ) },
-	[18] = { "Corner3", Vector( 23.6, -6.1, -0.2 ), Angle( 0, 180+16, 0 ) },
+	[17] = { "Corner3", MeshSubIndex = 17 },
+	[18] = { "Corner3", MeshSubIndex = 18 },
 
-	[19] = { "Main", Vector( -18.4, -6.6, -0.2 ), Angle( 0, 180, 0 ) },
-	[20] = { "Main", Vector( 18.4, -6.6, -0.2 ), Angle( 0, 180, 0 ) },
+	[19] = { "Main", MeshSubIndex = 19 },
+	[20] = { "Main", MeshSubIndex = 20 },
 
-	[21] = { "Main", Vector( -11.17, -6.6, -0.2 ), Angle( 0, 180, 0 ) },
-	[22] = { "Main", Vector( 11.17, -6.6, -0.2 ), Angle( 0, 180, 0 ) },
+	[21] = { "Main", MeshSubIndex = 21 },
+	[22] = { "Main", MeshSubIndex = 22 },
 
-	[23] = { "Main", Vector( -3.56, -6.6, -0.2 ), Angle( 0, 180, 0 ) },
-	[24] = { "Main", Vector( 3.56, -6.6, -0.2 ), Angle( 0, 180, 0 ) },
+	[23] = { "Main", MeshSubIndex = 23 },
+	[24] = { "Main", MeshSubIndex = 24 },
 
-	[25] = { "Corner3", Vector( -27.65, 0, -0.2 ), Angle( 0, 90, 0 ), Width = 7.3 },
-	[26] = { "Corner3", Vector( 27.65, 0, -0.2 ), Angle( 0, -90, 0 ), Width = 7.3 },
+	[25] = { "Corner3", MeshSubIndex = 25 },
+	[26] = { "Corner3", MeshSubIndex = 26 },
 
 	[27] = { "Illumination", Vector( 0, 6.6, -0.2 ), Angle( 5, 0, 0 ) },
 	[28] = { "Illumination", Vector( 0, 6.6, -0.2 ), Angle( 2, 0, 0 ), FOV = 90, Material = "photon/flashlight/wide.png" },

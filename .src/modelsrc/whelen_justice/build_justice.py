@@ -5,9 +5,7 @@ Builds the model sources of the Whelen Justice lightbars, 44", 50" and 56" long:
 	../whelen_justice_<size>_lights/   models/schmal/whelen_justice_<size>_lights.mdl
 
 The bar is modeled from Whelen's installation guides (14E23, 14615) and photos.
-Its section and its feet are fitted to a photo of the bar end on, seen through a
-camera placed to match the photo's perspective (about 104" off the bar's end,
-3.5" up), and its height is Whelen's: 2.25" without the feet.
+
 It is built from sections like the real one: two 22" end sections and 0, 1 or 2
 center sections of 6.125". A section is a black base tray with a clear dome
 screwed over it, and the sections meet at a black seal. The lights sit on the
@@ -17,30 +15,25 @@ an LR11 takedown at each front corner. The bar stands on two MKEZ feet clamped
 to the rails of the aluminum extrusion under it, and each foot has a strap mount:
 an anchor plate, a tension bolt and a strap out to a hook on the roof's edge. A
 strap's hook follows its own bone (strap_l, strap_r), a child of its foot's, and
-the strap stretches between the two, as Whelen makes the straps per vehicle.
+the strap stretches between the two.
 
 The domes are the bar's last part, after a frosted cap under each one's top and
-a tint for each, shown when its dome is colored: what is clear is drawn in the
+a tint for each, shown when its dome is colored. What is clear is drawn in the
 model's order, unsorted, so the clear parts inside the bar come first, then the
 caps, the tints, and the domes over them (see Bar.dome() and ALLEY_WINDOW).
 
 Everything is built in inches in the bar's model space (+X forward, +Y left,
 +Z up; the bar centered, z = 0 at the bottom of the base) and written at
-UNITS model units an inch, the Liberty 48's scale, so a vehicle can mount the
-Justice at the same Scale. The bar's SMDs are turned -90 degrees about Z, as
+UNITS model units an inch. The bar's SMDs are turned -90 degrees about Z, as
 studiomdl turns them back (SMD ( x, y ) is model ( -y, x )). The light meshes
 are not: Photon reads them with util.GetModelMeshes, before that turn, so they
-are written in model space (see ../whelen_liberty_48_lights/derive_lights.py).
+are written in model space.
 
 Each light is drawn by Photon as a mesh from the _lights model (PhotonElementMesh):
-the reflector or optic it covers, lifted LIFT forward and mapped with the 2D
-light textures the Liberty's lights use. A light's mesh is everything of its
-module that lights, not its reflector alone: a linear or corner module's LEDs
-are on a strip of their own in front of the reflector, which would stand dark
-against the lit reflector, so the mesh has a core round the strip as well (see
-rod_light()). An element finds its mesh by material
-(the light's type) and MeshSubIndex: the light's place among the lights of its
-type, in the order of light_order(). Keep that order, or the components'
+the reflector or optic it covers, lifted LIFT forward, and for a linear or corner
+module the LED strip in front of it (see rod_light()). An element finds its mesh by
+material (the light's type) and MeshSubIndex: the light's place among the lights of
+its type, in the order of light_order(). Keep that order, or the components'
 MeshSubIndex values change with it.
 
 Usage (from this folder; needs numpy):
@@ -99,11 +92,11 @@ CAP_V = { "bevel": ( 0.02, 0.23 ), "fill": ( 0.28, 0.98 ) }
 # tint_<s>: a copy of the dome that multiplies what is seen through it by its color
 # (a DecalModulate material), in a bodygroup that is blank while the dome is clear.
 # <s> is l or r for the left and right end sections, c for a 50"'s center section,
-# cl and cr for a 56"'s.
-# A colored end dome stays clear in front of its alley light (photos of a blue end
-# dome): a window in the middle of the end's wall, ALLEY_WINDOW either side of the
-# bar's middle, from above the dome's foot up to its roll. The window is a material
-# of its own, lens_window, and no tint covers it.
+# cl and cr for a 56"'s. Its cap has one too, cap_<s>, to be colored with the dome.
+# A colored end dome stays clear in front of its alley light: a window in the middle
+# of the end's wall, ALLEY_WINDOW either side of the bar's middle, from above the
+# dome's foot up to its roll. The window is a material of its own, lens_window, and
+# no tint covers it.
 ALLEY_WINDOW = 0.75
 # The aluminum extrusion the bar is built on (Whelen 14615 item 1) is set into a recess
 # in the bases' undersides. What shows of it from below is a flat floor between two
@@ -117,16 +110,13 @@ EXTRUSION_FLOOR = 0.17  # the height of the extrusion's floor between the rails
 RECESS = ( 2.49, 0.2 )  # the bases' recess for it: half its width, its depth
 FOOT_IN = 8.9           # where the feet meet the bar (their saddles' middle), from the bar's ends
 
-# The dome's section, as an inset from the bar's outline at a height. Fitted to the
-# photo of the bar end on, with close-ups and Whelen's exploded views for the
-# details: a plain band above the base ends at a small ledge; the fluted wall above
-# it leans in as it rises (WALL_BOW times the rise squared) until it is WALL_TURN
-# degrees from level, then rolls over through two arcs (ROLL_RADIUS to ROLL_BEND
-# degrees, then the tighter one that lands it on the top's slope) onto the top. The
-# top falls TOP_SLOPE degrees from a flat panel, the outline inset PANEL_INSET, so
-# it reads as faceted: a panel, bands along the sides and across the end, and a
-# cone round each corner. Seen end on from up close, the top's long sides run to a
-# vanishing point and make it look domed; it is nearly flat.
+# The dome's section, as an inset from the bar's outline at a height: a plain band above
+# the base ends at a small ledge; the fluted wall above it leans in as it rises (WALL_BOW
+# times the rise squared) until it is WALL_TURN degrees from level, then rolls over
+# through two arcs (ROLL_RADIUS to ROLL_BEND degrees, then the tighter one that lands it
+# on the top's slope) onto the top. The top falls TOP_SLOPE degrees from a flat panel, the
+# outline inset PANEL_INSET, so it reads as faceted: a panel, bands along the sides and
+# across the end, and a cone round each corner.
 LIP = 0.04              # the dome's foot, inside the base's top edge
 LEDGE = ( 0.86, 0.9, 0.03 )   # the ledge: from z, to z, and the wall's inset above it
 WALL_BOW = 0.23125
@@ -153,7 +143,12 @@ LIFT = 0.06             # how far a light mesh sits in front of what it covers
 END_SCREWS = [ ( u, x ) for u in ( 5.0, 13.0, 21.0 ) for x in ( 3.0, -3.0 ) ]
 CENTER_SCREWS = [ ( y, x ) for y in ( 2.15, -2.15 ) for x in ( 3.0, -3.0 ) ]
 
-# The detail texture (detail.vtf, 1024 x 1024): regions in pixels
+# The detail texture (detail.vtf, 1024 x 1024): regions in pixels. Every opaque part but
+# the black base is drawn with it. A bar's cost is its draws (each material of each
+# bodypart shown is one; its triangles are all but free), so the metals are finishes on
+# this sheet, not materials of their own: a part is built in "chrome", "aluminum" or
+# "reflector", and on_sheet() maps it to that region when the bar is put together.
+# textures/make_textures.py paints them, with each one's shine and reflections.
 DETAIL_SIZE = 1024
 DETAIL = {
 	"plate": ( 8, 8, 344, 728 ),           # top of an end section's lighthead plate
@@ -171,7 +166,11 @@ DETAIL = {
 	"molex": ( 736, 744, 808, 784 ),       # the face of a module's connector
 	"white": ( 824, 744, 864, 784 ),       # plain white (a white wire)
 	"green": ( 880, 744, 920, 784 ),       # plain green (a green wire)
+	"reflector": ( 376, 408, 632, 664 ),   # the modules' chrome reflectors: once round one across, its mouth at the bottom
+	"chrome": ( 648, 408, 704, 464 ),      # the modules' housings, the screws and the bolts
+	"aluminum": ( 648, 480, 704, 536 ),    # the brackets, the plates' edges, the extrusion and the strap mounts
 }
+FINISH_STEP = 0.8       # pixels of a plain finish's region one unit of a part's own UVs covers
 
 # The dome top texture (lens.vtf, 1024 x 1024): an end section's top and a center
 # section's, 40 pixels an inch, the bar's end (or the section's left) at the left
@@ -198,6 +197,23 @@ def detail_uv( region, fx, fy ):
 	"""UV of the point fx across and fy down region of the detail texture."""
 	x0, y0, x1, y1 = DETAIL[region]
 	return ( ( x0 + fx * ( x1 - x0 ) ) / DETAIL_SIZE, 1 - ( y0 + fy * ( y1 - y0 ) ) / DETAIL_SIZE )
+
+
+def on_sheet( mesh ):
+	"""mesh with its metals moved onto the detail sheet. The reflectors' UVs run from 0
+	to 1 across their region; a plain finish looks the same all over, so its parts only
+	need some room in the middle of it (without any, a face has no tangents)."""
+	def place( mat, uv ):
+		if mat == "reflector":
+			return [ detail_uv( mat, u, 1 - v ) for u, v in uv ]
+		x0, y0, x1, y1 = DETAIL[mat]
+		f = uv * FINISH_STEP / ( x1 - x0 )
+		if np.abs( f ).max() > 0.5:
+			sys.exit( "on_sheet: a %s face's UVs reach %.1f, past the edge of its region" % ( mat, np.abs( uv ).max() ) )
+		return [ detail_uv( mat, 0.5 + u, 0.5 - v ) for u, v in f ]
+	mesh.tris = [ ( "detail", bone, g, p, np.array( place( mat, uv ) ) ) if mat in ( "chrome", "aluminum", "reflector" ) else ( mat, bone, g, p, uv )
+		for mat, bone, g, p, uv in mesh.tris ]
+	return mesh
 
 
 def rect_uv( size, rect, fx, fy ):
@@ -541,7 +557,6 @@ def center_cap():
 
 # The base's side rolls under it like a bull-nose: a quarter ellipse from the bottom,
 # BASE_ROLL[0] in from the outline, out and up to the outline BASE_ROLL[1] up.
-# Fitted to the photo end on; the base's cut ends show the same roll.
 BASE_ROLL = ( 0.70, 0.50 )
 BASE_TILE = 6.0         # inches of base one width of its texture covers
 
@@ -1399,11 +1414,8 @@ def corner_light( size, rect, bar, mat ):
 # Feet
 # ---------------------------------------------------------------------------
 
-# An MKEZ foot (Whelen's 14114 drawing, photos of the bar end on and from the
-# front, and the Liberty's and Legacy's feet; its outline seen end on is fitted to
-# the photo, through the camera the bar's section is), in its own space: x across the bar,
-# y along it with the bar's end toward +y, z up from the extrusion's bottom. It is
-# a frame of thin molded walls:
+# An MKEZ foot, in its own space: x across the bar, y along it with the bar's end toward
+# +y, z up from the extrusion's bottom. It is a frame of thin molded walls:
 #   the spine, a wall across the bar at the trays' inner side: its top under the
 #     bar, its ends sloping down to the trays, a window through its middle with an
 #     arch over it;
@@ -1555,6 +1567,31 @@ STRAP_BEND = ( FOOT_IN - 0.55, STRAP_Z - 0.12 ) # where it turns down, just insi
 STRAP_HOOK = ( 1.15, 2.1 )      # the hook: how far out and down it runs from the bend
 BOLT_Z = -0.72          # the tension bolt's height
 ANCHOR_Y = ( -2.75, -1.85 )     # the anchor plate, along the bar
+STRAP_TIE = SPINE_Y + 1.9       # the tie's outer side, where a strap made for a car leaves the foot
+STRAP_SCREWS = ( 0.85, 0.5 )    # its hook's screws: from its middle, and up from the roof's lip
+
+# Adds straps that are shaped to the roof of each car in STRAPS. Unfinished: it needs
+# ../straps, which isn't part of the repository yet. The generic pair is always built.
+CAR_STRAPS = False
+if CAR_STRAPS:
+	sys.path.insert( 0, os.path.join( HERE, "..", "straps" ) )
+	import straps
+
+# Where along each car the bar stands, and its scale there. A size of the bar gets a strap
+# for every roof its feet fit on.
+STRAPS = {
+	"fpiu20": ( -20.0, 0.86 ),
+	"fpiu16": ( -15.0, 0.86 ),
+	"fpiu13": ( -14.0, 0.86 ),
+	"durango21": ( -14.0, 0.85 ),
+	"f150": ( 6.2, 0.79 ),
+	"fpis13": ( -7.6, 0.91 ),
+	"charger15": ( -18.0, 0.85 ),
+	"caprice13": ( -19.2, 0.80 ),
+	"caprice91": ( -20.0, 0.79 ),
+	"cvpi10": ( -19.2, 0.80 ),
+	"cvpi96": ( -17.0, 0.82 ),
+}
 
 
 def ribbon( m, mat, g, path, x0, x1, t ):
@@ -1616,6 +1653,37 @@ def strap_mount():
 		mk.cylinder( screw, "chrome", screw.group( 60 ), 0.1, -0.09, -0.05, n = 6, caps = ( True, False ) )
 		fixed.add( screw, mk.translate( x, sum( ANCHOR_Y ) / 2, 0 ) )
 	return fixed, hook, run
+
+
+def fitted_strap( place, foot_y ):
+	"""The strap of the bar's left foot ( foot_y from the bar's middle ) made for the roof of
+	place, in the bar's space: over the tie like the generic one, then pulled tight over the
+	roof and hooked in at its lip."""
+	inner, tie = foot_y + STRAP_TAB[0] - STRAP_T, foot_y + STRAP_TIE
+	z = STRAP_Z - FOOT_DROP - STRAP_T - straps.CLEAR
+	paths = straps.even( [ straps.taut( place, x, ( tie, z ) ) for x in ( -STRAP_W, STRAP_W ) ] )
+	low, high = [], []
+	for x, path in zip( ( -STRAP_W, STRAP_W ), paths ):
+		path = straps.lift( np.concatenate( [ [ ( inner, z ) ], path ] ), straps.CLEAR )
+		lip = len( path ) - 1
+		path = np.concatenate( [ path, straps.hook( path ) ] )
+		for line, into in ( ( path, low ), ( straps.lift( path, STRAP_T ), high ) ):
+			into.append( [ np.array( ( x, *p ) ) for p in line ] )
+	m = straps.sheet( mk.Mesh(), "aluminum", lambda p, across, along: ( across, along ), low, high )
+	# Its two sheet metal screws, a little up from the lip
+	out, up = STRAP_SCREWS
+	for x in ( -out, out ):
+		line = [ a + ( b - a ) * ( x + STRAP_W ) / ( 2 * STRAP_W ) for a, b in zip( *high ) ][:lip + 1]
+		left = up
+		while len( line ) > 2 and np.linalg.norm( line[-1] - line[-2] ) < left:
+			left -= np.linalg.norm( line[-1] - line[-2] )
+			line.pop()
+		along = mk.normalize( line[-1] - line[-2] )
+		face = np.cross( ( 1.0, 0.0, 0.0 ), along )
+		screw = mk.Mesh()
+		mk.cylinder( screw, "chrome", screw.group( 60 ), 0.1, 0.0, 0.05, n = 8, caps = ( False, True ) )
+		m.add( screw, mk.frame( line[-1] - along * left, ( 1, 0, 0 ), along, face ) )
+	return m
 
 
 # ---------------------------------------------------------------------------
@@ -1714,11 +1782,11 @@ class Bar:
 		return [ ( "l", True, self.left ) ] + centers + [ ( "r", True, self.right ) ]
 
 	def cap( self ):
-		"""The frosted caps under the domes' tops."""
+		"""The frosted caps under the domes' tops, each section's in a material of its own."""
 		m = mk.Mesh()
 		end, center = end_cap(), center_cap()
 		for name, is_end, place in self.sections():
-			m.add( end if is_end else center, place )
+			m.add( ( end if is_end else center ).moved( place ).set_material( "lens_cap", "cap_" + name ) )
 		return m
 
 	def tints( self ):
@@ -1781,19 +1849,46 @@ class Bar:
 		feet.add( f.moved( mk.translate( 0, self.foot_y, -FOOT_DROP ) ).set_bone( 2 ) )
 		feet.add( f.moved( mk.chain( mk.translate( 0, -self.foot_y, -FOOT_DROP ), mk.scale( 1, -1, 1 ) ) ).set_bone( 1 ) )
 		groups.append( ( "feet", [ ( "feet", feet ), None ] ) )
-		straps = mk.Mesh()
 		fixed, hook, run = strap_mount()
-		for place, foot_bone, strap_bone in (
-			( mk.translate( 0, self.foot_y, -FOOT_DROP ), 2, 4 ),
-			( mk.chain( mk.translate( 0, -self.foot_y, -FOOT_DROP ), mk.scale( 1, -1, 1 ) ), 1, 3 ),
-		):
-			straps.add( fixed.moved( place ).set_bone( foot_bone ) )
-			straps.add( hook.moved( place ).set_bone( strap_bone ) )
-			# The run stretches from the foot to the hook
-			bend = self.foot_y + STRAP_BEND[0] - 0.01
-			straps.add( run.moved( place ).map_bones( lambda p, a = foot_bone, b = strap_bone: b if abs( p[1] ) >= bend else a ) )
-		groups.append( ( "straps", [ ( "straps", straps ), None ] ) )
+		sides = (
+			( mk.translate( 0, self.foot_y, -FOOT_DROP ), 1, 2, 4 ),
+			( mk.chain( mk.translate( 0, -self.foot_y, -FOOT_DROP ), mk.scale( 1, -1, 1 ) ), -1, 1, 3 ),
+		)
+
+		def stretched( part, start, foot_bone, strap_bone ):
+			"""A strap's run, from its foot to what follows its own bone, start out."""
+			return part.map_bones( lambda p: strap_bone if abs( p[1] ) >= start else foot_bone )
+
+		generic = mk.Mesh()
+		for place, way, foot_bone, strap_bone in sides:
+			generic.add( fixed.moved( place ).set_bone( foot_bone ) )
+			generic.add( hook.moved( place ).set_bone( strap_bone ) )
+			generic.add( stretched( run.moved( place ), self.foot_y + STRAP_BEND[0] - 0.01, foot_bone, strap_bone ) )
+		# The cars' come after the blank, so that 0 and 1 stay what they are
+		options = [ ( "straps", generic ), None ]
+		for roof, at in self.strap_places().items():
+			m = mk.Mesh()
+			strap = fitted_strap( at, self.foot_y )
+			for place, way, foot_bone, strap_bone in sides:
+				m.add( fixed.moved( place ).set_bone( foot_bone ) )
+				m.add( stretched( strap.moved( mk.scale( 1, way, 1 ) ), self.foot_y + STRAP_TIE + 0.05, foot_bone, strap_bone ) )
+			options.append( ( "straps_" + roof, m ) )
+		groups.append( ( "straps", options ) )
 		return groups
+
+	def strap_places( self ):
+		"""Where the bar stands on each roof it has straps for: { roof: straps.Place }."""
+		if not CAR_STRAPS:
+			return {}
+		yc = self.foot_y + ( SPINE_Y - SPINE_T + TRAY_Y ) / 2
+		pads = [ ( px + a, yc + b, -FOOT_DROP - FOOT_H ) for px in PADS_X for a in ( -0.4, 0.4 ) for b in ( -0.42, 0.42 ) ]
+		places = {}
+		for roof, ( y, scale ) in STRAPS.items():
+			place = straps.seat( roof, y, scale, UNITS, pads )
+			# The feet have to stand clear of the roof's edge
+			if place.section( 0.0 )[-1, 0] > self.foot_y + TRAY_Y + 0.5:
+				places[roof] = place
+		return places
 
 	def light_order( self ):
 		"""Each light type's lights in MeshSubIndex order: ( type, label, Mesh in bar space )."""
@@ -1855,13 +1950,12 @@ def write_bar( bar ):
 		mk.write_smd( os.path.join( folder, name + ".smd" ), mesh, bones, to_smd, UNITS )
 		written.append( ( name, mesh.count() ) )
 
-	body = bar.body()
-	smd( "body", body )
+	smd( "body", on_sheet( bar.body() ) )
 	groups = bar.bodygroups()
 	for name, options in groups:
 		for opt in options:
 			if opt:
-				smd( *opt )
+				smd( opt[0], on_sheet( opt[1] ) )
 	smd( "cap", bar.cap() )
 	tints = bar.tints()
 	for name, options in tints:
@@ -1880,6 +1974,9 @@ def write_bar( bar ):
 		labels = [ ( opt[0][len( name ) + 1:] if opt[0].startswith( name + "_" ) else "shown" ) if opt else "blank" for opt in options ]
 		lines.append( "//   %-14s %s" % ( name, ", ".join( "%d %s" % ( i, l ) for i, l in enumerate( labels ) ) ) )
 	lines.append( "//   %-14s 0 blank, 1 shown: a section's tint, for a colored dome" % ", ".join( name for name, options in tints ) )
+	if CAR_STRAPS:
+		lines += [ "//", "// The cars' straps fit a bar placed so on the car:" ]
+	lines += [ "//   %-20s %s" % ( "straps_" + roof, place ) for roof, place in bar.strap_places().items() ]
 	lines += [ "", '$modelname "schmal/%s.mdl"' % bar.name, "", '$bodygroup "body"', "{", '\tstudio "body.smd"', "}", "" ]
 	for name, options in groups:
 		lines += [ '$bodygroup "%s"' % name, "{" ]
@@ -1969,7 +2066,7 @@ def main():
 		bar = Bar( size )
 		written = write_bar( bar )
 		report = write_lights( bar )
-		total = sum( n for name, n in written if name != "collision" )
+		total = sum( n for name, n in written if name != "collision" and not name.startswith( "straps_" ) )
 		print( '%s: %d triangles in %d SMDs, %d lights' % ( bar.name, total, len( written ), len( report ) ) )
 		for name, n in written:
 			print( "    %-22s %6d" % ( name, n ) )

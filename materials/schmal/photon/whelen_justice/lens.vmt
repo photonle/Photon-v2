@@ -1,6 +1,6 @@
 "VertexlitGeneric"
 {
-	// The dome tops, with the ribs molded inside them
+	// The dome tops, with the ribs molded inside them.
 	"$basetexture"	"schmal/photon/whelen_justice/lens"
 	"$bumpmap"	"schmal/photon/whelen_justice/lens_nm"
 	"$translucent"	"1"
@@ -8,7 +8,7 @@
 	"$phongtint"	"[1 1 1]"
 	"$phongexponent"	"5"
 	"$phongboost"	"1.5"
-	"$phongfresnelranges"	"[1 1 1]"
+	"$phongfresnelranges"	"[.15 .4 1.5]"
 	"$rimlight"	"1"
 	"$rimlightexponent"	"1"
 	"$rimlightboost"	"7.5"

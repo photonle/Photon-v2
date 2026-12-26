@@ -12,44 +12,33 @@ BASE = "PhotonElementState"
 ---@field BloomMaterial? string | IMaterial Material the light's bloom is drawn with in this state. A name until an element that can use the state spawns.
 local State = exmeta.New()
 
--- DrawMaterial and BloomMaterial stay names here. See State.ResolveMaterials.
+-- State.ResolveMaterials turns the material names into IMaterials.
 ---@return PhotonElementMeshState
 function State.New( self, name, data, collection )
 	return PhotonElementState.New( PhotonElementMeshState, name, data, collection ) --[[@as PhotonElementMeshState]]
 end
 
--- By name.
 local materials = {}
 
--- The material of a name, as the same object for every light that names it. Material() makes a new
--- object on every call, and two objects of one material are not equal, so the draw passes would
--- take each light for one of another material and set everything again
--- (Photon2.RenderLightMesh.Render).
+-- Returns the same IMaterial for every light that uses a name. Material() returns a new object on
+-- every call, and the renderer compares materials by identity.
 ---@param name string
 ---@return IMaterial
 function State.GetMaterial( name )
 	local material = materials[name]
 	if ( not material ) then
 		material = Material( name )
-		-- One that is missing is looked up again: a PhotonMaterial's is there once it is generated.
+		-- A missing PhotonMaterial may be generated later, so errors aren't stored.
 		if ( not material:IsError() ) then materials[name] = material end
 	end
 	return material
 end
 
--- State tables whose material names have been looked up. Weak, so the tables of a component
--- that was compiled again are not kept alive.
 local resolvedTables = setmetatable( {}, { __mode = "k" } )
 
--- Turns the DrawMaterial and BloomMaterial names of every state an element can use into
--- IMaterial objects: the states in the given table and in each table it inherits from (the
--- element's, its template's, the component's and the class's). An element calls this when it
--- spawns, so a state change never has to check. It is not done when a state is made: states
--- are made while the libraries load, before any PhotonMaterial is generated, and Material()
--- returns the error material for a name that does not exist yet.
--- Each table is done once. A table already done has had its parents done with it, so for
--- every later element this is a single lookup. A state generated afterwards (~R, R*0.5) has no
--- material of its own and reads its parent's.
+-- Turns the material names of every state an element can use (including inherited ones) into
+-- IMaterials. Called when an element spawns, as PhotonMaterials haven't been generated when the
+-- states are made.
 ---@param states table<string | integer, PhotonElementMeshState> An element's States table.
 function State.ResolveMaterials( states )
 	if ( SERVER ) then return end

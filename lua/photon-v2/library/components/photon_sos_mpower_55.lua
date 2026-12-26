@@ -12,6 +12,10 @@ COMPONENT.PrintName = [[SoundOff Signal mpower Lightbar 55"]]
 
 COMPONENT.Model = "models/sentry/props/mpower_55.mdl"
 
+-- Light meshes: models/schmal/sos_mpower_55_lights.mdl (source: .src/modelsrc/light_optics)
+-- They are modeled in place on the bar, so elements take no position or angle. MeshSubIndex is
+-- the module's place on the bar. Light_c is the white or amber LEDs in the middle of a module.
+
 COMPONENT.States = {
 	[1] = "R",
 	[2] = "B",
@@ -19,100 +23,39 @@ COMPONENT.States = {
 	[4] = "A"
 }
 
-local s = 7.4
+-- Shared by name between the mPower components.
+local opticsEmissive = PhotonMaterial.New({
+	Name = "photon_sos_mpower_lit",
+	Shader = "UnlitGeneric",
+	Mipmaps = true,
+	Parameters = {
+		["$basetexture"] = "photon/lights/sos_mpower_mesh.png",
+		["$translucent"] = 0,
+		["$nocull"] = 1,
+		["$additive"] = 0
+	}
+}).MaterialName
 
 COMPONENT.Templates = {
-	["2D"] = {
+	["Mesh"] = {
 		Light_1 = {
-			Shape = PhotonMaterial.GenerateLightQuad("photon/lights/sos_mpower_6_1.png").MaterialName,
-			Detail = PhotonMaterial.GenerateLightQuad("photon/lights/sos_mpower_6_1.png").MaterialName,
-			Width = s,
-			Height = s * 0.125,
-			Ratio = 1,
-			Scale = 1.5,
-			ForwardVisibilityOffset = -0.1,
-			ForwardBloomOffset = 0.0,
-			LightMatrix = {
-				Vector(-3.16,0,0),
-				Vector(3.16,0,0),
-			},
-			Brightness = 8
-		},
-		Light_side_1 = {
-			Shape = PhotonMaterial.GenerateLightQuad("photon/lights/sos_mpower_3_1.png").MaterialName,
-			Detail = PhotonMaterial.GenerateLightQuad("photon/lights/sos_mpower_3_1.png").MaterialName,
-			Width = s,
-			Height = s * 0.125,
-			Ratio = 1,
-			Scale = 1.0,
-			ForwardVisibilityOffset = -0.1,
-			ForwardBloomOffset = 0.1,
-			LightMatrix = {
-				Vector(-1.15,0,0),
-				Vector(1.15,0,0),
-			},
-			Brightness = 8
+			Model = "models/schmal/sos_mpower_55_lights.mdl",
+			MeshName = "schmal/photon/light_optics/sos_mpower_1",
+			DrawMaterial = opticsEmissive,
+			Brightness = 2
 		},
 		Light_2 = {
-			Shape = PhotonMaterial.GenerateLightQuad("photon/lights/sos_mpower_6_2.png").MaterialName,
-			Detail = PhotonMaterial.GenerateLightQuad("photon/lights/sos_mpower_6_2.png").MaterialName,
-			Width = s,
-			Height = s * 0.125,
-			Ratio = 1,
-			Scale = 1.5,
-			ForwardVisibilityOffset = -0.1,
-			ForwardBloomOffset = 0.0,
-			LightMatrix = {
-				Vector(-3.16,0,0),
-				Vector(3.16,0,0),
-			},
-			Brightness = 8
-		},
-		Light_side_2 = {
-			Shape = PhotonMaterial.GenerateLightQuad("photon/lights/sos_mpower_3_2.png").MaterialName,
-			Detail = PhotonMaterial.GenerateLightQuad("photon/lights/sos_mpower_3_2.png").MaterialName,
-			Width = s,
-			Height = s * 0.125,
-			Ratio = 1,
-			Scale = 1.0,
-			ForwardVisibilityOffset = -0.1,
-			ForwardBloomOffset = 0.1,
-			LightMatrix = {
-				Vector(-1.15,0,0),
-				Vector(1.15,0,0),
-			},
-			Brightness = 8
+			Model = "models/schmal/sos_mpower_55_lights.mdl",
+			MeshName = "schmal/photon/light_optics/sos_mpower_2",
+			DrawMaterial = opticsEmissive,
+			Brightness = 2
 		},
 		Light_c = {
-			Shape = PhotonMaterial.GenerateLightQuad("photon/lights/sos_mpower_6_c.png").MaterialName,
-			Detail = PhotonMaterial.GenerateLightQuad("photon/lights/sos_mpower_6_c.png").MaterialName,
-			Width = s,
-			Height = s * 0.125,
-			Ratio = 1,
-			Scale = 1.5,
-			ForwardVisibilityOffset = -0.1,
-			ForwardBloomOffset = 0.0,
-			LightMatrix = {
-				Vector(-3.16,0,0),
-				Vector(3.16,0,0),
-			},
-			Brightness = 8
-		},
-		Light_side_c = {
-			Shape = PhotonMaterial.GenerateLightQuad("photon/lights/sos_mpower_3_c.png").MaterialName,
-			Detail = PhotonMaterial.GenerateLightQuad("photon/lights/sos_mpower_3_c.png").MaterialName,
-			Width = s,
-			Height = s * 0.125,
-			Ratio = 1,
-			Scale = 1.0,
-			ForwardVisibilityOffset = -0.1,
-			ForwardBloomOffset = 0.1,
-			LightMatrix = {
-				Vector(-1.15,0,0),
-				Vector(1.15,0,0),
-			},
-			Brightness = 8
-		},
+			Model = "models/schmal/sos_mpower_55_lights.mdl",
+			MeshName = "schmal/photon/light_optics/sos_mpower_c",
+			DrawMaterial = opticsEmissive,
+			Brightness = 2
+		}
 	},
 	["Projected"] = {
 		Projected = {
@@ -134,33 +77,33 @@ local gap = 8.112
 
 COMPONENT.Elements = {
 	-- front
-	[1] = { "Light_1", Vector(-6.47, gap*-3, 0), Angle(0, 90, 0), },
-	[2] = { "Light_1", Vector(-6.47, gap*-2, 0), Angle(0, 90, 0) },
-	[3] = { "Light_1", Vector(-6.47, gap*-1, 0), Angle(0, 90, 0) },
-	[4] = { "Light_1", Vector(-6.47, gap*0, 0), Angle(0, 90, 0) },
-	[5] = { "Light_1", Vector(-6.47, gap*1, 0), Angle(0, 90, 0) },
-	[6] = { "Light_1", Vector(-6.47, gap*2, 0), Angle(0, 90, 0) },
-	[7] = { "Light_1", Vector(-6.47, gap*3, 0), Angle(0, 90, 0) },
+	[1] = { "Light_1", MeshSubIndex = 1 },
+	[2] = { "Light_1", MeshSubIndex = 2 },
+	[3] = { "Light_1", MeshSubIndex = 3 },
+	[4] = { "Light_1", MeshSubIndex = 4 },
+	[5] = { "Light_1", MeshSubIndex = 5 },
+	[6] = { "Light_1", MeshSubIndex = 6 },
+	[7] = { "Light_1", MeshSubIndex = 7 },
 	-- rear
-	[8] = { "Light_1", Vector(6.47, gap*-3, 0), Angle(0, -90, 0) },
-	[9] = { "Light_1", Vector(6.47, gap*-2, 0), Angle(0, -90, 0) },
-	[10] = { "Light_1", Vector(6.47, gap*-1, 0), Angle(0, -90, 0) },
-	[11] = { "Light_1", Vector(6.47, gap*0, 0), Angle(0, -90, 0) },
-	[12] = { "Light_1", Vector(6.47, gap*1, 0), Angle(0, -90, 0) },
-	[13] = { "Light_1", Vector(6.47, gap*2, 0), Angle(0, -90, 0) },
-	[14] = { "Light_1", Vector(6.47, gap*3, 0), Angle(0, -90, 0) },
+	[8] = { "Light_1", MeshSubIndex = 8 },
+	[9] = { "Light_1", MeshSubIndex = 9 },
+	[10] = { "Light_1", MeshSubIndex = 10 },
+	[11] = { "Light_1", MeshSubIndex = 11 },
+	[12] = { "Light_1", MeshSubIndex = 12 },
+	[13] = { "Light_1", MeshSubIndex = 13 },
+	[14] = { "Light_1", MeshSubIndex = 14 },
 	-- driver side
-	[15] = { "Light_side_1", Vector(-5.863, -30.334, 0), Angle(0, 107, 0) },
-	[16] = { "Light_side_1", Vector(-3.62, -33.512, 0), Angle(0, 143, 0) },
-	[17] = { "Light_side_1", Vector(0, -34.697, 0), Angle(0, 180, 0) },
-	[18] = { "Light_side_1", Vector(3.62, -33.512, 0), Angle(0, -143, 0) },
-	[19] = { "Light_side_1", Vector(5.863, -30.334, 0), Angle(0, -107, 0) },
+	[15] = { "Light_1", MeshSubIndex = 15 },
+	[16] = { "Light_1", MeshSubIndex = 16 },
+	[17] = { "Light_1", MeshSubIndex = 17 },
+	[18] = { "Light_1", MeshSubIndex = 18 },
+	[19] = { "Light_1", MeshSubIndex = 19 },
 	-- pass side
-	[20] = { "Light_side_1", Vector(-5.863, 30.334, 0), Angle(0, 73, 0) },
-	[21] = { "Light_side_1", Vector(-3.62, 33.512, 0), Angle(0, 37, 0) },
-	[22] = { "Light_side_1", Vector(0, 34.697, 0), Angle(0, 0, 0) },
-	[23] = { "Light_side_1", Vector(3.62, 33.512, 0), Angle(0, -37, 0) },
-	[24] = { "Light_side_1", Vector(5.863, 30.334, 0), Angle(0, -73, 0) },
+	[20] = { "Light_1", MeshSubIndex = 20 },
+	[21] = { "Light_1", MeshSubIndex = 21 },
+	[22] = { "Light_1", MeshSubIndex = 22 },
+	[23] = { "Light_1", MeshSubIndex = 23 },
+	[24] = { "Light_1", MeshSubIndex = 24 },
 	--takedowns
 	[25] = { "Projected", Vector( -6.47, gap*2, 0 ), Rotation = Angle( 0, 180, 0 ), FOV = 90, },
 	[26] = { "Projected", Vector( -6.47, gap*-2, 0 ), Rotation = Angle( 0, 180, 0 ), FOV = 90, },
@@ -168,62 +111,62 @@ COMPONENT.Elements = {
 	[28] = { "Projected", Vector( 0, -34.697, 0 ), Rotation = Angle( 0, -90, 0 ), FOV = 120,},
 	[29] = { "Projected", Vector( 0, 34.697, 0 ), Rotation = Angle( 0, 90, 0 ), FOV = 120,},
 	-- front
-	[30] = { "Light_2", Vector(-6.47, gap*-3, 0), Angle(0, 90, 0), },
-	[31] = { "Light_2", Vector(-6.47, gap*-2, 0), Angle(0, 90, 0) },
-	[32] = { "Light_2", Vector(-6.47, gap*-1, 0), Angle(0, 90, 0) },
-	[33] = { "Light_2", Vector(-6.47, gap*0, 0), Angle(0, 90, 0) },
-	[34] = { "Light_2", Vector(-6.47, gap*1, 0), Angle(0, 90, 0) },
-	[35] = { "Light_2", Vector(-6.47, gap*2, 0), Angle(0, 90, 0) },
-	[36] = { "Light_2", Vector(-6.47, gap*3, 0), Angle(0, 90, 0) },
+	[30] = { "Light_2", MeshSubIndex = 1 },
+	[31] = { "Light_2", MeshSubIndex = 2 },
+	[32] = { "Light_2", MeshSubIndex = 3 },
+	[33] = { "Light_2", MeshSubIndex = 4 },
+	[34] = { "Light_2", MeshSubIndex = 5 },
+	[35] = { "Light_2", MeshSubIndex = 6 },
+	[36] = { "Light_2", MeshSubIndex = 7 },
 	-- rear
-	[37] = { "Light_2", Vector(6.47, gap*-3, 0), Angle(0, -90, 0) },
-	[38] = { "Light_2", Vector(6.47, gap*-2, 0), Angle(0, -90, 0) },
-	[39] = { "Light_2", Vector(6.47, gap*-1, 0), Angle(0, -90, 0) },
-	[40] = { "Light_2", Vector(6.47, gap*0, 0), Angle(0, -90, 0) },
-	[41] = { "Light_2", Vector(6.47, gap*1, 0), Angle(0, -90, 0) },
-	[42] = { "Light_2", Vector(6.47, gap*2, 0), Angle(0, -90, 0) },
-	[43] = { "Light_2", Vector(6.47, gap*3, 0), Angle(0, -90, 0) },
+	[37] = { "Light_2", MeshSubIndex = 8 },
+	[38] = { "Light_2", MeshSubIndex = 9 },
+	[39] = { "Light_2", MeshSubIndex = 10 },
+	[40] = { "Light_2", MeshSubIndex = 11 },
+	[41] = { "Light_2", MeshSubIndex = 12 },
+	[42] = { "Light_2", MeshSubIndex = 13 },
+	[43] = { "Light_2", MeshSubIndex = 14 },
 	-- driver side
-	[44] = { "Light_side_2", Vector(-5.863, -30.334, 0), Angle(0, 107, 0) },
-	[45] = { "Light_side_2", Vector(-3.62, -33.512, 0), Angle(0, 143, 0) },
-	[46] = { "Light_side_2", Vector(0, -34.697, 0), Angle(0, 180, 0) },
-	[47] = { "Light_side_2", Vector(3.62, -33.512, 0), Angle(0, -143, 0) },
-	[48] = { "Light_side_2", Vector(5.863, -30.334, 0), Angle(0, -107, 0) },
+	[44] = { "Light_2", MeshSubIndex = 15 },
+	[45] = { "Light_2", MeshSubIndex = 16 },
+	[46] = { "Light_2", MeshSubIndex = 17 },
+	[47] = { "Light_2", MeshSubIndex = 18 },
+	[48] = { "Light_2", MeshSubIndex = 19 },
 	-- pass side
-	[49] = { "Light_side_2", Vector(-5.863, 30.334, 0), Angle(0, 73, 0) },
-	[50] = { "Light_side_2", Vector(-3.62, 33.512, 0), Angle(0, 37, 0) },
-	[51] = { "Light_side_2", Vector(0, 34.697, 0), Angle(0, 0, 0) },
-	[52] = { "Light_side_2", Vector(3.62, 33.512, 0), Angle(0, -37, 0) },
-	[53] = { "Light_side_2", Vector(5.863, 30.334, 0), Angle(0, -73, 0) },
+	[49] = { "Light_2", MeshSubIndex = 20 },
+	[50] = { "Light_2", MeshSubIndex = 21 },
+	[51] = { "Light_2", MeshSubIndex = 22 },
+	[52] = { "Light_2", MeshSubIndex = 23 },
+	[53] = { "Light_2", MeshSubIndex = 24 },
 
 	-- front
-	[54] = { "Light_c", Vector(-6.47, gap*-3, 0), Angle(0, 90, 0), },
-	[55] = { "Light_c", Vector(-6.47, gap*-2, 0), Angle(0, 90, 0) },
-	[56] = { "Light_c", Vector(-6.47, gap*-1, 0), Angle(0, 90, 0) },
-	[57] = { "Light_c", Vector(-6.47, gap*0, 0), Angle(0, 90, 0) },
-	[58] = { "Light_c", Vector(-6.47, gap*1, 0), Angle(0, 90, 0) },
-	[59] = { "Light_c", Vector(-6.47, gap*2, 0), Angle(0, 90, 0) },
-	[60] = { "Light_c", Vector(-6.47, gap*3, 0), Angle(0, 90, 0) },
+	[54] = { "Light_c", MeshSubIndex = 1 },
+	[55] = { "Light_c", MeshSubIndex = 2 },
+	[56] = { "Light_c", MeshSubIndex = 3 },
+	[57] = { "Light_c", MeshSubIndex = 4 },
+	[58] = { "Light_c", MeshSubIndex = 5 },
+	[59] = { "Light_c", MeshSubIndex = 6 },
+	[60] = { "Light_c", MeshSubIndex = 7 },
 	-- rear
-	[61] = { "Light_c", Vector(6.47, gap*-3, 0), Angle(0, -90, 0) },
-	[62] = { "Light_c", Vector(6.47, gap*-2, 0), Angle(0, -90, 0) },
-	[63] = { "Light_c", Vector(6.47, gap*-1, 0), Angle(0, -90, 0) },
-	[64] = { "Light_c", Vector(6.47, gap*0, 0), Angle(0, -90, 0) },
-	[65] = { "Light_c", Vector(6.47, gap*1, 0), Angle(0, -90, 0) },
-	[66] = { "Light_c", Vector(6.47, gap*2, 0), Angle(0, -90, 0) },
-	[67] = { "Light_c", Vector(6.47, gap*3, 0), Angle(0, -90, 0) },
+	[61] = { "Light_c", MeshSubIndex = 8 },
+	[62] = { "Light_c", MeshSubIndex = 9 },
+	[63] = { "Light_c", MeshSubIndex = 10 },
+	[64] = { "Light_c", MeshSubIndex = 11 },
+	[65] = { "Light_c", MeshSubIndex = 12 },
+	[66] = { "Light_c", MeshSubIndex = 13 },
+	[67] = { "Light_c", MeshSubIndex = 14 },
 	-- driver side
-	[68] = { "Light_side_c", Vector(-5.863, -30.334, 0), Angle(0, 107, 0) },
-	[69] = { "Light_side_c", Vector(-3.62, -33.512, 0), Angle(0, 143, 0) },
-	[70] = { "Light_side_c", Vector(0, -34.697, 0), Angle(0, 180, 0) },
-	[71] = { "Light_side_c", Vector(3.62, -33.512, 0), Angle(0, -143, 0) },
-	[72] = { "Light_side_c", Vector(5.863, -30.334, 0), Angle(0, -107, 0) },
+	[68] = { "Light_c", MeshSubIndex = 15 },
+	[69] = { "Light_c", MeshSubIndex = 16 },
+	[70] = { "Light_c", MeshSubIndex = 17 },
+	[71] = { "Light_c", MeshSubIndex = 18 },
+	[72] = { "Light_c", MeshSubIndex = 19 },
 	-- pass side
-	[73] = { "Light_side_c", Vector(-5.863, 30.334, 0), Angle(0, 73, 0) },
-	[74] = { "Light_side_c", Vector(-3.62, 33.512, 0), Angle(0, 37, 0) },
-	[75] = { "Light_side_c", Vector(0, 34.697, 0), Angle(0, 0, 0) },
-	[76] = { "Light_side_c", Vector(3.62, 33.512, 0), Angle(0, -37, 0) },
-	[77] = { "Light_side_c", Vector(5.863, 30.334, 0), Angle(0, -73, 0) },
+	[73] = { "Light_c", MeshSubIndex = 20 },
+	[74] = { "Light_c", MeshSubIndex = 21 },
+	[75] = { "Light_c", MeshSubIndex = 22 },
+	[76] = { "Light_c", MeshSubIndex = 23 },
+	[77] = { "Light_c", MeshSubIndex = 24 },
 }
 
 local sequence = Photon2.SequenceBuilder.New

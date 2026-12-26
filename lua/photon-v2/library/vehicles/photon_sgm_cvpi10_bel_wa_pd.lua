@@ -46,8 +46,7 @@ local livery = PhotonMaterial.New({
 	}
 })
 
--- Window glass carrying the unit number on the windshield and rear window.
--- The shader values are those of the car's own "windows" material.
+-- Window glass with the unit number on the windshield and rear window.
 local glass = PhotonMaterial.New({
 	Name = "schmal_cvpi10_bel_wa_pd_glass",
 	Shader = "VertexLitGeneric",
@@ -74,7 +73,7 @@ local glass = PhotonMaterial.New({
 -- Applied to the model's "SKIN" (paint) material.
 VEHICLE.Livery = livery.MaterialName
 
--- Sub-material 11 is the outside face of the glass ("windows").
+-- Outside face of the glass ("windows")
 VEHICLE.SubMaterials = {
 	["11"] = glass.MaterialName,
 }
@@ -104,15 +103,13 @@ VEHICLE.Equipment = {
 						Segments = {
 							Headlight_flashers = {
 								Sequences = {
-									-- Left, then right, for 6 frames (0.25 seconds) each
 									["WIGWAG"] = sequence():Alternate( 1, 2, 6 )
 								}
 							}
 						},
 						Inputs = {
 							["Emergency.Warning"] = {
-								-- FLASH3 is the component's own alternation of the tail lights and the
-								-- reverse lights, 5 frames (about 0.2 seconds) each.
+								-- FLASH3 alternates the tail lights and the reverse lights.
 								["MODE1"] = {
 									Taillight_flashers = "FLASH3",
 								},
@@ -141,8 +138,7 @@ VEHICLE.Equipment = {
 						Position = Vector( 0, -19.2, 68.7 ),
 						Angles = Angle( 0.5, 90, 0 ),
 						Scale = 0.8,
-						-- Bellingham's layout: the frame is split into three 16" sections, and
-						-- the center section front and rear is [takedown] [module] [takedown].
+						-- Three 16" sections, with takedowns on either side of the center module front and rear.
 						BodyGroups = {
 							["front_inner"] = 5,	-- center_f3: takedown pods either side of a center module
 							["rear_inner"] = 2,		-- center_r3: the same, rear-facing
@@ -227,7 +223,7 @@ VEHICLE.Equipment = {
 			{
 				Option = "SOS Undercover",
 				Components = {
-					-- One in each corner lamp, on the bucket's inboard wall just ahead of the marker bulb.
+					-- One in each corner lamp
 					{
 						Name = "@undercover",
 						Component = "photon_sos_undercover",
@@ -236,15 +232,9 @@ VEHICLE.Equipment = {
 						Scale = 0.4,
 						Phase = "A",
 						States = { "R", "B" },
-						Elements = {
-							-- The wall faces straight out to the side, so the 2D light is turned
-							-- 45 degrees toward the front to be seen from ahead of the car as well.
-							[3] = { "Mid", Vector( 0, 0, 1.2 ), Angle( -52, 0, 0 ) },
-						},
 						Segments = {
 							Light = {
 								Sequences = {
-									-- Two flashes and a 3-frame hold on one side, then the same on the other
 									["FLASH_HOLD:A"] = sequence():FlashHold( 1, 2, 3 ):Add( 0 ):Do( 8 ),
 									["FLASH_HOLD:B"] = sequence():Add( 0 ):Do( 8 ):FlashHold( 1, 2, 3 ),
 								}
@@ -284,9 +274,9 @@ VEHICLE.Equipment = {
 					}
 				},
 				BodyGroups = {
-					{ BodyGroup = "pushbar", Value = 0 },		-- the car's own push bumper is hidden: see Push Bar
+					{ BodyGroup = "pushbar", Value = 0 },		-- hidden, see Push Bar
 					{ BodyGroup = "hubcaps", Value = 1 },		-- center caps
-					{ BodyGroup = "spotlight_l", Value = 1 },	-- the car's spotlights are hidden: see Spotlights
+					{ BodyGroup = "spotlight_l", Value = 1 },	-- hidden, see Spotlights
 					{ BodyGroup = "spotlight_r", Value = 1 },
 					{ BodyGroup = "windowbars", Value = 1 },	-- bars over the rear door windows
 				}
@@ -299,7 +289,7 @@ VEHICLE.Equipment = {
 			{
 				Option = "Setina",
 				Props = {
-					-- 12" pads, no fender wraps. The pads' faces are 9 ahead of the bumper cover.
+					-- 12" pads, no fender wraps
 					{
 						Model = "models/schmal/pushbar_cvpi10.mdl",
 						Position = Vector( 0, 117.66, 12.47 ),
@@ -367,10 +357,10 @@ VEHICLE.Equipment = {
 						Scale = 1
 					},
 					{
-						Model = "models/sentry/antenna3.mdl",
+						Model = "models/schmal/antenna_vhf_2.mdl",
 						Position = Vector( 0, -93, 48.64 ),
-						Angles = Angle( 0, 0, -1.6 ),
-						Scale = 1
+						Angles = Angle( 0, 0, 0 ),
+						Scale = 0.9
 					},
 					{
 						Model = "models/schmal/antenna_pod_trimode.mdl",

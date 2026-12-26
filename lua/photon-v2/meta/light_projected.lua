@@ -113,14 +113,24 @@ function Light:Initialize( id, component )
 	if ( self.Material ) then
 		self.Texture = Material( self.Material ):GetTexture( "$basetexture" )
 	end
-	-- Both are read every frame by DoPreRender, so they live on the instance.
-	-- On the server Policy stays nil, and the input filtering below does nothing.
+	-- On the server, Policy stays nil and inputs aren't filtered.
 	self.WantsTexture = false
 	if ( CLIENT ) then
 		self.Policy = manager.GetControllerPolicy( component.PhotonController )
 		self.Policy.Elements[self] = true
 	end
+	local scale = component.Entity:GetModelScale()
+	if ( scale ~= 1 ) then
+		self:SetLightScale( scale )
+	end
 	return self
+end
+
+-- Moves the light with its component's scale. Its range, FOV and brightness stay the same.
+---@param scale number | Vector
+function Light:SetLightScale( scale )
+	self.LocalPosition = nil
+	self.LocalPosition = self.LocalPosition * scale
 end
 
 function Light:AddInput( sequenceId, priority )
@@ -132,8 +142,8 @@ function Light:AddInput( sequenceId, priority )
 	input.RawState = "PASS"
 end
 
--- While effects are filtered, an effect input always passes, so the element
--- resolves to whatever is underneath it (steady headlights under a wig-wag).
+-- While effects are filtered, their inputs always pass, so the element falls back to whatever is
+-- beneath them (such as steady headlights under a wig-wag).
 function Light:SetInput( sequenceId, stateId )
 	local input = self.InputActions[sequenceId]
 	input.RawState = stateId
@@ -141,8 +151,8 @@ function Light:SetInput( sequenceId, stateId )
 	input.State = stateId
 end
 
--- Called by the manager when this light's policy starts or stops allowing effects.
--- The next frame tick resolves the new state; nothing here runs per frame.
+-- Called when the light's policy starts or stops allowing effects. The next frame tick resolves
+-- the new state.
 function Light:ApplyEffectFilter()
 	local filter = not self.Policy.AllowEffects
 	local inputs = self.SortedInputActions
@@ -156,8 +166,8 @@ function Light:ApplyEffectFilter()
 	end
 end
 
--- The class of the input that currently decides this light's state. For debugging;
--- not kept up to date, so don't call it while rendering.
+-- Returns the class of the input that decides the light's state. Worked out on every call, so
+-- only use it for debugging.
 function Light:GetPurpose()
 	local inputs = self.SortedInputActions
 	for i = 1, #inputs do
@@ -189,9 +199,8 @@ function Light:OnStateChange( state )
 		self.Color:SetIntensity( self.Intensity)
 	end
 
-	-- The texture is made in DoPreRender, on the first state that isn't OFF. An
-	-- element can be activated while its state is OFF (a PASS input falling through
-	-- to the deactivation state, for example), and then it never needs one.
+	-- The texture is made on the first state that isn't OFF, as an element can be activated while
+	-- its state is OFF.
 	if ( state.Name ~= "OFF" ) and ( self.IsActivated ) then
 		self.WantsTexture = true
 	end
@@ -231,7 +240,6 @@ function Light:DeactivateNow()
 	end
 end
 
--- A local function rather than a method, so the per-frame call costs no lookup.
 local function updateIntensity( self )
 	if ( not self.IntensityTransitions ) then return end
 	if ( self.Intensity > self.TargetIntensity ) then
@@ -262,15 +270,14 @@ function Light:DoPreRender()
 
 	self:UpdateProxyState()
 
-	-- Not lit since it was activated. Returning self keeps the element in the
-	-- manager's active list until it is.
+	-- Not lit since it was activated. Returning self keeps the element in the active list.
 	if ( not self.WantsTexture ) then return self end
 
 	local scale = ( self.Policy or manager.LocalPolicy ).Scale
 	local texture = self.ProjectedTexture
 
-	-- Turned off by the user's settings. The element stays active without a texture,
-	-- so it comes back as soon as the policy allows it.
+	-- Turned off by the user's settings. The element stays active without a texture, so it can come
+	-- back when it's allowed again.
 	if ( scale <= 0 ) then
 		if ( IsValid( texture ) ) then texture:Remove() end
 		self.ProjectedTexture = nil

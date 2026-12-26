@@ -13,6 +13,9 @@ COMPONENT.Title = [[Whelen PAR46 LED Spotlight (Left)]]
 COMPONENT.Category = "Spotlight"
 COMPONENT.Model = "models/sentry/props/spotlightpar46_left_up.mdl"
 
+-- Light meshes: models/schmal/light_optics.mdl (source: .src/modelsrc/light_optics)
+-- An element's position is the middle of the light's front. It faces +X at Angle( 0, 0, 0 ).
+
 COMPONENT.Preview = {
 	Position = Vector(),
 	Angles = Angle( 0, 90, 0 ),
@@ -29,14 +32,25 @@ COMPONENT.Materials = {
 local downSpeed = 100
 local upSpeed = 400
 
+local ledsEmissive = PhotonMaterial.New({
+	Name = "photon_whe_par46_lit",
+	Shader = "UnlitGeneric",
+	Mipmaps = true,
+	Parameters = {
+		["$basetexture"] = "photon/lights/whe_par46_mesh.png",
+		["$translucent"] = 0,
+		["$nocull"] = 1,
+		["$additive"] = 0
+	}
+}).MaterialName
+
 COMPONENT.Templates = {
-	["2D"] = {
+	["Mesh"] = {
 		Light = {
-			Shape = PhotonMaterial.GenerateLightQuad("photon/lights/sgm_par46_dots.png").MaterialName,
-			Detail = PhotonMaterial.GenerateLightQuad("photon/lights/sgm_par46_dots.png").MaterialName,
-			Width = 7.6,
-			Height = 7.6,
-			Scale = 2
+			Model = "models/schmal/light_optics.mdl",
+			MeshName = "schmal/photon/light_optics/whelen_par46",
+			DrawMaterial = ledsEmissive,
+			Brightness = 4
 		}
 	},
 	["Projected"] = {
@@ -88,7 +102,7 @@ COMPONENT.States = {
 COMPONENT.StateMap = "[1] 1 2 [UP] 3 4 5"
 
 COMPONENT.Elements = {
-	[1] = { "Light", Vector( 0, 1.2, 3.8 ), Angle = Angle( 0, 0, 0 ), BoneParent = 4 },
+	[1] = { "Light", Vector( 0, 1.081, 3.772 ), Angle( 0, 90, 0 ), BoneParent = 4 },
 	[2] = { "Projected", Vector( 0, 2, 3.9 ), Angle = Angle( 0, 0, 0 ), BoneParent = 4 },
 	[3] = { "Shaft" },
 	[4] = { "Lamp" },

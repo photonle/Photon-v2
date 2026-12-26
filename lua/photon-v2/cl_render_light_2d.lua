@@ -26,7 +26,7 @@ function Photon2.RenderLight2D.OnPreRender()
 	local activeLights = this.Active
 	local nextTable = alternateActive
 	local start = SysTime()
-	-- Each light's DoPreRender reads this, so EyePos() is called once per pass, not once per light.
+	-- Read by every light's DoPreRender.
 	this.EyePos = EyePos()
 	for i=1, #activeLights do
 		if (activeLights[i]) then
@@ -97,21 +97,27 @@ local drawAdditive 		= GetConVar("ph2_enable_additive_sprites")
 local drawOverexposure 		= GetConVar("ph2_enable_overexposure_sprites")
 
 
--- Reused for every draw. The render functions read a colour when called and keep no reference.
+-- Reused for every draw.
 local scaledShapeColor = Color( 0, 0, 0 )
 
--- Draws every active 2D light's shape in its glow colour.
--- scale: the shader bloom's capture reference (Photon2.RenderLightMesh.CaptureReference).
--- Its capture holds every light at that fraction of full scale, so the shapes are drawn
--- darker by it. 2D lights have no Brightness of their own.
+-- Draws every active 2D light's shape in its glow color. Scale is the shader bloom's capture
+-- reference (Photon2.RenderLightMesh.CaptureReference).
 ---@param scale? number
-function Photon2.RenderLight2D.DrawBloom( scale )
+---@param view? PhotonPreviewView Draws a preview's lights instead of the world's.
+function Photon2.RenderLight2D.DrawBloom( scale, view )
 	if not ( drawBloom ) then return end
 	if ( scale == 1 ) then scale = nil end
+	local entity = view and view.Entity
 	local activeLights = this.Active
 	for i=1, #activeLights do
 		light = activeLights[i] --[[@as PhotonElement2D]]
-		if ( light.Shape and drawShape and ( not light.UIMode ) ) then
+		if ( entity ) then
+			-- A light switched on since the last PreRender has no position yet.
+			if ( ( light.Parent ~= entity ) or ( not light.Position ) ) then continue end
+		elseif ( light.UIMode ) then
+			continue
+		end
+		if ( light.Shape and drawShape ) then
 			render.SetMaterial( light.Shape --[[@as IMaterial]] )
 			-- render.OverrideBlend( true, 1, 1, 2, 0, 0, 0 )
 				-- render.DrawQuadEasy( light.Position, light.Angles:Forward(), light.Width * 1, light.Height * 1, invertColor( light.SourceFillColor ), light.Angles[3] - 180 )
@@ -145,12 +151,14 @@ local whiteAmount = 192
 
 local math_min = math.min
 
--- Reused for every draw. The render functions read a colour when called and keep no reference.
+-- Reused for every draw.
 local innerGlowFaint = Color( 0, 0, 0, 64 )
 local innerGlowFull = Color( 0, 0, 0, 255 )
 local overexposedColor = Color( 0, 0, 0 )
 
-function Photon2.RenderLight2D.Render()
+---@param view? PhotonPreviewView Draws a preview's lights instead of the world's.
+function Photon2.RenderLight2D.Render( view )
+	local entity = view and view.Entity
 	local start = SysTime()
 	-- if true then return end
 	-- render.SetGoalToneMappingScale(090)
@@ -167,7 +175,8 @@ function Photon2.RenderLight2D.Render()
 	render.OverrideColorWriteEnable( true, true )
 	local shouldDrawAdditive = drawAdditive:GetBool()
 	local shouldDrawSubtractive = drawSubtractive:GetBool()
-	local shouldDrawOverexposure = drawOverexposure:GetBool()
+	-- The overexposure effect follows the player's surroundings, so previews don't have it.
+	local shouldDrawOverexposure = ( not entity ) and drawOverexposure:GetBool()
 	-- benchmark test
 
 	-- local vectors = {}
@@ -183,7 +192,12 @@ function Photon2.RenderLight2D.Render()
 		if (drawGlow ) then
 			for i=1, #activeLights do
 				light = activeLights[i] --[[@as PhotonElement2D]]
-				if ( not light or not light.ShouldDraw or not light.DrawLightPoints or ( light.UIMode ) ) then continue end
+				if ( not light or not light.ShouldDraw or not light.DrawLightPoints ) then continue end
+				if ( entity ) then
+					if ( light.Parent ~= entity ) then continue end
+				elseif ( light.UIMode ) then
+					continue
+				end
 				
 				local subDot = math.pow( light.ViewDot, 1.2 ) * 0.9
 
@@ -222,14 +236,19 @@ function Photon2.RenderLight2D.Render()
 			end
 		end
 
-		-- The overexposure level is sampled once, on the first light that needs it.
+		-- Sampled once, for the first light that needs it.
 		local levelSampled = false
 		local lerpFraction = FrameTime() * 0.4
 		for i=1, #activeLights do
 
 			light = activeLights[i] --[[@as PhotonElement2D]]
 
-			if ( not light or not light.ShouldDraw or light.CurrentStateId == "OFF" or light.UIMode ) then continue end
+			if ( not light or not light.ShouldDraw or light.CurrentStateId == "OFF" ) then continue end
+			if ( entity ) then
+				if ( light.Parent ~= entity ) then continue end
+			elseif ( light.UIMode ) then
+				continue
+			end
 
 			local forward = light.ForwardNormal
 			local roll = light.Angles[3] - 180
@@ -248,8 +267,8 @@ function Photon2.RenderLight2D.Render()
 						lightLevel = math.Clamp( whiteAmount - ( Photon2.Render.GetEyeLightLevel() * whiteAmount ), 0, whiteAmount )
 						levelSampled = true
 					end
-					-- Advanced once per light drawn, not once per frame, so how fast the effect
-					-- adapts depends on how many lights are drawn.
+					-- Advanced once per light instead of once per frame, so how fast the effect adapts depends
+					-- on how many lights are drawn.
 					lightLevelLerped = Lerp( lerpFraction, lightLevelLerped or lightLevel, lightLevel )
 					local shift = lightLevelLerped * light.Intensity
 					local detail = light.SourceDetailColor
@@ -280,11 +299,11 @@ function Photon2.RenderLight2D.Render()
 			
 	end
 	-- cam.End3D()
-	if (overlayConVar:GetBool()) then
+	if ( ( not entity ) and overlayConVar:GetBool() ) then
 		this.DrawDebug()
 	end
 	render.OverrideColorWriteEnable( false, false )
-	this.RenderTime = SysTime() - start
+	if ( not entity ) then this.RenderTime = SysTime() - start end
 end
 
 
@@ -294,44 +313,3 @@ hook.Add( "PostDrawTranslucentRenderables", "Photon2.Light2D:Render", function( 
 	if (draw3dSkybox or drawingSkybox or draw3dSkybox) then return end
 	this.Render()
 end)
-
-function Photon2.RenderLight2D.DrawUI()
-	render.OverrideColorWriteEnable( true, true )
-	local activeLights = this.Active
-	for i=1, #activeLights do
-
-		light = activeLights[i] --[[@as PhotonElement2D]]
-
-		if ( not light or not light.ShouldDraw or light.CurrentStateId == "OFF" or ( not light.UIMode ) ) then continue end
-
-		if ( light.Detail and drawDetail ) then
-			-- render.PushFilterMag( TEXFILTER.POINT )
-			-- render.PushFilterMin( TEXFILTER.POINT )
-			render.SetMaterial( light.Detail --[[@as IMaterial]] )
-			-- render.DrawQuadEasy( light.Position, light.Angles:Forward(), light.Width * 1, light.Height * 1, light.SourceDetailColor, light.Angles[3] - 180 )
-			
-			render.OverrideBlend( true, 1, 1, 2, 0, 0, 0 )
-				render.DrawQuadEasy( light.Position, light.Angles:Forward(), light.Width * 1, light.Height * 1, invertColor( light.SourceFillColor ), light.Angles[3] - 180 )
-			render.OverrideBlend( false, 0, 0, 0 )
-			
-			render.DrawQuadEasy( light.Position, light.Angles:Forward(), light.Width * 1, light.Height * 1, light.SourceDetailColor, light.Angles[3] - 180 )
-			-- render.PopFilterMag()
-			-- render.PopFilterMin()
-		end
-
-		if ( light.Shape and drawShape ) then
-			render.SetMaterial( light.Shape --[[@as IMaterial]] )
-			-- render.DrawQuadEasy( light.Position, light.Angles:Forward(), light.Width * 1, light.Height * 1, light.SourceDetailColor, light.Angles[3] - 180 )
-			
-			-- render.OverrideBlend( true, 1, 1, 2, 0, 0, 0 )
-				-- render.DrawQuadEasy( light.Position, light.Angles:Forward(), light.Width * 1, light.Height * 1, invertColor( light.SourceFillColor ), light.Angles[3] - 180 )
-			-- render.OverrideBlend( false )
-			
-			render.DrawQuadEasy( light.Position, light.Angles:Forward(), light.Width * 1, light.Height * 1, light.ShapeGlowColor, light.Angles[3] - 180 )
-		end
-		light.ScreenPosition = light.Position:ToScreen()
-
-	end
-	render.OverrideColorWriteEnable( false, false )
-end
-

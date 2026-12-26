@@ -1,88 +1,71 @@
 --[[
-	Whelen Justice lightbars: photon_whe_justice_44, photon_whe_justice_50 and
-	photon_whe_justice_56.
+	Whelen Justice lightbar, in three sizes:
 
-	A Justice is two 22" end sections with none, one or two 6" center sections
-	between them, so the three sizes are built below from one definition and their
-	number of center sections.
+		photon_whe_justice_44		the complete bar, defined first
+		photon_whe_justice_50		the 44" with one center section added
+		photon_whe_justice_56		the 44" with two center sections added
 
-	Model body groups (source: .src/modelsrc/whelen_justice/build_justice.py)
-		front_outer, front_middle, front_inner,
-		rear_outer, rear_middle, rear_inner
-							0 linear, 1 Con-3, 2 blank (both ends' modules switch together)
-		front_center,
-		rear_center			(50" and 56") the center sections' modules, as above
-		corners, takedowns,
-		alleys, feet,
-		straps				0 shown, 1 blank
-		tint_l, tint_r,
-		tint_c (50"),
-		tint_cl, tint_cr (56")
-							0 blank, 1 shown: a section's tint, shown while its dome is
-							colored (the Domes option sets these)
+	The 50" and 56" are at the bottom of the file. They inherit everything from the 44"
+	(COMPONENT.Base), so a color or flash pattern changed on the 44" changes on all three.
 
-		The feet follow the foot_l / foot_r bones. The straps are the feet's strap
-		mounts: each strap's hook follows strap_l / strap_r, a child of its foot's
-		bone, and the strap stretches to it, so a vehicle fits the hooks to its
-		roof's edges by moving those bones (as with the Liberty's).
+	Light numbers, looking down at the bar. Every pattern below is written with these:
 
-	Options
-		Domes	The domes' colors, from the bar's left end section (the _L groups' end)
-				to its right: "clear", "red", "blue" or "amber". A single color is used
-				for every section.
-					Domes = "blue"
-					Domes = { "red", "blue" }						44"
-					Domes = { "red", "clear", "blue" }				50"
-					Domes = { "red", "amber", "amber", "blue" }		56"
-				As on the Vision SLR, a colored dome is its clear dome's mesh twice: a
-				tint that multiplies what is seen through it (a DecalModulate material),
-				then the dome. The option shows the section's tint body group and swaps
-				its three materials, tint_<s>, lens_wall_<s> and lens_<s> (<s> being l,
-				c, cl, cr or r), for tint_<color>, lens_wall_<color> and lens_<color>.
-				The window in front of each alley light (lens_window) stays clear.
+		                                 FRONT
+		7   TakedownLeft   5   3   1   17  18   2   4   6   TakedownRight   8
+		AlleyLeft                                                  AlleyRight
+		9                 11  13  15   19  20  16  14  12                  10
+		                                 REAR
 
-	Lights (models/schmal/whelen_justice_<size>_lights.mdl, generated with the bar)
-		Every light but the projected takedown and alley illumination is a mesh from
-		the lights model, as on the Liberty (photon_whe_liberty_48): the reflector or
-		LED cups behind it, lifted a little off them and mapped with a 2D light's
-		texture, drawn opaque in the light's color. A linear or corner module's mesh
-		also has a core round the LED strip inside its rod: the strip stands in front
-		of the reflector, and would stay dark against it. The meshes are modeled in
-		place, so their elements take no position or angle. An element finds its mesh
-		by its template's MeshName and its MeshSubIndex, its place among the lights of
-		its type (the lights model's QC lists them).
+		1 is the light nearest the middle of the front on the driver's side, and 2 is the one
+		across from it. The numbers go out along the front, around the corners (7 to 10) and
+		back in along the rear, with the odd ones on the driver's side. 17 to 20 are the center
+		modules. The 44" has none, so those names are empty on it. The 50" has one in front and
+		one in the rear, which 17 and 18, and 19 and 20, both stand for.
 
-		Each module position has a linear and a Con-3 element, and the bar's body
-		groups pick the one that shows. The position's element group holds both:
-		FO_L is the front outer module on the left, RI_R the rear inner on the right,
-		FC (or FC_L and FC_R on the 56") the front center, and so on. CF_L, CF_R,
-		CR_L and CR_R are the corner modules. Element ids differ between the sizes,
-		so refer to these groups rather than to ids.
+	How a light gets lit:
 
-	State slots
-		1 front left, 2 front right, 3 rear left, 4 rear right: each side's modules
-		and its corner module. 5 the front center modules, 6 the rear center modules.
+		Elements		every light on the bar, by number
+		ElementGroups	the names above, and the element numbers each one stands for
+		Segments		flash patterns. Frames say which lights are on, and Sequences say what
+						order the frames play in.
+		Patterns		several segments' sequences under one name
+		Inputs			what plays in each mode of the siren controller
+
+	To make your own version, put a new file in lua/photon-v2/library/components/ with only
+	what you want to be different. For example, an all-blue 50":
+
+		if (Photon2.ReloadComponentFile()) then return end
+		local COMPONENT = Photon2.LibraryComponent()
+		COMPONENT.Title = "My Justice"
+		COMPONENT.Base = "photon_whe_justice_50"
+		COMPONENT.States = { "B", "B", "B", "B", "B", "B" }
+
+	Body groups:
+
+		front_outer, front_middle, front_inner, front_center (50" and 56"),
+		rear_outer, rear_middle, rear_inner, rear_center (50" and 56")
+							0 linear module, 1 Con-3 module, 2 blank
+		corners, takedowns, alleys, feet, straps
+							0 shown, 1 blank
+		tint_l, tint_r, tint_c (50"), tint_cl and tint_cr (56")
+							set by the Domes option
+
+	Bones: foot_l and foot_r move the feet. strap_l and strap_r move the hooks at the ends of
+	the feet's straps, to fit them to the edges of a roof.
+
+	The models are generated by .src/modelsrc/whelen_justice/build_justice.py.
 --]]
 
 local sequence = Photon2.SequenceBuilder.New
 local _, warn = Photon2.Debug.Declare( "Component" )
 
-local UNITS = 1.4725 -- model units per inch
+--[[
+		Shared by all three sizes
+--]]
 
--- The domes (see Options above): the model's materials' folder, the sections' names
--- from the bar's left end to its right by its number of center sections, the
--- materials each section's dome is made of, and the colors there are besides clear
-local MATERIALS = "schmal/photon/whelen_justice/"
-local DOME_SECTIONS = {
-	[0] = { { "l", "left" }, { "r", "right" } },
-	[1] = { { "l", "left" }, { "c", "center" }, { "r", "right" } },
-	[2] = { { "l", "left" }, { "cl", "center_left" }, { "cr", "center_right" }, { "r", "right" } },
-}
-local DOME_MATERIALS = { "tint_", "lens_wall_", "lens_" }
-local DOME_COLORS = { ["red"] = true, ["blue"] = true, ["amber"] = true }
-
--- What the light meshes are drawn with (see photon_whe_liberty_48)
-local function emissive( name, texture )
+-- Makes the material a lit module is drawn with: the texture, in the light's color, covering
+-- the reflector behind it.
+local function litMaterial( name, texture )
 	return PhotonMaterial.New({
 		Name = name,
 		Shader = "UnlitGeneric",
@@ -96,404 +79,533 @@ local function emissive( name, texture )
 	}).MaterialName
 end
 
-local linearEmissive = emissive( "photon_whe_justice_linear_lit", "photon/lights/whe_lib_detail.png" )
-local cornerEmissive = emissive( "photon_whe_justice_corner_lit", "photon/lights/whe_lib_corner_detail.png" )
--- Each LED of a Con-3 or an LR11 maps onto one disc of this texture.
-local ledEmissive = emissive( "photon_whe_justice_led_lit", "photon/lights/whe_lib_tkdn_shape.png" )
+local LINEAR_LIT = litMaterial( "photon_whe_justice_linear_lit", "photon/lights/whe_lib_detail.png" )
+local CORNER_LIT = litMaterial( "photon_whe_justice_corner_lit", "photon/lights/whe_lib_corner_detail.png" )
+-- One round LED. The Con-3, takedown and alley modules have three each.
+local LED_LIT = litMaterial( "photon_whe_justice_led_lit", "photon/lights/whe_lib_tkdn_shape.png" )
 
--- Joins element ids and group names (strings, or tables of them) into a frame's
--- list, each once.
-local function list( ... )
-	local result, seen = {}, {}
-	local function add( part )
-		if ( istable( part ) ) then
-			for _, value in ipairs( part ) do add( value ) end
-			return
-		end
-		for token in string.gmatch( tostring( part ), "%S+" ) do
-			if ( not seen[token] ) then
-				seen[token] = true
-				result[#result + 1] = token
-			end
-		end
+local DOME_MATERIALS = "schmal/photon/whelen_justice/"
+local DOME_COLORS = { ["red"] = true, ["blue"] = true, ["amber"] = true }
+
+-- Colors the dome of one section of the bar, for the Domes option. The sections are "l" and "r"
+-- (the ends), "c" (the 50"'s center), and "cl" and "cr" (the 56"'s centers).
+local function setDomeColor( component, section, color )
+	color = color or "clear"
+	if ( color ~= "clear" and not DOME_COLORS[color] ) then
+		warn( "Dome color [%s] is not clear, red, blue or amber.", tostring( color ) )
+		color = "clear"
 	end
-	for i = 1, select( "#", ... ) do
-		add( ( select( i, ... ) ) )
-	end
-	return table.concat( result, " " )
+	local colored = ( color ~= "clear" )
+	local suffix = colored and color or section
+
+	component.BodyGroups = component.BodyGroups or {}
+	component.BodyGroups["tint_" .. section] = colored and 1 or 0
+
+	component.SubMaterials = component.SubMaterials or {}
+	component.SubMaterials[DOME_MATERIALS .. "cap_" .. section] = DOME_MATERIALS .. "cap_" .. suffix
+	component.SubMaterials[DOME_MATERIALS .. "tint_" .. section] = DOME_MATERIALS .. "tint_" .. suffix
+	component.SubMaterials[DOME_MATERIALS .. "lens_wall_" .. section] = DOME_MATERIALS .. "lens_wall_" .. suffix
+	component.SubMaterials[DOME_MATERIALS .. "lens_" .. section] = DOME_MATERIALS .. "lens_" .. suffix
 end
 
--- The module positions in their meshes' order (light_order in build_justice.py):
--- { group, body group }, the first's meshes being MeshSubIndex 1.
-local function modulePositions( centers )
-	local positions = {
-		{ "FO_L", "front_outer" }, { "FO_R", "front_outer" },
-		{ "FM_L", "front_middle" }, { "FM_R", "front_middle" },
-		{ "FI_L", "front_inner" }, { "FI_R", "front_inner" },
-		{ "RO_L", "rear_outer" }, { "RO_R", "rear_outer" },
-		{ "RM_L", "rear_middle" }, { "RM_R", "rear_middle" },
-		{ "RI_L", "rear_inner" }, { "RI_R", "rear_inner" },
+--[[
+		44"
+--]]
+
+local COMPONENT = Photon2.LibraryComponent()
+
+COMPONENT.Name = "photon_whe_justice_44"
+COMPONENT.Author = "Photon"
+
+COMPONENT.Credits = {
+	Model = "Schmal",
+	Code = "Schmal"
+}
+
+COMPONENT.Title = [[Whelen Justice (44")]]
+COMPONENT.Category = "Lightbar"
+COMPONENT.Model = "models/schmal/whelen_justice_44.mdl"
+
+-- Set on a vehicle's equipment entry: Options = { Domes = { "red", "blue" } }, or
+-- Options = { Domes = "blue" } for the whole bar.
+COMPONENT.DefineOptions = {
+	["Domes"] = {
+		Arguments = { { "left", "string" }, { "right", "string" } },
+		Description = "Colors the domes, from the bar's left end to its right. (clear, red, blue, amber)",
+		Action = function( self, left, right )
+			-- A single color is used for every section
+			if ( not right ) then right = left end
+			setDomeColor( self, "l", left )
+			setDomeColor( self, "r", right )
+		end
 	}
-	if ( centers == 1 ) then
-		positions[#positions + 1] = { "FC", "front_center" }
-		positions[#positions + 1] = { "RC", "rear_center" }
-	elseif ( centers == 2 ) then
-		positions[#positions + 1] = { "FC_L", "front_center" }
-		positions[#positions + 1] = { "FC_R", "front_center" }
-		positions[#positions + 1] = { "RC_L", "rear_center" }
-		positions[#positions + 1] = { "RC_R", "rear_center" }
-	end
-	return positions
-end
+}
 
--- The center modules on each face, and those on each half of the bar (a single
--- center module is on both halves)
-local CENTER_MODULES = {
-	[0] = { Front = {}, Rear = {}, FrontLeft = {}, FrontRight = {}, RearLeft = {}, RearRight = {} },
-	[1] = { Front = { "FC" }, Rear = { "RC" }, FrontLeft = { "FC" }, FrontRight = { "FC" }, RearLeft = { "RC" }, RearRight = { "RC" } },
-	[2] = {
-		Front = { "FC_L", "FC_R" }, Rear = { "RC_L", "RC_R" },
-		FrontLeft = { "FC_L" }, FrontRight = { "FC_R" }, RearLeft = { "RC_L" }, RearRight = { "RC_R" }
+-- The color slots. StateMap, below, says which lights use each one. A vehicle can change them
+-- on its equipment entry: States = { "B", "B" } makes both sides of the front blue.
+COMPONENT.States = {
+	[1] = "R",		-- front left
+	[2] = "B",		-- front right
+	[3] = "R",		-- rear left
+	[4] = "B",		-- rear right
+	[5] = "W",		-- front center
+	[6] = "A"		-- rear center
+}
+
+COMPONENT.StateMap = [[
+	[1] 1 3 5 7
+	[2] 2 4 6 8
+	[3] 9 11 13 15
+	[4] 10 12 14 16
+	[5] 17 18
+	[6] 19 20
+]]
+
+-- The kinds of light on the bar. A Mesh light's shape comes from the _lights model, already in
+-- its place on the bar, so the elements that use it have no position or angle.
+COMPONENT.Templates = {
+	["Mesh"] = {
+		["Linear"] = {
+			Model = "models/schmal/whelen_justice_44_lights.mdl",
+			MeshName = "schmal/photon/whelen_justice/light_linear",
+			DrawMaterial = LINEAR_LIT
+		},
+		["Con3"] = {
+			Model = "models/schmal/whelen_justice_44_lights.mdl",
+			MeshName = "schmal/photon/whelen_justice/light_con3",
+			DrawMaterial = LED_LIT
+		},
+		["Corner"] = {
+			Model = "models/schmal/whelen_justice_44_lights.mdl",
+			MeshName = "schmal/photon/whelen_justice/light_corner",
+			DrawMaterial = CORNER_LIT
+		},
+		-- Takedowns and alleys
+		["LR11"] = {
+			Model = "models/schmal/whelen_justice_44_lights.mdl",
+			MeshName = "schmal/photon/whelen_justice/light_lr11",
+			DrawMaterial = LED_LIT,
+			Brightness = 4
+		}
+	},
+	["Projected"] = {
+		-- The light the takedowns and alleys cast on the ground
+		["Illumination"] = {
+			Material = "photon/flashlight/led_linear.png",
+			Brightness = 2
+		}
+	}
+}
+
+-- MeshSubIndex picks one light out of the _lights model: 1 is the first of its kind.
+-- RequiredBodyGroups lights an element only while the bar has that module fitted.
+COMPONENT.Elements = {
+	-- Linear modules, and the corners. These elements have the numbers of their lights.
+	[1] = { "Linear", MeshSubIndex = 5, RequiredBodyGroups = { ["front_inner"] = 0 } },
+	[2] = { "Linear", MeshSubIndex = 6, RequiredBodyGroups = { ["front_inner"] = 0 } },
+	[3] = { "Linear", MeshSubIndex = 3, RequiredBodyGroups = { ["front_middle"] = 0 } },
+	[4] = { "Linear", MeshSubIndex = 4, RequiredBodyGroups = { ["front_middle"] = 0 } },
+	[5] = { "Linear", MeshSubIndex = 1, RequiredBodyGroups = { ["front_outer"] = 0 } },
+	[6] = { "Linear", MeshSubIndex = 2, RequiredBodyGroups = { ["front_outer"] = 0 } },
+	[7] = { "Corner", MeshSubIndex = 1, RequiredBodyGroups = { ["corners"] = 0 } },
+	[8] = { "Corner", MeshSubIndex = 2, RequiredBodyGroups = { ["corners"] = 0 } },
+	[9] = { "Corner", MeshSubIndex = 3, RequiredBodyGroups = { ["corners"] = 0 } },
+	[10] = { "Corner", MeshSubIndex = 4, RequiredBodyGroups = { ["corners"] = 0 } },
+	[11] = { "Linear", MeshSubIndex = 7, RequiredBodyGroups = { ["rear_outer"] = 0 } },
+	[12] = { "Linear", MeshSubIndex = 8, RequiredBodyGroups = { ["rear_outer"] = 0 } },
+	[13] = { "Linear", MeshSubIndex = 9, RequiredBodyGroups = { ["rear_middle"] = 0 } },
+	[14] = { "Linear", MeshSubIndex = 10, RequiredBodyGroups = { ["rear_middle"] = 0 } },
+	[15] = { "Linear", MeshSubIndex = 11, RequiredBodyGroups = { ["rear_inner"] = 0 } },
+	[16] = { "Linear", MeshSubIndex = 12, RequiredBodyGroups = { ["rear_inner"] = 0 } },
+
+	-- Con-3 modules, in the same places as the linear ones
+	[17] = { "Con3", MeshSubIndex = 5, RequiredBodyGroups = { ["front_inner"] = 1 } },
+	[18] = { "Con3", MeshSubIndex = 6, RequiredBodyGroups = { ["front_inner"] = 1 } },
+	[19] = { "Con3", MeshSubIndex = 3, RequiredBodyGroups = { ["front_middle"] = 1 } },
+	[20] = { "Con3", MeshSubIndex = 4, RequiredBodyGroups = { ["front_middle"] = 1 } },
+	[21] = { "Con3", MeshSubIndex = 1, RequiredBodyGroups = { ["front_outer"] = 1 } },
+	[22] = { "Con3", MeshSubIndex = 2, RequiredBodyGroups = { ["front_outer"] = 1 } },
+	[23] = { "Con3", MeshSubIndex = 7, RequiredBodyGroups = { ["rear_outer"] = 1 } },
+	[24] = { "Con3", MeshSubIndex = 8, RequiredBodyGroups = { ["rear_outer"] = 1 } },
+	[25] = { "Con3", MeshSubIndex = 9, RequiredBodyGroups = { ["rear_middle"] = 1 } },
+	[26] = { "Con3", MeshSubIndex = 10, RequiredBodyGroups = { ["rear_middle"] = 1 } },
+	[27] = { "Con3", MeshSubIndex = 11, RequiredBodyGroups = { ["rear_inner"] = 1 } },
+	[28] = { "Con3", MeshSubIndex = 12, RequiredBodyGroups = { ["rear_inner"] = 1 } },
+
+	-- Alleys and takedowns
+	[29] = { "LR11", MeshSubIndex = 1, RequiredBodyGroups = { ["alleys"] = 0 } },
+	[30] = { "LR11", MeshSubIndex = 2, RequiredBodyGroups = { ["alleys"] = 0 } },
+	[31] = { "LR11", MeshSubIndex = 3, RequiredBodyGroups = { ["takedowns"] = 0 } },
+	[32] = { "LR11", MeshSubIndex = 4, RequiredBodyGroups = { ["takedowns"] = 0 } },
+
+	-- The light they cast
+	[33] = { "Illumination", Vector( 0, 31.909, 2.032 ), Angle( 0, 0, 0 ), RequiredBodyGroups = { ["alleys"] = 0 } },
+	[34] = { "Illumination", Vector( 0, -31.909, 2.032 ), Angle( 0, 180, 0 ), RequiredBodyGroups = { ["alleys"] = 0 } },
+	[35] = { "Illumination", Vector( 8.393, 22.75, 2.032 ), Angle( 0, -90, 0 ), RequiredBodyGroups = { ["takedowns"] = 0 } },
+	[36] = { "Illumination", Vector( 8.393, -22.75, 2.032 ), Angle( 0, -90, 0 ), RequiredBodyGroups = { ["takedowns"] = 0 } },
+}
+
+COMPONENT.ElementGroups = {
+	-- Each module's linear light and its Con-3 light. Only the one that is fitted lights up.
+	["1"] = { 1, 17 },
+	["2"] = { 2, 18 },
+	["3"] = { 3, 19 },
+	["4"] = { 4, 20 },
+	["5"] = { 5, 21 },
+	["6"] = { 6, 22 },
+	-- Corners
+	["7"] = { 7 },
+	["8"] = { 8 },
+	["9"] = { 9 },
+	["10"] = { 10 },
+	-- Rear
+	["11"] = { 11, 23 },
+	["12"] = { 12, 24 },
+	["13"] = { 13, 25 },
+	["14"] = { 14, 26 },
+	["15"] = { 15, 27 },
+	["16"] = { 16, 28 },
+
+	-- Center modules: none on the 44". The 50" and 56" fill these in.
+	["17"] = {},
+	["18"] = {},
+	["19"] = {},
+	["20"] = {},
+
+	["AlleyLeft"] = { 29 },
+	["AlleyRight"] = { 30 },
+	["TakedownLeft"] = { 31 },
+	["TakedownRight"] = { 32 },
+
+	["AlleyLeftIllum"] = { 33 },
+	["AlleyRightIllum"] = { 34 },
+	["TakedownLeftIllum"] = { 35 },
+	["TakedownRightIllum"] = { 36 },
+}
+
+-- In a frame, lights use their own color slot unless a color in brackets comes before them:
+-- "1 [W] 2" is light 1 in its own color and light 2 in white.
+COMPONENT.Segments = {
+	All = {
+		Frames = {
+			-- Everything
+			[1] = [[
+				7 5 3 1 17 18 2 4 6 8
+				9 11 13 15 19 20 16 14 12 10
+				[W] AlleyLeft AlleyRight TakedownLeft TakedownRight
+			]],
+			-- Left half
+			[2] = "7 5 3 1 17 9 11 13 15 19",
+			-- Right half
+			[3] = "8 6 4 2 18 10 12 14 16 20",
+		},
+		Sequences = {
+			["ON"] = { 1 },
+			["SINGLE_FLASH"] = sequence():Alternate( 2, 3, 8 ),
+			["DOUBLE_FLASH"] = sequence():DoubleFlash( 2, 3 ),
+			["TRIPLE_FLASH"] = sequence():TripleFlash( 2, 3 ),
+		}
+	},
+	Rear = {
+		Frames = {
+			[1] = "9 11 13 15 19",
+			[2] = "10 12 14 16 20",
+			[3] = "9 11 13 15 19 20 16 14 12 10",
+		},
+		Sequences = {
+			["ON"] = { 3 },
+			["TRIPLE_FLASH"] = sequence():TripleFlash( 1, 2 ),
+		}
+	},
+	Marker = {
+		Frames = {
+			[1] = "7 8 9 10",
+		},
+		Sequences = {
+			["CORNER"] = { 1 },
+		}
+	},
+	Takedown = {
+		Frames = {
+			[1] = "[W] TakedownLeft",
+			[2] = "[W] TakedownRight",
+			[3] = "[W] TakedownLeft TakedownRight TakedownLeftIllum TakedownRightIllum"
+		},
+		Sequences = {
+			["ALT"] = sequence():Alternate( 1, 2, 7 ),
+			["ALT2"] = sequence():Alternate( 1, 2, 7 ):Do( 4 ):Alternate( 1, 2, 3 ):Do( 8 ),
+			["TRIPLE_FLASH"] = sequence():TripleFlash( 1, 2 ),
+			["ILLUM"] = { 3 }
+		}
+	},
+	-- Both alleys, for flashing
+	Alley = {
+		Frames = {
+			[1] = "[W] AlleyLeft",
+			[2] = "[W] AlleyRight",
+		},
+		Sequences = {
+			["ALT"] = sequence():Alternate( 1, 2, 7 ),
+			["TRIPLE_FLASH"] = sequence():TripleFlash( 1, 2 ),
+			["DOUBLE_FLASH"] = sequence():DoubleFlash( 1, 2 ),
+		}
+	},
+	-- One alley each, for the scene lights
+	AlleyLeft = {
+		Frames = {
+			[1] = "[W] AlleyLeft",
+			[2] = "[W] AlleyLeft AlleyLeftIllum"
+		},
+		Sequences = {
+			["ON"] = { 1 },
+			["ILLUM"] = { 2 }
+		}
+	},
+	AlleyRight = {
+		Frames = {
+			[1] = "[W] AlleyRight",
+			[2] = "[W] AlleyRight AlleyRightIllum"
+		},
+		Sequences = {
+			["ON"] = { 1 },
+			["ILLUM"] = { 2 }
+		}
+	},
+	-- Traffic advisor, one step lit at a time
+	Traffic = {
+		Frames = {
+			-- Right end to left end
+			[1] = "12",
+			[2] = "14",
+			[3] = "16 20",
+			[4] = "15 19",
+			[5] = "13",
+			[6] = "11",
+			-- Center out
+			[7] = "15 19 20 16",
+			[8] = "13 14",
+			[9] = "11 12",
+		},
+		Sequences = {
+			["LEFT"] = sequence():Sequential( 1, 6 ):Stretch( 2 ):Hold( 1 ):Alternate( 0, 6, 4 ):Do( 2 ):Off( 1 ),
+			["RIGHT"] = sequence():Sequential( 6, 1 ):Stretch( 2 ):Hold( 1 ):Alternate( 0, 1, 4 ):Do( 2 ):Off( 1 ),
+			["CENOUT"] = sequence():Sequential( 7, 9 ):Stretch( 3 ):Hold( 1 ):Alternate( 0, 9, 4 ):Do( 2 ):Off( 1 ),
+		}
+	},
+	-- Traffic advisor in amber, each step staying lit as the next one joins it. No input uses
+	-- it here. A vehicle can: Inputs = { ["Emergency.Directional"] = { ["LEFT"] = { AmberTrafficFill = "LEFT" } } }
+	AmberTrafficFill = {
+		Frames = {
+			-- Right end to left end
+			[1] = "[A] 12",
+			[2] = "[A] 14 12",
+			[3] = "[A] 16 20 14 12",
+			[4] = "[A] 15 19 16 20 14 12",
+			[5] = "[A] 13 15 19 16 20 14 12",
+			[6] = "[A] 11 13 15 19 16 20 14 12",
+			-- Left end to right end
+			[7] = "[A] 11",
+			[8] = "[A] 11 13",
+			[9] = "[A] 11 13 15 19",
+			[10] = "[A] 11 13 15 19 16 20",
+			[11] = "[A] 11 13 15 19 16 20 14",
+			[12] = "[A] 11 13 15 19 16 20 14 12",
+			-- Center out
+			[13] = "[A] 15 19 20 16",
+			[14] = "[A] 13 15 19 20 16 14",
+			[15] = "[A] 11 13 15 19 20 16 14 12",
+		},
+		Sequences = {
+			["LEFT"] = sequence():Sequential( 1, 6 ):Add( 5, 6, 5, 6, 5, 6 ):Off( 1 ):StretchAll( 3 ),
+			["RIGHT"] = sequence():Sequential( 7, 12 ):Add( 11, 12, 11, 12, 11, 12 ):Off( 1 ):StretchAll( 3 ),
+			["CENOUT"] = sequence():Sequential( 13, 15 ):Add( 14, 15, 14, 15 ):Off( 1 ):StretchAll( 4 ),
+		}
+	},
+	-- The cuts hold one side of the bar off while the rest keeps flashing
+	FrontCut = {
+		Frames = {
+			[1] = [[
+				[OFF] 7 5 3 1 17 18 2 4 6 8
+				TakedownLeft TakedownRight TakedownLeftIllum TakedownRightIllum
+			]],
+		},
+		Sequences = {
+			["CUT"] = { 1 },
+		}
+	},
+	RearCut = {
+		Frames = {
+			[1] = "[OFF] 9 11 13 15 19 20 16 14 12 10",
+		},
+		Sequences = {
+			["CUT"] = { 1 },
+		}
 	},
 }
 
-local function registerJustice( size, centers )
-	local COMPONENT = Photon2.LibraryComponent()
+-- { segment, sequence }. The ":180" starts the alleys half a cycle after the takedowns.
+COMPONENT.Patterns = {
+	["ALT"] = {
+		{ "All", "TRIPLE_FLASH" },
+	},
+	["ALT_W"] = {
+		{ "All", "TRIPLE_FLASH" },
+		{ "Takedown", "TRIPLE_FLASH" },
+		{ "Alley", "TRIPLE_FLASH:180" }
+	},
+}
 
-	COMPONENT.Name = "photon_whe_justice_" .. size
-	COMPONENT.Author = "Photon"
-
-	COMPONENT.Credits = {
-		Model = "Schmal",
-		Code = "Schmal"
+-- A mode plays either segments (Segment = "SEQUENCE") or a pattern from above ("PATTERN")
+COMPONENT.Inputs = {
+	["Emergency.Warning"] = {
+		["MODE1"] = { Rear = "TRIPLE_FLASH" },
+		["MODE2"] = { "ALT" },
+		["MODE3"] = { "ALT_W" }
+	},
+	["Emergency.Directional"] = {
+		["LEFT"] = { Traffic = "LEFT" },
+		["RIGHT"] = { Traffic = "RIGHT" },
+		["CENOUT"] = { Traffic = "CENOUT" }
+	},
+	["Emergency.SceneForward"] = {
+		["ON"] = { Takedown = "ILLUM" },
+		["FLOOD"] = { Takedown = "ILLUM" }
+	},
+	["Emergency.SceneLeft"] = {
+		["ON"] = { AlleyLeft = "ILLUM" }
+	},
+	["Emergency.SceneRight"] = {
+		["ON"] = { AlleyRight = "ILLUM" }
+	},
+	["Emergency.Marker"] = {
+		["ON"] = { Marker = "CORNER" }
+	},
+	["Emergency.Cut"] = {
+		["FRONT"] = { FrontCut = "CUT" },
+		["REAR"] = { RearCut = "CUT" }
 	}
+}
 
-	COMPONENT.Title = "Whelen Justice (" .. size .. "\")"
-	COMPONENT.Category = "Lightbar"
-	COMPONENT.Model = "models/schmal/whelen_justice_" .. size .. ".mdl"
+Photon2.RegisterComponent( COMPONENT )
 
-	local domeSections = DOME_SECTIONS[centers]
-	local domeArguments = {}
-	for index, section in ipairs( domeSections ) do
-		domeArguments[index] = { section[2], "string" }
-	end
+--[[
+		50": the 44" and one center section
+--]]
 
-	COMPONENT.DefineOptions = {
-		["Domes"] = {
-			Arguments = domeArguments,
-			Description = "Colors the domes, from the bar's left end to its right. (clear, red, blue, amber)",
-			Action = function( self, ... )
-				local colors = { ... }
-				self.SubMaterials = self.SubMaterials or {}
-				self.BodyGroups = self.BodyGroups or {}
-				for index, section in ipairs( domeSections ) do
-					-- A single color is every section's
-					local color = colors[index] or ( #colors == 1 and colors[1] ) or "clear"
-					if ( color ~= "clear" and not DOME_COLORS[color] ) then
-						warn( "Dome color [%s] is not clear, red, blue or amber.", tostring( color ) )
-						color = "clear"
-					end
-					local colored = ( color ~= "clear" )
-					self.BodyGroups["tint_" .. section[1]] = colored and 1 or 0
-					-- A clear section's materials are set to themselves: that puts them back
-					-- when a vehicle that had the section colored is reloaded
-					for _, material in ipairs( DOME_MATERIALS ) do
-						self.SubMaterials[MATERIALS .. material .. section[1]] = MATERIALS .. material .. ( colored and color or section[1] )
-					end
-				end
+COMPONENT = Photon2.LibraryComponent()
+
+COMPONENT.Name = "photon_whe_justice_50"
+COMPONENT.Base = "photon_whe_justice_44"
+COMPONENT.Title = [[Whelen Justice (50")]]
+COMPONENT.Model = "models/schmal/whelen_justice_50.mdl"
+
+COMPONENT.DefineOptions = {
+	["Domes"] = {
+		Arguments = { { "left", "string" }, { "center", "string" }, { "right", "string" } },
+		Action = function( self, left, center, right )
+			-- A single color is used for every section
+			if ( not center and not right ) then center, right = left, left end
+			setDomeColor( self, "l", left )
+			setDomeColor( self, "c", center )
+			setDomeColor( self, "r", right )
+		end
+	}
+}
+
+-- The same kinds of light, from this size's _lights model
+COMPONENT.Templates = {
+	["Mesh"] = {
+		["Linear"] = { Model = "models/schmal/whelen_justice_50_lights.mdl" },
+		["Con3"] = { Model = "models/schmal/whelen_justice_50_lights.mdl" },
+		["Corner"] = { Model = "models/schmal/whelen_justice_50_lights.mdl" },
+		["LR11"] = { Model = "models/schmal/whelen_justice_50_lights.mdl" }
+	}
+}
+
+COMPONENT.Elements = {
+	-- The light the alleys and takedowns cast, moved out to this bar's ends
+	[33] = { "Illumination", Vector( 0, 36.419, 2.032 ), Angle( 0, 0, 0 ) },
+	[34] = { "Illumination", Vector( 0, -36.419, 2.032 ), Angle( 0, 180, 0 ) },
+	[35] = { "Illumination", Vector( 8.393, 27.26, 2.032 ), Angle( 0, -90, 0 ) },
+	[36] = { "Illumination", Vector( 8.393, -27.26, 2.032 ), Angle( 0, -90, 0 ) },
+
+	-- Center modules
+	[37] = { "Linear", MeshSubIndex = 13, RequiredBodyGroups = { ["front_center"] = 0 } },
+	[38] = { "Linear", MeshSubIndex = 14, RequiredBodyGroups = { ["rear_center"] = 0 } },
+	[39] = { "Con3", MeshSubIndex = 13, RequiredBodyGroups = { ["front_center"] = 1 } },
+	[40] = { "Con3", MeshSubIndex = 14, RequiredBodyGroups = { ["rear_center"] = 1 } },
+}
+
+-- The one center module counts as part of both halves of the bar
+COMPONENT.ElementGroups = {
+	["17"] = { 37, 39 },
+	["18"] = { 37, 39 },
+	["19"] = { 38, 40 },
+	["20"] = { 38, 40 },
+}
+
+Photon2.RegisterComponent( COMPONENT )
+
+--[[
+		56": the 44" and two center sections
+--]]
+
+COMPONENT = Photon2.LibraryComponent()
+
+COMPONENT.Name = "photon_whe_justice_56"
+COMPONENT.Base = "photon_whe_justice_44"
+COMPONENT.Title = [[Whelen Justice (56")]]
+COMPONENT.Model = "models/schmal/whelen_justice_56.mdl"
+
+COMPONENT.DefineOptions = {
+	["Domes"] = {
+		Arguments = { { "left", "string" }, { "center_left", "string" }, { "center_right", "string" }, { "right", "string" } },
+		Action = function( self, left, centerLeft, centerRight, right )
+			-- A single color is used for every section
+			if ( not centerLeft and not centerRight and not right ) then
+				centerLeft, centerRight, right = left, left, left
 			end
-		}
+			setDomeColor( self, "l", left )
+			setDomeColor( self, "cl", centerLeft )
+			setDomeColor( self, "cr", centerRight )
+			setDomeColor( self, "r", right )
+		end
 	}
+}
 
-	COMPONENT.States = {
-		[1] = "R",
-		[2] = "B",
-		[3] = "R",
-		[4] = "B",
-		[5] = "W",
-		[6] = "A"
+-- The same kinds of light, from this size's _lights model
+COMPONENT.Templates = {
+	["Mesh"] = {
+		["Linear"] = { Model = "models/schmal/whelen_justice_56_lights.mdl" },
+		["Con3"] = { Model = "models/schmal/whelen_justice_56_lights.mdl" },
+		["Corner"] = { Model = "models/schmal/whelen_justice_56_lights.mdl" },
+		["LR11"] = { Model = "models/schmal/whelen_justice_56_lights.mdl" }
 	}
+}
 
-	local lightsModel = "models/schmal/whelen_justice_" .. size .. "_lights.mdl"
+COMPONENT.Elements = {
+	-- The light the alleys and takedowns cast, moved out to this bar's ends
+	[33] = { "Illumination", Vector( 0, 40.928, 2.032 ), Angle( 0, 0, 0 ) },
+	[34] = { "Illumination", Vector( 0, -40.928, 2.032 ), Angle( 0, 180, 0 ) },
+	[35] = { "Illumination", Vector( 8.393, 31.769, 2.032 ), Angle( 0, -90, 0 ) },
+	[36] = { "Illumination", Vector( 8.393, -31.769, 2.032 ), Angle( 0, -90, 0 ) },
 
-	COMPONENT.Templates = {
-		["Mesh"] = {
-			["Linear"] = {
-				Model = lightsModel,
-				MeshName = "schmal/photon/whelen_justice/light_linear",
-				DrawMaterial = linearEmissive
-			},
-			["Con3"] = {
-				Model = lightsModel,
-				MeshName = "schmal/photon/whelen_justice/light_con3",
-				DrawMaterial = ledEmissive
-			},
-			["Corner"] = {
-				Model = lightsModel,
-				MeshName = "schmal/photon/whelen_justice/light_corner",
-				DrawMaterial = cornerEmissive
-			},
-			-- Alleys and takedowns: three small LEDs
-			["LR11"] = {
-				Model = lightsModel,
-				MeshName = "schmal/photon/whelen_justice/light_lr11",
-				DrawMaterial = ledEmissive,
-				Brightness = 4
-			}
-		},
-		["Projected"] = {
-			["Illumination"] = {
-				Material = "photon/flashlight/led_linear.png",
-				Brightness = 2
-			}
-		}
-	}
+	-- Center modules
+	[37] = { "Linear", MeshSubIndex = 13, RequiredBodyGroups = { ["front_center"] = 0 } },
+	[38] = { "Linear", MeshSubIndex = 14, RequiredBodyGroups = { ["front_center"] = 0 } },
+	[39] = { "Linear", MeshSubIndex = 15, RequiredBodyGroups = { ["rear_center"] = 0 } },
+	[40] = { "Linear", MeshSubIndex = 16, RequiredBodyGroups = { ["rear_center"] = 0 } },
+	[41] = { "Con3", MeshSubIndex = 13, RequiredBodyGroups = { ["front_center"] = 1 } },
+	[42] = { "Con3", MeshSubIndex = 14, RequiredBodyGroups = { ["front_center"] = 1 } },
+	[43] = { "Con3", MeshSubIndex = 15, RequiredBodyGroups = { ["rear_center"] = 1 } },
+	[44] = { "Con3", MeshSubIndex = 16, RequiredBodyGroups = { ["rear_center"] = 1 } },
+}
 
-	-- Elements are numbered from 1 without gaps: every linear module, every Con-3, the
-	-- corners, the LR11s, then the projected lights.
-	local elements, groups = {}, {}
-	local function add( group, element )
-		elements[#elements + 1] = element
-		groups[group] = groups[group] or {}
-		table.insert( groups[group], #elements )
-	end
+COMPONENT.ElementGroups = {
+	["17"] = { 37, 41 },
+	["18"] = { 38, 42 },
+	["19"] = { 39, 43 },
+	["20"] = { 40, 44 },
+}
 
-	local positions = modulePositions( centers )
-	for index, position in ipairs( positions ) do
-		add( position[1], { "Linear", MeshSubIndex = index, RequiredBodyGroups = { [position[2]] = 0 } } )
-	end
-	for index, position in ipairs( positions ) do
-		add( position[1], { "Con3", MeshSubIndex = index, RequiredBodyGroups = { [position[2]] = 1 } } )
-	end
-	for index, group in ipairs( { "CF_L", "CF_R", "CR_L", "CR_R" } ) do
-		add( group, { "Corner", MeshSubIndex = index, RequiredBodyGroups = { ["corners"] = 0 } } )
-	end
-	add( "AlleyLeft", { "LR11", MeshSubIndex = 1, RequiredBodyGroups = { ["alleys"] = 0 } } )
-	add( "AlleyRight", { "LR11", MeshSubIndex = 2, RequiredBodyGroups = { ["alleys"] = 0 } } )
-	add( "TakedownLeft", { "LR11", MeshSubIndex = 3, RequiredBodyGroups = { ["takedowns"] = 0 } } )
-	add( "TakedownRight", { "LR11", MeshSubIndex = 4, RequiredBodyGroups = { ["takedowns"] = 0 } } )
-
-	-- The projected lights, 0.05" in front of the LR11s' lenses at the modules' height
-	-- (MODULE_Z in build_justice.py): inches from the bar's middle, its end barEnd
-	-- inches out
-	local function at( x, y, z ) return Vector( x, y, z ) * UNITS end
-	local barEnd = 22 + centers * 6.125 / 2
-	local height = 1.38
-	add( "TakedownLeftIllum", { "Illumination", at( 5.7, barEnd - 6.55, height ), Angle( 0, -90, 0 ), RequiredBodyGroups = { ["takedowns"] = 0 } } )
-	add( "TakedownRightIllum", { "Illumination", at( 5.7, -( barEnd - 6.55 ), height ), Angle( 0, -90, 0 ), RequiredBodyGroups = { ["takedowns"] = 0 } } )
-	add( "AlleyLeftIllum", { "Illumination", at( 0, barEnd - 0.33, height ), Angle( 0, 0, 0 ), RequiredBodyGroups = { ["alleys"] = 0 } } )
-	add( "AlleyRightIllum", { "Illumination", at( 0, -( barEnd - 0.33 ), height ), Angle( 0, 180, 0 ), RequiredBodyGroups = { ["alleys"] = 0 } } )
-
-	COMPONENT.Elements = elements
-	COMPONENT.ElementGroups = groups
-
-	local center = CENTER_MODULES[centers]
-	local frontLeft, frontRight = { "FO_L", "FM_L", "FI_L" }, { "FO_R", "FM_R", "FI_R" }
-	local rearLeft, rearRight = { "RO_L", "RM_L", "RI_L" }, { "RO_R", "RM_R", "RI_R" }
-
-	COMPONENT.StateMap = "[1] " .. list( frontLeft, "CF_L" ) .. " [2] " .. list( frontRight, "CF_R" )
-		.. " [3] " .. list( rearLeft, "CR_L" ) .. " [4] " .. list( rearRight, "CR_R" )
-	if ( centers > 0 ) then
-		COMPONENT.StateMap = COMPONENT.StateMap .. " [5] " .. list( center.Front ) .. " [6] " .. list( center.Rear )
-	end
-
-	-- Each half of the bar's warning lights
-	local left = list( frontLeft, rearLeft, "CF_L CR_L", center.FrontLeft, center.RearLeft )
-	local right = list( frontRight, rearRight, "CF_R CR_R", center.FrontRight, center.RearRight )
-	local lr11 = "AlleyLeft AlleyRight TakedownLeft TakedownRight"
-
-	-- The rear modules for the traffic advisor: six steps from the right end to the
-	-- left, and the inner, middle and outer pairs
-	local sweep = { "RO_R", "RM_R", list( "RI_R", center.RearRight ), list( "RI_L", center.RearLeft ), "RM_L", "RO_L" }
-	local inner, middle, outer = list( "RI_L RI_R", center.Rear ), "RM_L RM_R", "RO_L RO_R"
-
-	local traffic = { sweep[1], sweep[2], sweep[3], sweep[4], sweep[5], sweep[6], inner, middle, outer }
-	local fill = {}
-	for i = 1, 6 do
-		fill[i] = "[A] " .. list( unpack( sweep, 1, i ) )
-		fill[6 + i] = "[A] " .. list( unpack( sweep, 7 - i, 6 ) )
-	end
-	fill[13] = "[A] " .. inner
-	fill[14] = "[A] " .. list( inner, middle )
-	fill[15] = "[A] " .. list( inner, middle, outer )
-
-	COMPONENT.Segments = {
-		All = {
-			Frames = {
-				[1] = list( left, right ) .. " [W] " .. lr11,
-				[2] = left,
-				[3] = right,
-			},
-			Sequences = {
-				["ON"] = { 1 },
-				["SINGLE_FLASH"] = sequence():Alternate( 2, 3, 8 ),
-				["DOUBLE_FLASH"] = sequence():DoubleFlash( 2, 3 ),
-				["TRIPLE_FLASH"] = sequence():TripleFlash( 2, 3 ),
-			}
-		},
-		Takedown = {
-			Frames = {
-				[1] = "[W] TakedownLeft",
-				[2] = "[W] TakedownRight",
-				[3] = "[W] TakedownLeft TakedownRight TakedownLeftIllum TakedownRightIllum"
-			},
-			Sequences = {
-				["ALT"] = sequence():Alternate( 1, 2, 7 ),
-				["ALT2"] = sequence():Alternate( 1, 2, 7 ):Do( 4 ):Alternate( 1, 2, 3 ):Do( 8 ),
-				["TRIPLE_FLASH"] = sequence():TripleFlash( 1, 2 ),
-				["ILLUM"] = { 3 }
-			}
-		},
-		Alley = {
-			Frames = {
-				[1] = "[W] AlleyLeft",
-				[2] = "[W] AlleyRight",
-			},
-			Sequences = {
-				["ALT"] = sequence():Alternate( 1, 2, 7 ),
-				["TRIPLE_FLASH"] = sequence():TripleFlash( 1, 2 ),
-				["DOUBLE_FLASH"] = sequence():DoubleFlash( 1, 2 ),
-			}
-		},
-		AlleyLeft = {
-			Frames = {
-				[1] = "[W] AlleyLeft",
-				[2] = "[W] AlleyLeft AlleyLeftIllum"
-			},
-			Sequences = {
-				["ON"] = { 1 },
-				["ILLUM"] = { 2 }
-			}
-		},
-		AlleyRight = {
-			Frames = {
-				[1] = "[W] AlleyRight",
-				[2] = "[W] AlleyRight AlleyRightIllum"
-			},
-			Sequences = {
-				["ON"] = { 1 },
-				["ILLUM"] = { 2 }
-			}
-		},
-		Marker = {
-			Frames = {
-				[1] = "CF_L CF_R CR_L CR_R",
-			},
-			Sequences = {
-				["CORNER"] = { 1 },
-			}
-		},
-		Traffic = {
-			Frames = traffic,
-			Sequences = {
-				["LEFT"] = sequence():Sequential( 1, 6 ):Stretch( 2 ):Hold( 1 ):Alternate( 0, 6, 4 ):Do( 2 ):Off( 1 ),
-				["RIGHT"] = sequence():Sequential( 6, 1 ):Stretch( 2 ):Hold( 1 ):Alternate( 0, 1, 4 ):Do( 2 ):Off( 1 ),
-				["CENOUT"] = sequence():Sequential( 7, 9 ):Stretch( 3 ):Hold( 1 ):Alternate( 0, 9, 4 ):Do( 2 ):Off( 1 ),
-			}
-		},
-		AmberTrafficFill = {
-			Frames = fill,
-			Sequences = {
-				["LEFT"] = sequence():Sequential( 1, 6 ):Add( 5, 6, 5, 6, 5, 6 ):Off( 1 ):StretchAll( 3 ),
-				["RIGHT"] = sequence():Sequential( 7, 12 ):Add( 11, 12, 11, 12, 11, 12 ):Off( 1 ):StretchAll( 3 ),
-				["CENOUT"] = sequence():Sequential( 13, 15 ):Add( 14, 15, 14, 15 ):Off( 1 ):StretchAll( 4 ),
-			}
-		},
-		FrontCut = {
-			Frames = {
-				[1] = "[OFF] " .. list( frontLeft, frontRight, center.Front, "CF_L CF_R TakedownLeft TakedownRight TakedownLeftIllum TakedownRightIllum" ),
-			},
-			Sequences = {
-				["CUT"] = { 1 },
-			}
-		},
-		RearCut = {
-			Frames = {
-				[1] = "[OFF] " .. list( rearLeft, rearRight, center.Rear, "CR_L CR_R" ),
-			},
-			Sequences = {
-				["CUT"] = { 1 },
-			}
-		},
-		Rear = {
-			Frames = {
-				[1] = list( rearLeft, "CR_L", center.RearLeft ),
-				[2] = list( rearRight, "CR_R", center.RearRight ),
-				[3] = list( rearLeft, rearRight, "CR_L CR_R", center.Rear ),
-			},
-			Sequences = {
-				["ON"] = { 3 },
-				["TRIPLE_FLASH"] = sequence():TripleFlash( 1, 2 ),
-			}
-		},
-	}
-
-	COMPONENT.Patterns = {
-		["ALT_W"] = {
-			{ "All", "TRIPLE_FLASH" },
-			{ "Takedown", "TRIPLE_FLASH" },
-			{ "Alley", "TRIPLE_FLASH:180" }
-		},
-		["ALT"] = {
-			{ "All", "TRIPLE_FLASH" },
-		},
-	}
-
-	COMPONENT.Inputs = {
-		["Emergency.Warning"] = {
-			["MODE1"] = {
-				Rear = "TRIPLE_FLASH"
-			},
-			["MODE2"] = {
-				"ALT"
-			},
-			["MODE3"] = {
-				"ALT_W"
-			}
-		},
-		["Emergency.SceneForward"] = {
-			["ON"] = {
-				Takedown = "ILLUM"
-			},
-			["FLOOD"] = {
-				Takedown = "ILLUM"
-			}
-		},
-		["Emergency.SceneLeft"] = {
-			["ON"] = {
-				AlleyLeft = "ILLUM"
-			},
-		},
-		["Emergency.SceneRight"] = {
-			["ON"] = {
-				AlleyRight = "ILLUM"
-			}
-		},
-		["Emergency.Marker"] = {
-			["ON"] = {
-				Marker = "CORNER"
-			}
-		},
-		["Emergency.Directional"] = {
-			["LEFT"] = {
-				Traffic = "LEFT"
-			},
-			["RIGHT"] = {
-				Traffic = "RIGHT"
-			},
-			["CENOUT"] = {
-				Traffic = "CENOUT"
-			}
-		},
-		["Emergency.Cut"] = {
-			["FRONT"] = { FrontCut = "CUT" },
-			["REAR"] = { RearCut = "CUT" },
-		}
-	}
-
-	Photon2.RegisterComponent( COMPONENT )
-end
-
-registerJustice( 44, 0 )
-registerJustice( 50, 1 )
-registerJustice( 56, 2 )
+Photon2.RegisterComponent( COMPONENT )

@@ -277,17 +277,43 @@ function Photon2.Util.SortedPairs( pTable, Desc )
 	end
 end
 
+-- Splits text into its numbers and what is between them.
+local function getNaturalParts( text )
+	local parts = {}
+	for other, digits in string.gmatch( text, "(%D*)(%d*)" ) do
+		if ( other ~= "" ) then parts[#parts+1] = other end
+		if ( digits ~= "" ) then parts[#parts+1] = tonumber( digits ) end
+	end
+	return parts
+end
+
+-- Compares text with each number in it read as a whole, so "FLASH_2" comes before "FLASH_10".
+---@param a any
+---@param b any
+---@return boolean isLess
+function Photon2.Util.NaturalLess( a, b )
+	a, b = tostring( a ), tostring( b )
+	local partsA, partsB = getNaturalParts( a ), getNaturalParts( b )
+	for i = 1, math.min( #partsA, #partsB ) do
+		local partA, partB = partsA[i], partsB[i]
+		if ( partA ~= partB ) then
+			if ( isnumber( partA ) ~= isnumber( partB ) ) then return isnumber( partA ) end
+			return partA < partB
+		end
+	end
+	if ( #partsA ~= #partsB ) then return #partsA < #partsB end
+	-- The same except for leading zeros
+	return a < b
+end
+
+-- Iterates a table by its keys as text, in natural order (see NaturalLess).
 function Photon2.Util.SortedPairsToString( pTable, Desc )
 	local keys = getKeys( pTable )
 
 	if ( Desc ) then
-		table.sort( keys, function( a, b )
-			return tostring( a ) > tostring( b )
-		end )
+		table.sort( keys, function( a, b ) return Photon2.Util.NaturalLess( b, a ) end )
 	else
-		table.sort( keys, function( a, b )
-			return tostring( a ) < tostring( b )
-		end )
+		table.sort( keys, Photon2.Util.NaturalLess )
 	end
 
 	local i, key

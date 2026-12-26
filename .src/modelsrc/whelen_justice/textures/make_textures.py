@@ -1,33 +1,28 @@
 """
 Builds the Whelen Justice's textures into materials/schmal/photon/whelen_justice/:
 
-	detail.vtf, detail_nm.vtf          from detail.png (the normal map from its shading)
+	detail.vtf, detail_nm.vtf          from detail.png (the normal map from its shading), with the
+	                                   metals drawn into its free space (FINISHES)
+	detail_exp.vtf                     how each of its parts shines (FINISHES)
 	lens.vtf, lens_nm.vtf              from lens_pattern.png: the dome tops and their ribs
 	lens_wall.vtf, lens_wall_nm.vtf    drawn here: the dome walls (see WALL_V in ../build_justice.py)
 	lens_cap.vtf, lens_cap_nm.vtf      drawn here: the frosted caps under the dome tops (CAP_V)
 	optic.vtf, optic_nm.vtf            drawn here: the linear modules' fluted rods
 	con3_lens.vtf, con3_lens_nm.vtf    drawn here: the Con-3s' fluted lenses
 	clear.vtf                          drawn here: the look of the plain clear moldings (the LR11s' optics)
-	reflector.vtf, reflector_nm.vtf    drawn here: the modules' chrome reflectors
 
-detail.png and lens_pattern.png are the justice_detail and justice_lens_pattern
-frames of the Justice page in Figma, exported at 1x. The model's UVs point at
-their regions (DETAIL and LENS_* in ../build_justice.py), so redraw inside a
-region rather than moving it.
+The model's UVs point at regions of detail.png and lens_pattern.png (DETAIL and LENS_* in
+../build_justice.py), so redraw inside a region rather than moving it.
 
-The clear parts follow the house lens (schmal/photon/fedsig_valor/lens), a dark
-tint with its shine coming from the materials' phong, rim light and env map, but
-the dome's tint is darker and clearer. Source blends the shine by the alpha too,
-so more alpha alone brightens the reflections: change the shine in lens.vmt and
-lens_wall.vmt along with it. The normal maps' green points down the image, as
-Source reads it.
+Source blends the shine of the clear parts by their alpha too, so more alpha also brightens
+the reflections: change the shine in lens.vmt and lens_wall.vmt along with it. The normal
+maps' green points down the image, as Source reads it.
 
-The dome walls follow photos of the domes: the rounded ends are fluted up their
-whole height, wide flutes meeting in sharp valleys; the long sides are plain but
-for a comb of short teeth hanging under the roll and an upright rib in the middle
-of every 6" (each center section has one in its middle). Every ridge (a flute's
-crest, a tooth, a rib) is painted lighter and more opaque than the clear round it,
-which shows it more than its shading alone does.
+One material, detail, draws every opaque part but the black base, so what makes a
+part metal or plastic is in its textures, by region: detail.vtf's alpha is how much
+it reflects (the env map), detail_nm.vtf's how much it shines (the phong), and
+detail_exp.vtf holds the shine's exponent (red), how much the part's own color tints
+it (green) and its rim light (alpha). The numbers are in FINISHES.
 
 Needs numpy, Pillow and VTFCmd (from VTFEdit): set VTFCMD to it, or have it on
 PATH or in one of VTFCMD_DIRS.
@@ -56,22 +51,22 @@ ADDON = os.path.normpath( os.path.join( HERE, "..", "..", "..", ".." ) )
 OUT = os.path.join( ADDON, "materials", "schmal", "photon", "whelen_justice" )
 VTFCMD_DIRS = ( r"C:\Program Files\VMT Editor", r"C:\Program Files\VTFEdit", r"C:\Program Files (x86)\Nem's Tools\VTFEdit\x64" )
 
-# Clear plastic: ( gray, alpha ). The house lens is 27 gray at 126; the dome is darker
-# and clearer.
+# Clear plastic: ( gray, alpha )
 CLEAR = ( 20.0, 109.0 )
 
-# Dome tops (lens): a rib is lighter and more opaque than the clear, so it stands out
-RIB = ( 86.0, 192.0 )
-RIB_SLOPE = 3.0             # steepness of a rib's sides in the normal map
+# Dome tops (lens): a thin pale skin over the frost of the caps under them.
+TOP = ( 60.0, 44.0 )
+RIB = ( 150.0, 72.0 )
+RIB_SLOPE = 1.0             # steepness of a rib's sides in the normal map
 
-# Dome caps (lens_cap): a frosted sheet under each dome's top (see CAP_V in
-# ../build_justice.py), duller and more opaque than the clear, with a bevel round it
+# Dome caps (lens_cap): a sheet of frosted glass under each dome's top (see CAP_V in
+# ../build_justice.py), with a bevel round it. What is inside shows as soft shapes.
 CAP_SIZE = 256
-CAP_FROST = ( 56.0, 134.0 )     # the fill's gray and alpha
-CAP_CLOUD = ( 5.0, 9.0 )        # how much they wander, as soft clouds
-CAP_BEVEL_LIGHT = ( 132.0, 205.0 )  # the bevel's outer edge, catching the light
-CAP_BEVEL_FACE = ( 86.0, 160.0 )    # its face, at the top of its slope
-CAP_BEVEL_DARK = ( 26.0, 170.0 )    # the shadow line along its inner edge
+CAP_FROST = ( 122.0, 206.0 )    # the fill's gray and alpha
+CAP_CLOUD = ( 6.0, 7.0 )        # how much they wander, as soft clouds
+CAP_BEVEL_LIGHT = ( 176.0, 222.0 )  # the bevel's outer edge, catching the light
+CAP_BEVEL_FACE = ( 150.0, 214.0 )   # its face, at the top of its slope
+CAP_BEVEL_DARK = ( 98.0, 212.0 )    # the shadow line along its inner edge
 CAP_BEVEL_TILT = 38.0           # degrees its face leans outward
 
 # Dome walls (lens_wall): WALL_SIZE[0] across a tile, the two walls one over the other
@@ -120,6 +115,19 @@ REFLECTOR_THROAT = 0.3      # how much darker the back is than the mouth
 # detail_nm: slope per step of detail.png's shading, after a blur of DETAIL_BLUR pixels
 DETAIL_SLOPE = 1.6
 DETAIL_BLUR = 0.8
+
+# How the parts on the detail sheet look: their gray (the reflectors' is what their own
+# drawing is multiplied by), and, times detail.vmt's settings, their reflections, their
+# shine, its exponent, how much their color tints it, and their rim light. "" is
+# everything detail.png draws.
+FINISHES = {
+	"": ( None, 0.0, 0.556, 12.0, 0.0, 0.0 ),
+	"chrome": ( 84.0, 1.0, 0.778, 1.0, 1.0, 0.6 ),
+	"aluminum": ( 182.0, 0.0, 0.0, 1.0, 1.0, 1.0 ),
+	"reflector": ( 92.0, 0.875, 1.0, 1.0, 1.0, 0.6 ),
+}
+EXP_SIZE = 256              # detail_exp.vtf
+GUTTER = 8                  # pixels a finish is carried past its region, for the mipmaps
 
 
 def smoothstep( e0, e1, x ):
@@ -170,7 +178,7 @@ def lens():
 	"""The dome tops: the ribs drawn white in lens_pattern.png."""
 	pattern = load_gray( "lens_pattern.png" )
 	rib = blur( pattern, 0.6 )
-	color = rgba( CLEAR[0] + ( RIB[0] - CLEAR[0] ) * rib, CLEAR[1] + ( RIB[1] - CLEAR[1] ) * rib )
+	color = rgba( TOP[0] + ( RIB[0] - TOP[0] ) * rib, TOP[1] + ( RIB[1] - TOP[1] ) * rib )
 	return color, height_normals( blur( pattern, 1.2 ), RIB_SLOPE )
 
 
@@ -356,6 +364,40 @@ def detail_normals( pixels ):
 	return height_normals( blur( gray, DETAIL_BLUR ), DETAIL_SLOPE )
 
 
+def detail():
+	"""The detail sheet: its color with its reflections, its normals with its shine, and
+	how that shine looks (see FINISHES)."""
+	color = np.asarray( Image.open( os.path.join( HERE, "detail.png" ) ).convert( "RGB" ) )
+	normals = detail_normals( color ).copy()
+	color = color.copy()
+	n = bj.DETAIL_SIZE
+	# Reflections, shine, exponent, tint and rim light
+	values = np.empty( ( n, n, 5 ) )
+	values[:] = FINISHES[""][1:]
+	for name, ( gray, *look ) in FINISHES.items():
+		if not name:
+			continue
+		x0, y0, x1, y1 = bj.DETAIL[name]
+		area = ( slice( y0 - GUTTER, y1 + GUTTER ), slice( x0 - GUTTER, x1 + GUTTER ) )
+		values[area] = look
+		if name == "reflector":
+			# It closes on itself round the reflector, so its sides carry on into each other
+			drawn, bumps = reflector()
+			pad = lambda a: np.pad( np.pad( a, ( ( 0, 0 ), ( GUTTER, GUTTER ), ( 0, 0 ) ), mode = "wrap" ), ( ( GUTTER, GUTTER ), ( 0, 0 ), ( 0, 0 ) ), mode = "edge" )
+			color[area] = np.round( pad( drawn ) * ( gray / 255.0 ) )
+			normals[area] = pad( bumps )
+		else:
+			color[area] = round( gray )
+			normals[area] = ( 128, 128, 255 )
+	byte = lambda a: np.clip( np.round( a * 255 ), 0, 255 ).astype( np.uint8 )
+	reflects, shines, exponent, tint, rim = np.moveaxis( values, -1, 0 )
+	k = n // EXP_SIZE
+	small = lambda a: byte( a.reshape( EXP_SIZE, k, EXP_SIZE, k ).mean( axis = ( 1, 3 ) ) )
+	# Source reads an exponent of 1 to 150 from the red channel
+	look = np.dstack( ( small( ( exponent - 1 ) / 149 ), small( tint ), small( np.zeros_like( tint ) ), small( rim ) ) )
+	return np.dstack( ( color, byte( reflects ) ) ), np.dstack( ( normals, byte( shines ) ) ), look
+
+
 def find_vtfcmd():
 	exe = os.environ.get( "VTFCMD" ) or shutil.which( "VTFCmd" )
 	for folder in VTFCMD_DIRS:
@@ -369,8 +411,8 @@ def find_vtfcmd():
 def main():
 	exe = find_vtfcmd()
 	os.makedirs( OUT, exist_ok = True )
-	detail = np.asarray( Image.open( os.path.join( HERE, "detail.png" ) ).convert( "RGB" ) )
-	textures = [ ( "detail", detail, () ), ( "detail_nm", detail_normals( detail ), ( "NORMAL", ) ) ]
+	color, normals, look = detail()
+	textures = [ ( "detail", color, () ), ( "detail_nm", normals, ( "NORMAL", ) ), ( "detail_exp", look, () ) ]
 	for name, ( color, nm ), flags in (
 		( "lens", lens(), () ),
 		( "lens_cap", lens_cap(), ( "CLAMPT", ) ),
@@ -378,7 +420,6 @@ def main():
 		( "optic", optic(), () ),
 		( "con3_lens", con3_lens(), ( "CLAMPS", "CLAMPT" ) ),
 		( "clear", clear(), ( "CLAMPT", ) ),
-		( "reflector", reflector(), ( "CLAMPT", ) ),
 	):
 		textures.append( ( name, color, flags ) )
 		if nm is not None:

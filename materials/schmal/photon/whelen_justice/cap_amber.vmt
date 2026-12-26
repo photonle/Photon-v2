@@ -1,0 +1,10 @@
+"patch"
+{
+	// The frost under an amber dome's top. It is colored itself, as the light of a flashlight or a
+	// projected sun is added after the dome's tint, and would show white frost.
+	"include"	"materials/schmal/photon/whelen_justice/lens_cap.vmt"
+	"insert"
+	{
+		"$color2"	"[.90 .40 .04]"
+	}
+}

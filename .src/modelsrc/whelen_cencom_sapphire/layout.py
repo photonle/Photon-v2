@@ -147,13 +147,14 @@ CELL_MARGIN = 3         # every design keeps at least this many black pixels at 
 
 # Every design in the sheet, row-major from its first cell: the one place a name is
 # tied to a cell. To add one, draw it in the next free cell, add its name here, and
-# run textures/make_textures.py.
+# run textures/make_textures.py. The names are also file names, so "aux" can't be one:
+# Windows reserves it.
 STICKERS = [
 	"stby", "rad", "hf", "wail", "yelp", "pier", "man", "horn",
 	"arrows", "flash", "cruise", "blank", "take_down", "left_alley", "right_alley", "all",
 	"unlock", "gun_lock", "trunk", "low", "hi_lo", "td_flash", "pursuit", "low_power",
 	"override", "emerg", "pre_empt", "fr_rr_flash", "corner", "front_ltbar", "rear_ltbar", "rear_strobe",
-	"aux", "side_led", "grille_led", "rear_led", "patt", "light_bar", "red", "white",
+	"auxiliary", "side_led", "grille_led", "rear_led", "patt", "light_bar", "red", "white",
 	"white_cut", "front_cut", "rear_cut", "flood", "dim", "left_arrow", "right_arrow", "k9",
 ]
 

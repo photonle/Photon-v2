@@ -156,11 +156,6 @@ function PANEL:SetupRenderOptions()
 	} )
 	form:AddParagraph( "Your shader selection will determine which settings are available below." )
 	-- Only the settings of the bloom shader in use are shown.
-	-- local shaderOptionsSection = form:BeginSection()
-	-- form:AddDivider()
-	-- form:CreateCheckBoxProperty( { "ph2_bloom_shader_refract", "Bool" }, "Draw Refractive", true, { Descriptor = "Draw lights through refractive glass" } )
-	-- form:EndSection()
-
 	local legacySection = form:BeginSection()
 	form:AddDivider()
 	form:AddParagraph( "2D Light Options (Legacy)")
@@ -198,7 +193,7 @@ function PANEL:SetupRenderOptions()
 	form:CreateNumericSlider( { "ph2_bloom_shader_levels", "Int" }, "Levels", 0, 1, maxLevels, 0 )
 	form:AddParagraph( "Intensity sets the strength of the glow, and Source Intensity the brightness of the lights themselves. Soft Clip keeps bright lights from washing out at high intensity.\n\nSpread balances a tight glow around each light (lower) against a wide halo (higher). Radius widens each blur step, and Levels sets how far the glow can reach.\n\nColor Bleed shifts the color of very bright light toward its center, as a camera does. Fringe tints the outer edge of the glow.\n\nGraphics Presets do not change these settings." )
 	form:AddButton( "Reset to Default", function()
-		-- The defaults come from the ConVars themselves (cl_convars.lua), so they are not repeated here.
+		-- The defaults come from the ConVars themselves (cl_convars.lua).
 		for _, name in ipairs( {
 			"ph2_bloom_shader_intensity",
 			"ph2_bloom_shader_source",
@@ -213,6 +208,9 @@ function PANEL:SetupRenderOptions()
 			convar:SetString( convar:GetDefault() )
 		end
 	end )
+	form:AddDivider()
+	form:CreateCheckBoxProperty( { "ph2_bloom_shader_refract", "Bool" }, "Lens Refraction", true, { Descriptor = "Draw lights through refractive lenses" } )
+	form:AddParagraph( "Lens Refraction draws lights through the refractive lenses that some components have, so the lens shapes and tints their glow. Turning it off is slightly faster." )
 	form:EndSection()
 
 	-- Follows the ConVar rather than the combo box, so the menu bar toggle and the console

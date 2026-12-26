@@ -346,11 +346,6 @@ VEHICLE.Equipment = {
 						Angles = Angle( 5, 0, -2 ),
 						Scale = 0.5,
 						RenderGroup = RENDERGROUP_BOTH,
-						Elements = {
-							-- The angle of the 2D light is manually adjusted to face outward instead of up, giving a better effect
-							-- as to be one notch above completely and utterly useless.
-							[3] = { "Mid", Vector( 0, 0, 1.2 ), Angle( -45, 45, 0 ) },
-						},
 						Segments = {
 							WSP = {
 								Frames = { [1] = "[W] Light"},
@@ -377,11 +372,6 @@ VEHICLE.Equipment = {
 						Inherit = "@undercover",
 						Position = Vector( 28, 93, 29 ),
 						Angles = Angle( -5, 0, -2 ),
-						Elements = {
-							-- Same story as above, but mirrored because I couldn't be bothered to spend 45 seconds
-							-- to just change the component angles
-							[3] = { "Mid", Vector( 0, 0, 1.2 ), Angle( -45, -45, 0 ) },
-						},
 						Inputs = {
 							["Emergency.Warning"] = {
 								["MODE3"] = { WSP = "DOUBLE_FLASH:180" }

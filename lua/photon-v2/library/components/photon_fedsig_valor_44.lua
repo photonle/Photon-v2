@@ -13,19 +13,12 @@ COMPONENT.Title = [[Federal Signal Valor (44")]]
 COMPONENT.Category = "Lightbar"
 COMPONENT.Model = "models/schmal/fedsig_valor_44.mdl"
 
---[[
-	Lights (source: .src/modelsrc/fedsig_valor)
-		The warning lights are meshes from models/schmal/fedsig_valor_44_lights.mdl,
-		one per module: a liner of the module's reflector and of the ceiling, floor
-		and side walls of the box in front of it, taken from the bar's model and set
-		just inside it. Lit, a liner is drawn opaque in the light's color with a
-		texture rendered from a simulation of the module (LEDs in the ceiling shining
-		down on the fluted reflector), so the module looks right from any side. The
-		meshes are modeled in place, so their elements take no position or angle, and
-		they scale with the bar. An element's MeshSubIndex is its own number. That
-		model is generated from the bar's; when the bar's modules change, generate it
-		again.
---]]
+-- Light meshes: models/schmal/fedsig_valor_44_lights.mdl (source: .src/modelsrc/fedsig_valor)
+-- They are modeled in place on the bar, so elements take no position or angle. An element's
+-- MeshSubIndex is its own number.
+
+-- HotFeet meshes: models/schmal/light_optics.mdl (source: .src/modelsrc/light_optics)
+-- An element's position is the middle of the light's front. It faces +X at Angle( 0, 0, 0 ).
 
 COMPONENT.Preview = {
 	Position = Vector( 0, 0, -0.5 ),
@@ -67,14 +60,24 @@ COMPONENT.DefineOptions = {
 	},
 }
 
--- What the light meshes are drawn with: opaque over the chrome they cover, in the
--- light's color. The Valor and Integrity bars share the material.
+-- Shared by name between the Valor, Integrity, Legend, XStream, ILS and SignalMaster.
 local moduleEmissive = PhotonMaterial.New({
 	Name = "photon_fedsig_valor_module_lit",
 	Shader = "UnlitGeneric",
 	Mipmaps = true,
 	Parameters = {
 		["$basetexture"] = "photon/lights/fs_valor_mesh.png",
+		["$translucent"] = 0,
+		["$nocull"] = 1,
+		["$additive"] = 0
+	}
+}).MaterialName
+local impaxxEmissive = PhotonMaterial.New({
+	Name = "photon_fedsig_impaxx_lit",
+	Shader = "UnlitGeneric",
+	Mipmaps = true,
+	Parameters = {
+		["$basetexture"] = "photon/lights/fs_impaxx_mesh.png",
 		["$translucent"] = 0,
 		["$nocull"] = 1,
 		["$additive"] = 0
@@ -87,23 +90,11 @@ COMPONENT.Templates = {
 			Model = "models/schmal/fedsig_valor_44_lights.mdl",
 			MeshName = "schmal/photon/fedsig_integrity/light_module",
 			DrawMaterial = moduleEmissive
-		}
-	},
-	["2D"] = {
+		},
 		HotFoot = {
-			-- Detail = PhotonMaterial.GenerateLightQuad("photon/lights/visionslr_sm_shape.png").MaterialName,
-			Detail = PhotonMaterial.GenerateLightQuad("photon/lights/visionslr_sm_detail.png").MaterialName,
-			Shape = PhotonMaterial.GenerateLightQuad("photon/lights/visionslr_sm_shape.png").MaterialName,
-			Width = 5,
-			Height = 5/2,
-			Scale = 1,
-			States = {
-				DW = { Inherit = "W", Intensity = 0.4 }
-			},
-			-- RequiredBodyGroups = {
-				-- Requires HotFeet body-group
-				-- [2] = 0
-			-- }
+			Model = "models/schmal/light_optics.mdl",
+			MeshName = "schmal/photon/light_optics/fedsig_impaxx",
+			DrawMaterial = impaxxEmissive
 		}
 	},
 	["Projected"] = {
@@ -156,11 +147,11 @@ COMPONENT.Elements = {
 	[23] = { "Primary", MeshSubIndex = 23 },
 	[24] = { "Primary", MeshSubIndex = 24 },
 
-	[25] = { "HotFoot", Vector( 0, -1.6, 0 ), Angle( 0, 180, 0 ), BoneParent = "valor_44_hootfoot_fwd_left", RequiredBodyGroups = { ["forward_hotfeet"] = 0 } },
-	[26] = { "HotFoot", Vector( 0, -1.6, 0 ), Angle( 0, 180, 0 ), BoneParent = "valor_44_hootfoot_fwd_right", RequiredBodyGroups = { ["forward_hotfeet"] = 0 } },
+	[25] = { "HotFoot", Vector( 0, -1.609, -0.084 ), Angle( 0, -90, 0 ), Scale = 0.894, BoneParent = "valor_44_hootfoot_fwd_left", RequiredBodyGroups = { ["forward_hotfeet"] = 0 } },
+	[26] = { "HotFoot", Vector( 0, -1.609, -0.084 ), Angle( 0, -90, 0 ), Scale = 0.894, BoneParent = "valor_44_hootfoot_fwd_right", RequiredBodyGroups = { ["forward_hotfeet"] = 0 } },
 
-	[27] = { "HotFoot", Vector( 1.62, -0.1, -.35 ), Angle( 0, -95.4, 0 ), BoneParent = "valor_44_hootfoot_alley_left", Width = 4.7, RequiredBodyGroups = { ["alley_hotfeet"] = 0 } },
-	[28] = { "HotFoot", Vector( 1.62, -0.1, -.35 ), Angle( 0, -95.4, 0 ), BoneParent = "valor_44_hootfoot_alley_right", Width = 4.7, RequiredBodyGroups = { ["alley_hotfeet"] = 0 } },
+	[27] = { "HotFoot", Vector( 1.606, -0.112, -0.394 ), Angle( 0, -5.3, 0 ), Scale = Vector( 0.953, 0.838, 0.892 ), BoneParent = "valor_44_hootfoot_alley_left", RequiredBodyGroups = { ["alley_hotfeet"] = 0 } },
+	[28] = { "HotFoot", Vector( 1.606, -0.112, -0.394 ), Angle( 0, -5.3, 0 ), Scale = Vector( 0.953, 0.838, 0.892 ), BoneParent = "valor_44_hootfoot_alley_right", RequiredBodyGroups = { ["alley_hotfeet"] = 0 } },
 
 	[29] = { "TakedownIllumination",  Vector( -0.64, 19.5, 1.2 ), Angle( 0, -90, 0 ) },
 	[30] = { "TakedownIllumination",  Vector( -0.64, -19.5, 1.2 ), Angle( 0, -90, 0 ) },

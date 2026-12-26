@@ -12,39 +12,51 @@ COMPONENT.Title = [[Code 3 RX2700 (47")]]
 COMPONENT.Category = "Lightbar"
 COMPONENT.Model = "models/schmal/code3_rx2700_47.mdl"
 
+-- Light meshes: models/schmal/code3_rx2700_47_lights.mdl (source: .src/modelsrc/light_optics)
+-- They are modeled in place on the bar, so elements take no position or angle. A Torus light's
+-- MeshSubIndex is its element's number. Takedowns and alleys count from 1.
+
 COMPONENT.Preview = {
 	Position = Vector( 0, 0, -0.5 ),
 	Angles = Angle( 0, 180, 0 ),
 	Zoom = 1.2
 }
 
-local w = 7.1
-local h = w/2
+local torusEmissive = PhotonMaterial.New({
+	Name = "photon_code3_torus_lit",
+	Shader = "UnlitGeneric",
+	Mipmaps = true,
+	Parameters = {
+		["$basetexture"] = "photon/lights/code3_torus_mesh.png",
+		["$translucent"] = 0,
+		["$nocull"] = 1,
+		["$additive"] = 0
+	}
+}).MaterialName
+local boardEmissive = PhotonMaterial.New({
+	Name = "photon_code3_rx2700_board_lit",
+	Shader = "UnlitGeneric",
+	Mipmaps = true,
+	Parameters = {
+		["$basetexture"] = "photon/lights/code3_board_mesh.png",
+		["$translucent"] = 0,
+		["$nocull"] = 1,
+		["$additive"] = 0
+	}
+}).MaterialName
 
 COMPONENT.Templates = {
-	["2D"] = {
-		["Half"] = {
-			Shape = PhotonMaterial.GenerateLightQuad("photon/lights/rx2700_half_shape.png").MaterialName,
-			Detail = PhotonMaterial.GenerateLightQuad("photon/lights/rx2700_half_detail.png").MaterialName,
-			Width = w/2,
-			Height = h,
-			Scale = 1.6,
-			Ratio = 1
-		},
+	["Mesh"] = {
 		["Linear"] = {
-			Shape = PhotonMaterial.GenerateLightQuad("photon/lights/rx2700_linear_shape.png").MaterialName,
-			Detail = PhotonMaterial.GenerateLightQuad("photon/lights/rx2700_linear_detail.png").MaterialName,
-			Width = w,
-			Height = h,
-			Scale = 1.8,
-			Ratio = 1.5
+			Model = "models/schmal/code3_rx2700_47_lights.mdl",
+			MeshName = "schmal/photon/light_optics/code3_torus",
+			DrawMaterial = torusEmissive
 		},
 		["Takedown"] = {
-			Shape = PhotonMaterial.GenerateLightQuad("photon/lights/rx2700_takedown_shape.png").MaterialName,
-			Detail = PhotonMaterial.GenerateLightQuad("photon/lights/rx2700_takedown_shape.png").MaterialName,
-			Width = 2,
-			Height = 2,
-			Scale = 2,
+			Model = "models/schmal/code3_rx2700_47_lights.mdl",
+			MeshName = "schmal/photon/light_optics/code3_board",
+			DrawMaterial = boardEmissive,
+			Brightness = 3
 		}
 	},
 	["Projected"] = {
@@ -123,35 +135,35 @@ COMPONENT.States = {
 COMPONENT.StateMap = "[1] 1 3 5 7 9 11 13 15 [2] 2 4 6 8 10 12 14 16 [W] 17 18 19 20 21 22 23"
 
 COMPONENT.Elements = {
-	[1] = { "Half", Vector( 6.62, 1.75, -1.36 ), Angle( 0, -90, 180 ) },
-	[2] = { "Half", Vector( 6.62, -1.75, -1.36 ), Angle( 0, -90, 0 ) },
+	[1] = { "Linear", MeshSubIndex = 1 },
+	[2] = { "Linear", MeshSubIndex = 2 },
 
-	[3] = { "Linear", Vector( 6.62, 10, -1.36 ), Angle( 0, -90, 0 ) },
-	[4] = { "Linear", Vector( 6.62, -10, -1.36 ), Angle( 0, -90, 0 ) },
+	[3] = { "Linear", MeshSubIndex = 3 },
+	[4] = { "Linear", MeshSubIndex = 4 },
 
-	[5] = { "Linear", Vector( 6.62, 16.85, -1.36 ), Angle( 0, -90, 0 ) },
-	[6] = { "Linear", Vector( 6.62, -16.85, -1.36 ), Angle( 0, -90, 0 ) },
+	[5] = { "Linear", MeshSubIndex = 5 },
+	[6] = { "Linear", MeshSubIndex = 6 },
 
-	[7] = { "Linear", Vector( 4.25, 23.6, -1.36 ), Angle( 0, -90 + 45, 0 ) },
-	[8] = { "Linear", Vector( 4.25, -23.6, -1.36 ), Angle( 0, -90 - 45, 0 ) },
+	[7] = { "Linear", MeshSubIndex = 7 },
+	[8] = { "Linear", MeshSubIndex = 8 },
 
-	[9] = { "Linear", Vector( -4.25, 23.6, -1.36 ), Angle( 0, 90 - 45, 0 ) },
-	[10] = { "Linear", Vector( -4.25, -23.6, -1.36 ), Angle( 0, 90 + 45, 0 ) },
+	[9] = { "Linear", MeshSubIndex = 9 },
+	[10] = { "Linear", MeshSubIndex = 10 },
 
-	[11] = { "Linear", Vector( -6.62, 16.85, -1.36 ), Angle( 0, 90, 0 ) },
-	[12] = { "Linear", Vector( -6.62, -16.85, -1.36 ), Angle( 0, 90, 0 ) },
+	[11] = { "Linear", MeshSubIndex = 11 },
+	[12] = { "Linear", MeshSubIndex = 12 },
 
-	[13] = { "Linear", Vector( -6.62, 10, -1.36 ), Angle( 0, 90, 0 ) },
-	[14] = { "Linear", Vector( -6.62, -10, -1.36 ), Angle( 0, 90, 0 ) },
+	[13] = { "Linear", MeshSubIndex = 13 },
+	[14] = { "Linear", MeshSubIndex = 14 },
 
-	[15] = { "Half", Vector( -6.62, 1.75, -1.36 ), Angle( 0, 90, 0 ) },
-	[16] = { "Half", Vector( -6.62, -1.75, -1.36 ), Angle( 0, 90, 180 ) },
+	[15] = { "Linear", MeshSubIndex = 15 },
+	[16] = { "Linear", MeshSubIndex = 16 },
 
-	[17] = { "Takedown", Vector( 5.9, 4.5, -1.35 ), Angle( 0, -90, 0 ) },
-	[18] = { "Takedown", Vector( 5.9, -4.5, -1.35 ), Angle( 0, -90, 0 ) },
+	[17] = { "Takedown", MeshSubIndex = 1 },
+	[18] = { "Takedown", MeshSubIndex = 2 },
 
-	[19] = { "Takedown", Vector( 0, 25, -1.35 ), Angle( 0, 0, 0 ) },
-	[20] = { "Takedown", Vector( 0, -25, -1.35 ), Angle( 0, 180, 0 ) },
+	[19] = { "Takedown", MeshSubIndex = 3 },
+	[20] = { "Takedown", MeshSubIndex = 4 },
 
 	[21] = { "AlleyIllumination", Vector( 0, 25, -1.35 ), Angle( 0, 0, 0 ) },
 	[22] = { "AlleyIllumination", Vector( 0, -25, -1.35 ), Angle( 0, 180, 0 ) },
@@ -416,36 +428,43 @@ COMPONENT.Name = "photon_c3_rx2700_52"
 COMPONENT.Title = "Code 3 RX2700 (52\")"
 COMPONENT.Model = "models/schmal/code3_rx2700_52.mdl"
 
+COMPONENT.Templates = {
+	["Mesh"] = {
+		["Linear"] = { Model = "models/schmal/code3_rx2700_52_lights.mdl" },
+		["Takedown"] = { Model = "models/schmal/code3_rx2700_52_lights.mdl" }
+	}
+}
+
 COMPONENT.Elements = {
-	[1] = { "Linear", Vector( 6.62, 1.75, -1.36 ), Angle( 0, -90, 180 ), RequiredBodyGroups = { ["Middle"] = 1 } },
-	[2] = { "Linear", Vector( 6.62, -1.75, -1.36 ), Angle( 0, -90, 0 ), RequiredBodyGroups = { ["Middle"] = 1 } },
+	[1] = { "Linear", MeshSubIndex = 1, RequiredBodyGroups = { ["Middle"] = 1 } },
+	[2] = { "Linear", MeshSubIndex = 2, RequiredBodyGroups = { ["Middle"] = 1 } },
 
-	[3] = { "Linear", Vector( 6.62, 12.75, -1.36 ), Angle( 0, -90, 0 ) },
-	[4] = { "Linear", Vector( 6.62, -12.75, -1.36 ), Angle( 0, -90, 0 ) },
+	[3] = { "Linear", MeshSubIndex = 3 },
+	[4] = { "Linear", MeshSubIndex = 4 },
 
-	[5] = { "Linear", Vector( 6.62, 19.64, -1.36 ), Angle( 0, -90, 0 ) },
-	[6] = { "Linear", Vector( 6.62, -19.64, -1.36 ), Angle( 0, -90, 0 ) },
+	[5] = { "Linear", MeshSubIndex = 5 },
+	[6] = { "Linear", MeshSubIndex = 6 },
 
-	[7] = { "Linear", Vector( 4.25, 26.4, -1.36 ), Angle( 0, -90 + 45, 0 ) },
-	[8] = { "Linear", Vector( 4.25, -26.4, -1.36 ), Angle( 0, -90 - 45, 0 ) },
+	[7] = { "Linear", MeshSubIndex = 7 },
+	[8] = { "Linear", MeshSubIndex = 8 },
 
-	[9] = { "Linear", Vector( -4.25, 26.4, -1.36 ), Angle( 0, 90 - 45, 0 ) },
-	[10] = { "Linear", Vector( -4.25, -26.4, -1.36 ), Angle( 0, 90 + 45, 0 ) },
+	[9] = { "Linear", MeshSubIndex = 9 },
+	[10] = { "Linear", MeshSubIndex = 10 },
 
-	[11] = { "Linear", Vector( -6.62, 19.64, -1.36 ), Angle( 0, 90, 0 ) },
-	[12] = { "Linear", Vector( -6.62, -19.64, -1.36 ), Angle( 0, 90, 0 ) },
+	[11] = { "Linear", MeshSubIndex = 11 },
+	[12] = { "Linear", MeshSubIndex = 12 },
 
-	[13] = { "Linear", Vector( -6.62, 12.75, -1.36 ), Angle( 0, 90, 0 ) },
-	[14] = { "Linear", Vector( -6.62, -12.75, -1.36 ), Angle( 0, 90, 0 ) },
+	[13] = { "Linear", MeshSubIndex = 13 },
+	[14] = { "Linear", MeshSubIndex = 14 },
 
-	[15] = { "Linear", Vector( -6.62, 4.45, -1.36 ), Angle( 0, 90, 0 ) },
-	[16] = { "Linear", Vector( -6.62, -4.45, -1.36 ), Angle( 0, 90, 180 ) },
+	[15] = { "Linear", MeshSubIndex = 15 },
+	[16] = { "Linear", MeshSubIndex = 16 },
 
-	[17] = { "Takedown", Vector( 5.9, 4.5, -1.35 ), Angle( 0, -90, 0 ), RequiredBodyGroups = { ["Middle"] = 0 } },
-	[18] = { "Takedown", Vector( 5.9, -4.5, -1.35 ), Angle( 0, -90, 0 ), RequiredBodyGroups = { ["Middle"] = 0 } },
+	[17] = { "Takedown", MeshSubIndex = 1, RequiredBodyGroups = { ["Middle"] = 0 } },
+	[18] = { "Takedown", MeshSubIndex = 2, RequiredBodyGroups = { ["Middle"] = 0 } },
 
-	[19] = { "Takedown", Vector( 0, 27.8, -1.35 ), Angle( 0, 0, 0 ) },
-	[20] = { "Takedown", Vector( 0, -27.8, -1.35 ), Angle( 0, 180, 0 ) },
+	[19] = { "Takedown", MeshSubIndex = 3 },
+	[20] = { "Takedown", MeshSubIndex = 4 },
 
 	[21] = { "AlleyIllumination", Vector( 0, 25, -1.35 ), Angle( 0, 0, 0 ) },
 	[22] = { "AlleyIllumination", Vector( 0, -25, -1.35 ), Angle( 0, 180, 0 ) },

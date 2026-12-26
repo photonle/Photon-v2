@@ -13,6 +13,9 @@ COMPONENT.Title = [[Federal Signal CN SignalMaster]]
 COMPONENT.Category = "Traffic"
 COMPONENT.Model = "models/schmal/fedsig_cn_signalmaster.mdl"
 
+-- Light meshes: models/schmal/light_optics.mdl (source: .src/modelsrc/light_optics)
+-- An element's position is the middle of the light's front. It faces +X at Angle( 0, 0, 0 ).
+
 COMPONENT.Preview = {
 	Position = Vector( 0, 0, -0.5 ),
 	Angles = Angle( 0, 180, 0 ),
@@ -23,17 +26,26 @@ COMPONENT.DefineOptions = {
 
 }
 
+-- Shared by name between the Valor, Integrity, Legend, XStream, ILS and SignalMaster.
+local moduleEmissive = PhotonMaterial.New({
+	Name = "photon_fedsig_valor_module_lit",
+	Shader = "UnlitGeneric",
+	Mipmaps = true,
+	Parameters = {
+		["$basetexture"] = "photon/lights/fs_valor_mesh.png",
+		["$translucent"] = 0,
+		["$nocull"] = 1,
+		["$additive"] = 0
+	}
+}).MaterialName
+
 COMPONENT.Templates = {
-	["2D"] = {
+	["Mesh"] = {
 		Primary = {
-			Width 		= 5.2,
-			Height		= 2,
-			Detail 		= PhotonMaterial.GenerateLightQuad("photon/lights/fs_valor_detail.png").MaterialName,
-			Shape 		= PhotonMaterial.GenerateLightQuad("photon/lights/fs_valor_shape.png").MaterialName,
-			Scale 		= 1.2,
-			Ratio 		= 2,
-			VisibilityRadius = 0.5
-		},
+			Model = "models/schmal/light_optics.mdl",
+			MeshName = "schmal/photon/light_optics/fedsig_signalmaster",
+			DrawMaterial = moduleEmissive
+		}
 	},
 	["Projected"] = {
 		TakedownIllumination = {
@@ -54,17 +66,17 @@ COMPONENT.States = {
 COMPONENT.StateMap = "[1/2/3/4] 1 3 5 7 [2/1/3/4] 2 4 6 8"
 
 COMPONENT.Elements = {
-	[1] = { "Primary", Vector( 1.7, -2.28, 0 ), Angle( 0, -90, 0 ) },
-	[2] = { "Primary", Vector( 1.7, 2.28, 0 ), Angle( 0, -90, 0 ) },
+	[1] = { "Primary", Vector( 1.89, -2.258, 0.011 ), Angle( 0, 0, 0 ) },
+	[2] = { "Primary", Vector( 1.89, 2.265, 0.011 ), Angle( 0, 0, 0 ) },
 
-	[3] = { "Primary", Vector( 1.7, -6.35, 0 ), Angle( 0, -90, 0 ) },
-	[4] = { "Primary", Vector( 1.7, 6.35, 0 ), Angle( 0, -90, 0 ) },
+	[3] = { "Primary", Vector( 1.89, -6.342, 0.011 ), Angle( 0, 0, 0 ) },
+	[4] = { "Primary", Vector( 1.89, 6.35, 0.011 ), Angle( 0, 0, 0 ) },
 
-	[5] = { "Primary", Vector( 1.7, -10.45, 0 ), Angle( 0, -90, 0 ) },
-	[6] = { "Primary", Vector( 1.7, 10.45, 0 ), Angle( 0, -90, 0 ) },
+	[5] = { "Primary", Vector( 1.89, -10.426, 0.011 ), Angle( 0, 0, 0 ) },
+	[6] = { "Primary", Vector( 1.89, 10.434, 0.011 ), Angle( 0, 0, 0 ) },
 
-	[7] = { "Primary", Vector( 1.7, -14.52, 0 ), Angle( 0, -90, 0 ) },
-	[8] = { "Primary", Vector( 1.7, 14.52, 0 ), Angle( 0, -90, 0 ) },
+	[7] = { "Primary", Vector( 1.89, -14.51, 0.011 ), Angle( 0, 0, 0 ) },
+	[8] = { "Primary", Vector( 1.89, 14.518, 0.011 ), Angle( 0, 0, 0 ) },
 }
 
 COMPONENT.Segments = {
