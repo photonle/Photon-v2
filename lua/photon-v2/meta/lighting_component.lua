@@ -22,6 +22,7 @@ local CONVERT_2D_TO_MESH = true
 ---@field Descendants table<string, boolean>
 ---@field Children table<string, boolean>
 ---@field Lights table<integer, PhotonElement>
+---@field ElementList PhotonElement[] (Internal) The elements in order of their ids. Ids can have gaps, so loop over this and not `1, #Elements`.
 ---@field Segments table<string, PhotonElementingSegment>
 ---@field InputPriorities table<string, integer>
 ---@field CurrentModes table<string, string>
@@ -659,6 +660,11 @@ function Component:Initialize( ent, controller, uiMode )
 		component.Elements[key] = light:Initialize( key, component )
 	end
 
+	component.ElementList = {}
+	for _, element in SortedPairs( component.Elements ) do
+		component.ElementList[#component.ElementList+1] = element
+	end
+
 	-- Process segments
 	for name, segment in pairs(self.Segments) do
 		component.Segments[name] = segment:Initialize( component )
@@ -685,7 +691,7 @@ function Component:Pulse( frameChange )
 	end
 
 	if ( frameChange ) then
-		local elements = self.Elements
+		local elements = self.ElementList
 		for i=1, #elements do
 			elements[i]:UpdateState()
 		end
@@ -851,7 +857,7 @@ function Component:SetFrameIndex( index )
 	for sequence, _ in pairs( self.ActiveSequences ) do
 		sequence:IncrementFrame( self.FrameIndex, true )
 	end
-	local elements = self.Elements
+	local elements = self.ElementList
 	for i=1, #elements do
 		elements[i]:UpdateState()
 	end
@@ -872,7 +878,7 @@ function Component:IndependentFrameTick( all, change )
 		end
 	end
 
-	local elements = self.Elements
+	local elements = self.ElementList
 	for i=1, #elements do
 		elements[i]:UpdateState()
 	end
@@ -901,7 +907,7 @@ function Component:FrameTick( all, noIncrement )
 		end
 	end
 
-	local elements = self.Elements
+	local elements = self.ElementList
 	for i=1, #elements do
 		elements[i]:UpdateState()
 	end
@@ -913,7 +919,7 @@ function Component:RemoveVirtual()
 	if ( not self.IsVirtual ) then
 		error("Cannot call Component:VirtualRemove() on non-virtual components.")
 	end
-	local elements = self.Elements
+	local elements = self.ElementList
 	for i=1, #elements do
 		elements[i]:DeactivateNow()
 	end

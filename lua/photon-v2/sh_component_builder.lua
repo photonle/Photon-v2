@@ -219,8 +219,9 @@ function Photon2.ComponentBuilder.SetupFrontCut( component )
 				CUT = { 0 }
 			}
 		}
-		for i=1, #component.Elements do
-			component.Segments.FrontCut.Frames[0][i] = { i, "OFF" }
+		local frame = component.Segments.FrontCut.Frames[0]
+		for id in pairs( component.Elements ) do
+			frame[#frame+1] = { id, "OFF" }
 		end
 	end
 	component.Inputs = component.Inputs or {}

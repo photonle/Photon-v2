@@ -49,6 +49,11 @@ function Component:Initialize( ent, controller, uiMode )
 		component.Elements[key] = light:Initialize( key, component )
 	end
 
+	component.ElementList = {}
+	for _, element in SortedPairs( component.Elements ) do
+		component.ElementList[#component.ElementList+1] = element
+	end
+
 	-- Process segments
 	for name, segment in pairs(self.Segments) do
 		component.Segments[name] = segment:Initialize( component )
