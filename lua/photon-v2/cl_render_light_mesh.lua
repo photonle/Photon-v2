@@ -128,8 +128,25 @@ end
 local QUAD_MATERIAL_VERSION = 1
 local quadMaterials = {}
 
+local proxyMaterials = {}
+
+-- Returns if a material's .vmt has proxies, such as AnimatedTexture. An IMaterial doesn't tell.
+---@param name string
+---@return boolean
+local function hasProxies( name )
+	local result = proxyMaterials[name]
+	if ( result == nil ) then
+		local text = file.Read( "materials/" .. name .. ".vmt", "GAME" )
+		local values = text and util.KeyValuesToTable( text )
+		result = istable( values ) and istable( values.proxies )
+		proxyMaterials[name] = result
+	end
+	return result
+end
+
 -- Returns an additive copy of a 2D light's material that is culled from behind, or nil if the
--- material or its texture is missing.
+-- material or its texture is missing. A material with proxies is returned as it is, because a copy
+-- would lose its animation.
 ---@param source string | IMaterial A material name or the material.
 ---@return IMaterial?
 function Photon2.RenderLightMesh.GetQuadMaterial( source )
@@ -143,6 +160,10 @@ function Photon2.RenderLightMesh.GetQuadMaterial( source )
 
 	local texture = material:GetTexture( "$basetexture" )
 	if ( ( not texture ) or texture:IsError() ) then return nil end
+
+	if ( hasProxies( material:GetName() ) ) then
+		return PhotonElementMeshState.GetMaterial( material:GetName() )
+	end
 
 	local textureName = texture:GetName()
 	local result = quadMaterials[textureName]
@@ -229,6 +250,9 @@ function Photon2.RenderLightMesh.DrawBloom( capture, view )
 		end
 		if ( light.Sweep ) then bloomMaterial:SetMatrix( "$basetexturetransform", light.TextureMatrix ) end
 
+		local frame = light.ActiveTextureFrame
+		if ( frame ) then bloomMaterial:SetInt( "$frame", frame ) end
+
 		if ( light.BloomKnockout ) then
 			-- The bloom draw is opaque, but a 2D texture is RGB on black with no alpha, and would glow as
 			-- a rectangle. The shape is cut out of the target first, and then added by the material's own
@@ -252,6 +276,12 @@ function Photon2.RenderLightMesh.DrawBloom( capture, view )
 			render.SetLocalModelLights( noLights )
 		else
 			mesh:Draw()
+		end
+
+		if ( frame ) then
+			-- Another light may draw with the same material. Its proxies only run when it is set again.
+			bloomMaterial:SetInt( "$frame", 0 )
+			material = nil
 		end
 	end
 
@@ -343,12 +373,21 @@ function Photon2.RenderLightMesh.DrawLights( view )
 
 		if ( light.Sweep ) then drawMaterial:SetMatrix( "$basetexturetransform", light.TextureMatrix ) end
 
+		local frame = light.ActiveTextureFrame
+		if ( frame ) then drawMaterial:SetInt( "$frame", frame ) end
+
 		if ( light.DLight ) then
 			setDLight( light, drawColorVector )
 			mesh:Draw()
 			render.SetLocalModelLights( noLights )
 		else
 			mesh:Draw()
+		end
+
+		if ( frame ) then
+			-- The same as in DrawBloom.
+			drawMaterial:SetInt( "$frame", 0 )
+			material = nil
 		end
 	end
 

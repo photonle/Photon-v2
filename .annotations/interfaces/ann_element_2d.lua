@@ -9,6 +9,7 @@
 ---@field SubtractiveMid? PhotonBlendColor
 ---@field SourceIntensity? PhotonBlendColor
 ---@field BlendColor? RGB
+---@field TextureFrame? integer Without `LegacyRender`: the texture's frame to hold, such as a message board's page. The first is `1`. Used instead of `TextureFrameRate`.
 
 ---@class PhotonElement2DProperties : PhotonElementPositionalProperties, PhotonElement2DStateProperties
 ---@field Width? number Width of light source.
@@ -20,8 +21,8 @@
 ---@field FlipVertical? boolean Flips the draw texture on the vertical axis.
 ---@field LightMatrix? Vector[] Draws additional light emission points at each vector. Only with `LegacyRender`.
 ---@field LightMatrixScaleMultiplier? number Scales the size of the glow effect used on each light matrix point. Only with `LegacyRender`.
----@field Shape? string|IMaterial Light's shape material.
----@field Detail? string|IMaterial Light's detail material.
+---@field Shape? string|IMaterial Light's shape material. For an animated texture, use a `.vmt` with material proxies (such as `AnimatedTexture`). It is drawn as it is, so give it `$additive 1`, and leave `$nocull` out so that it doesn't show from behind.
+---@field Detail? string|IMaterial Light's detail material. Can be animated in the same way as `Shape`.
 ---@field DrawSource? boolean If light source materials should be drawn. Only with `LegacyRender`.
 ---@field DrawGlow? boolean If light glow effect should be drawn. Only with `LegacyRender`.
 ---@field DrawLightPoints? boolean (Unknown) Only with `LegacyRender`.
@@ -32,6 +33,7 @@
 ---@field LegacyRender? boolean (Default = `false`) Draws the template as a 2D light. Without it, a `["2D"]` template compiles as `2DMesh`: drawn through the mesh light renderer, as a quad with the Detail texture in the scene and the Shape texture in the bloom. States then use the mesh light palette; an authored state's `SourceDetailColor` is read as `DrawColor` and its `ShapeGlowColor` as `BloomColor`. A template with no `Shape` or `Detail` texture, or a `Width` or `Height` of `0`, draws only glow sprites, so it stays 2D without it.
 ---@field Brightness? number (Default = `1`) Without `LegacyRender`: how much light the quad gives per unit of area, from `0` to `8`, as on a mesh light.
 ---@field BloomKnockout? boolean (Default = `true`) Without `LegacyRender`: knocks the shape out of the bloom before adding it, so the glow takes the shape's outline. Set `false` for a texture whose shape is only in its alpha channel, which the knock-out would clear as a whole rectangle.
+---@field TextureFrameRate? number Without `LegacyRender`: how many of the texture's frames to play each second. The animation loops, and starts from the first frame each time the light turns on, so also after each flash.
 ---@field States? table<string, PhotonElement2DStateProperties> Light states.
 ---@field Top? Vector Top-left draw coordinate.
 ---@field Right? Vector Top-right draw coordinate.

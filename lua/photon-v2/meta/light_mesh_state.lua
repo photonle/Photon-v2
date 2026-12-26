@@ -10,6 +10,7 @@ BASE = "PhotonElementState"
 ---@field IntensityTransitions? boolean
 ---@field DrawMaterial? string | IMaterial Material the light is drawn with in this state. A name until an element that can use the state spawns.
 ---@field BloomMaterial? string | IMaterial Material the light's bloom is drawn with in this state. A name until an element that can use the state spawns.
+---@field TextureFrame? integer The texture frame to hold in this state, from 1.
 local State = exmeta.New()
 
 -- State.ResolveMaterials turns the material names into IMaterials.

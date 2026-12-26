@@ -43,6 +43,10 @@ Light.Sweep = nil
 -- True while the rotator points away from the mesh.
 Light.SweptAway = false
 
+-- For a texture with several frames: how many to play each second, or the one to hold (from 1).
+Light.TextureFrameRate = nil
+Light.TextureFrame = nil
+
 local white = { r = 235, g = 235, b = 255 }
 local softWhite = { r = 255, g = 235, b = 205 }
 local red = { r = 255, g = 0, b = 0 }
@@ -366,6 +370,32 @@ function Light:UpdateSweep()
 	self.TextureMatrix:SetField( 1, 4, ( 1 - scale ) * 0.5 - angle / sweep.Width )
 end
 
+---@param material? IMaterial
+---@return integer
+local function getFrameCount( material )
+	local texture = material and material:GetTexture( "$basetexture" )
+	return texture and texture:GetNumAnimationFrames() or 1
+end
+
+-- Internal. Holds the texture frame that the state or light asks for, or plays the texture from its
+-- first frame.
+---@param state PhotonElementMeshState
+function Light:UpdateTextureAnimation( state )
+	local held = state.TextureFrame or self.TextureFrame
+	if ( state.Intensity <= 0 ) then
+		-- The frame stays as it is while the light fades out.
+		self.AnimationStart = nil
+	elseif ( held ) then
+		self.AnimationStart = nil
+		self.ActiveTextureFrame = held - 1
+	elseif ( self.TextureFrameRate ) then
+		self.AnimationStart = self.AnimationStart or RealTime()
+		self.AnimationLength = math.max( getFrameCount( self.DrawMaterial --[[@as IMaterial]] ), getFrameCount( self.BloomMaterial --[[@as IMaterial]] ) )
+	else
+		self.ActiveTextureFrame = nil
+	end
+end
+
 -- Internal
 function Light:DoPreRender()
 	if ( #self.SortedInputActions < 1 ) and ( self.CurrentStateId == "OFF" ) then self.Deactivate = true end
@@ -374,6 +404,10 @@ function Light:DoPreRender()
 	if ( not self.IsActivated ) then return nil end
 
 	self:UpdateProxyState()
+
+	if ( self.AnimationStart ) then
+		self.ActiveTextureFrame = math.floor( ( RealTime() - self.AnimationStart ) * self.TextureFrameRate ) % self.AnimationLength
+	end
 
 	if ( self.IntensityTransitions ) then
 		local state = self.States[self.CurrentStateId]
@@ -460,6 +494,8 @@ function Light:OnStateChange( state )
 	-- IMaterials or nil, never names (see PhotonElementMeshState.ResolveMaterials).
 	self.DrawMaterial = state.DrawMaterial
 	self.BloomMaterial = state.BloomMaterial
+
+	self:UpdateTextureAnimation( state )
 
 	if ( state.IntensityTransitions ) then
 

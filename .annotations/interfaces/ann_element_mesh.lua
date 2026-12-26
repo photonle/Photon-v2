@@ -10,6 +10,7 @@
 ---@field IntensityTransitions? boolean
 ---@field DrawMaterial? string | IMaterial Material to use when drawing the mesh.
 ---@field BloomMaterial? string | IMaterial Material to use 
+---@field TextureFrame? integer The texture's frame to hold, such as a message board's page. The first is `1`. Used instead of `TextureFrameRate`.
 
 ---@class PhotonElementMeshProperties : PhotonElementMeshStateProperties, PhotonElementPositionalProperties
 ---@field Model string Name of model that contains the mesh.
@@ -23,6 +24,7 @@
 ---@field DLight? boolean If the mesh should be illuminated by a Dynamic Light.
 ---@field DLightFallOff? number The number used to calculate the falloff of the Dynamic Light.
 ---@field Sweep? PhotonElementMeshSweep Slides the light's texture along its mesh to where a rotator points. The rotator's angle is the proxy `R`: `Proxies = { R = { <bone element's id>, "Value" } }`.
+---@field TextureFrameRate? number How many of the texture's frames to play each second. The animation loops, and starts from the first frame each time the light turns on, so also after each flash.
 ---@field BloomKnockout? boolean Draws the bloom in the shape of `BloomMaterial`'s texture, which must be additive and gray on black. Without it, the whole mesh glows.
 
 -- The light a rotator throws on something beside it, such as a mirror. The texture is moved to
@@ -52,6 +54,9 @@
 ---@field Placement? PhotonMeshPlacement (Internal) Where the light is. Found again after a change of scale.
 ---@field DrawColor PhotonElementColor
 ---@field BloomColor PhotonElementColor
+---@field ActiveTextureFrame? integer (Internal) The texture frame drawn now, from 0. Nil if the light doesn't choose one.
+---@field AnimationStart? number (Internal) When the texture started playing. Nil while it isn't playing.
+---@field AnimationLength? integer (Internal) How many frames the texture has.
 ---@field FinalScale? Vector The scale of the mesh multiplied by the scale of its spawned parent. Set automatically.
 ---@field States? table<string, PhotonElementMeshState>
 ---@field Initialize fun(self: PhotonElementMesh, id: number, component: PhotonLightingComponent): PhotonElementMesh
