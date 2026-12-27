@@ -112,10 +112,14 @@ Photon2.RegisterCommand({
 	Title = "Headlights/Parking (Cycle)",
 	Category = "Basic",
 	Description = "Cycles through parking lights, headlights, and then off.",
-	OnPress = {
+	OnRelease = {
 		{ Action = "SOUND", Sound = "Click" },
 		{ Action = "CYCLE", Channel = "Vehicle.Lights", Value = { "PARKING", "HEADLIGHTS", "OFF" } }
-	}
+	},
+	OnHold = {
+		{ Action = "SOUND", Sound = "Click" },
+		{ Action = "TOGGLE", Channel = "Vehicle.HighBeam", Value = "ON"  }
+	},
 })
 
 Photon2.RegisterCommand({
@@ -127,6 +131,18 @@ Photon2.RegisterCommand({
 	OnPress = { 
 		{ Action = "SOUND", Sound = "Click" },
 		{ Action = "SET", Channel = "Vehicle.Lights", Value = "AUTO" },
+	},
+})
+
+Photon2.RegisterCommand({
+	Author = "Photon",
+	Name = "vehicle_lights_highbeam",
+	Title = "Headlight High Beams",
+	Category = "Basic",
+	Description = "Tap to toggle high beams.",
+	OnPress = {
+		{ Action = "SOUND", Sound = "Click" },
+		{ Action = "TOGGLE", Channel = "Vehicle.HighBeam", Value = "ON" } 
 	},
 })
 
