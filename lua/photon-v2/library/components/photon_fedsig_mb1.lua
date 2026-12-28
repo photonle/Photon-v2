@@ -88,7 +88,6 @@ COMPONENT.Templates = {
 		LEDs = {
 			Model = "models/noble/fedsig_mb1_mesh.mdl",
 			States = {
-				-- Inherits "B" so Holiday Mode recognizes these as blue. Each state's own colors still apply.
 				["POLICE_ANIM"] = {
 					Inherit = "B",
 					DrawMaterial = "photon/textures/mb1_police_anim",

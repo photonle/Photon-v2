@@ -30,9 +30,10 @@ Holiday.ColorMap = {
 Holiday.ElementClasses = {
 	["2D"] = true,
 	["Mesh"] = true,
-	["2DMesh"] = true, -- Added in v2.2, where most 2D lights compile as this class.
+	["2DMesh"] = true,
 	["Projected"] = true,
 	["DynamicLight"] = true,
+	["Sub"] = true
 }
 
 -- Per-category color maps that replace Holiday.ColorMap for components in that category.
