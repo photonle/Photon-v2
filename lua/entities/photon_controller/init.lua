@@ -182,6 +182,11 @@ function ENT:Think()
 		local driver = thinkVehicle:GetDriver()
 		if IsValid( driver ) then
 			self:UpdateVehicleParameters( driver, thinkVehicle )
+			-- Read by Photon2.OnPlayerLeaveVehicle to restore the wheel angle on exit,
+			-- because the engine has already re-centered the wheels when that hook runs.
+			if ( self.IsLinkedToStandardVehicle ) then
+				thinkVehicle.PhotonLastVehicleSteering = thinkVehicle:GetSteeringDegrees() * thinkVehicle:GetSteering()
+			end
 		end
 	end
 	if ( self.DoHardReload ) then

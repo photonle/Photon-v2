@@ -15,7 +15,8 @@ COMPONENT.Model = "models/sentry/props/mpower_48.mdl"
 COMPONENT.States = {
 	[1] = "R",
 	[2] = "B",
-	[3] = "W"
+	[3] = "W",
+	[4] = "A"
 }
 
 local s = 7.4
@@ -121,7 +122,7 @@ COMPONENT.Templates = {
 	},
 }
 
-COMPONENT.StateMap = "[1] 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 [2] 30 31 32 33 34 35 36 37 38 39 40 41 42 43 44 45 46 47 48 49 50 51 52 53 [3] 54 55 56 57 58 59 60 61 62 63 64 65 66 67 68 69 70 71 72 73 74 75 76 77 [W] 25 26 27 28 29"
+COMPONENT.StateMap = "[1] 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 [2] 30 31 32 33 34 35 36 37 38 39 40 41 42 43 44 45 46 47 48 49 50 51 52 53 [3/4] 54 55 56 57 58 59 60 61 62 63 64 65 66 67 68 69 70 71 72 73 74 75 76 77 [W] 25 26 27 28 29"
 
 local gap = 8.112
 
@@ -305,18 +306,18 @@ COMPONENT.Segments = {
 			[2] = "Pri_5 Pri_6 Pri_7 Pri_12 Pri_13 Pri_14 Pri_20 Pri_21 Pri_22 Pri_23 Pri_24",
 			[3] = "Sec_1 Sec_2 Sec_3  Sec_8 Sec_9 Sec_10 Sec_15 Sec_16 Sec_17 Sec_18 Sec_19",
 			[4] = "Sec_5 Sec_6 Sec_7 Sec_12 Sec_13 Sec_14 Sec_20 Sec_21 Sec_22 Sec_23 Sec_24",
-			[5] = "[W] Cen_1 Cen_2 Cen_3  Cen_15 Cen_16 Cen_17 Cen_18 Cen_19 [A] Cen_8 Cen_9 Cen_10",
-			[6] = "[W] Cen_5 Cen_6 Cen_7 Cen_20 Cen_21 Cen_22 Cen_23 Cen_24 [A] Cen_12 Cen_13 Cen_14",
+			[5] = "[1] Cen_1 Cen_2 Cen_3  Cen_15 Cen_16 Cen_17 Cen_18 Cen_19 [2] Cen_8 Cen_9 Cen_10",
+			[6] = "[1] Cen_5 Cen_6 Cen_7 Cen_20 Cen_21 Cen_22 Cen_23 Cen_24 [2] Cen_12 Cen_13 Cen_14",
 			[7] = "Pri_1 Pri_2 Pri_3 Sec_5 Sec_6 Sec_7 Pri_8 Pri_9 Pri_10 Sec_12 Sec_13 Sec_14 Pri_15 Pri_16 Pri_17 Pri_18 Pri_19 Sec_20 Sec_21 Sec_22 Sec_23 Sec_24",
 			[8] = "Pri_1 Pri_2 Pri_3 Pri_5 Pri_6 Pri_7 Pri_8 Pri_9 Pri_10 Pri_12 Pri_13 Pri_14 Pri_15 Pri_16 Pri_17 Pri_18 Pri_19 Pri_20 Pri_21 Pri_22 Pri_23 Pri_24",
 			[9] = "Sec_1 Sec_2 Sec_3  Sec_5 Sec_6 Sec_7 Sec_8 Sec_9 Sec_10 Sec_12 Sec_13 Sec_14 Sec_15 Sec_16 Sec_17 Sec_18 Sec_19 Sec_20 Sec_21 Sec_22 Sec_23 Sec_24",
-			[10] = "[W] Cen_1 Cen_2 Cen_3  Cen_5 Cen_6 Cen_7 Cen_15 Cen_16 Cen_17 Cen_18 Cen_19 Cen_20 Cen_21 Cen_22 Cen_23 Cen_24 [A] Cen_8 Cen_9 Cen_10 Cen_12 Cen_13 Cen_14",
-			[11] = "Pri_1 Pri_3 Pri_5 Pri_7 Pri_16 Pri_18 Pri_21 Pri_23 [A] Cen_8 Cen_10 Cen_12 Cen_14",
+			[10] = "[1] Cen_1 Cen_2 Cen_3  Cen_5 Cen_6 Cen_7 Cen_15 Cen_16 Cen_17 Cen_18 Cen_19 Cen_20 Cen_21 Cen_22 Cen_23 Cen_24 [2] Cen_8 Cen_9 Cen_10 Cen_12 Cen_13 Cen_14",
+			[11] = "Pri_1 Pri_3 Pri_5 Pri_7 Pri_16 Pri_18 Pri_21 Pri_23 [2] Cen_8 Cen_10 Cen_12 Cen_14",
 			[12] = "Pri_2 Pri_6 Pri_9 Pri_13 Pri_15 Pri_17 Pri_19 Pri_20 Pri_22 Pri_24",
 			[13] = "Sec_1 Sec_3 Sec_5 Sec_7 Sec_8 Sec_10 Sec_12 Sec_14 Sec_16 Sec_18 Sec_21 Sec_23",
 			[14] = "Sec_2  Sec_6 Sec_9 Sec_13 Sec_15 Sec_17 Sec_19 Sec_20 Sec_22 Sec_24",
-			[15] = "[W] Cen_1 Cen_3 Cen_5 Cen_7 Cen_16 Cen_18 Cen_21 Cen_23 [A] Cen_8 Cen_10 Cen_12 Cen_14",
-			[16] = "[W] Cen_2  Cen_6 Cen_15 Cen_17 Cen_19 Cen_20 Cen_22 Cen_24 [A] Cen_9 Cen_13",
+			[15] = "[1] Cen_1 Cen_3 Cen_5 Cen_7 Cen_16 Cen_18 Cen_21 Cen_23 [2] Cen_8 Cen_10 Cen_12 Cen_14",
+			[16] = "[1] Cen_2  Cen_6 Cen_15 Cen_17 Cen_19 Cen_20 Cen_22 Cen_24 [2] Cen_9 Cen_13",
 		},
 		Sequences = {
 			["1"] = sequence():SteadyFlash(7),
@@ -369,23 +370,23 @@ COMPONENT.Segments = {
 	},
 	Traffic = {
 		Frames = {
-			[1] = "[A] Cen_14 [OFF] Pri_8 Pri_9 Pri_10 Pri_12 Pri_13 Pri_14  Sec_8 Sec_9 Sec_10 Sec_12 Sec_13 Sec_14",
-			[2] = "[A] Cen_13 [OFF] Pri_8 Pri_9 Pri_10 Pri_12 Pri_13 Pri_14  Sec_8 Sec_9 Sec_10 Sec_12 Sec_13 Sec_14",
-			[3] = "[A] Cen_12 [OFF] Pri_8 Pri_9 Pri_10 Pri_12 Pri_13 Pri_14  Sec_8 Sec_9 Sec_10 Sec_12 Sec_13 Sec_14",
+			[1] = "[2] Cen_14 [OFF] Pri_8 Pri_9 Pri_10 Pri_12 Pri_13 Pri_14  Sec_8 Sec_9 Sec_10 Sec_12 Sec_13 Sec_14",
+			[2] = "[2] Cen_13 [OFF] Pri_8 Pri_9 Pri_10 Pri_12 Pri_13 Pri_14  Sec_8 Sec_9 Sec_10 Sec_12 Sec_13 Sec_14",
+			[3] = "[2] Cen_12 [OFF] Pri_8 Pri_9 Pri_10 Pri_12 Pri_13 Pri_14  Sec_8 Sec_9 Sec_10 Sec_12 Sec_13 Sec_14",
 			--[4] = "[A] [OFF] Pri_8 Pri_9 Pri_10 Pri_12 Pri_13 Pri_14  Sec_8 Sec_9 Sec_10 Sec_12 Sec_13 Sec_14",
-			[4] = "[A] Cen_10 [OFF] Pri_8 Pri_9 Pri_10 Pri_12 Pri_13 Pri_14  Sec_8 Sec_9 Sec_10 Sec_12 Sec_13 Sec_14",
-			[5] = "[A] Cen_9 [OFF] Pri_8 Pri_9 Pri_10 Pri_12 Pri_13 Pri_14  Sec_8 Sec_9 Sec_10 Sec_12 Sec_13 Sec_14",
-			[6] = "[A] Cen_8 [OFF] Pri_8 Pri_9 Pri_10 Pri_12 Pri_13 Pri_14  Sec_8 Sec_9 Sec_10 Sec_12 Sec_13 Sec_14",
-			[7] = "[A] Cen_8 Cen_9 Cen_10 [OFF] Pri_8 Pri_9 Pri_10 Pri_12 Pri_13 Pri_14  Sec_8 Sec_9 Sec_10 Sec_12 Sec_13 Sec_14",
-			[8] = "[A] Cen_12 Cen_13 Cen_14 [OFF] Pri_8 Pri_9 Pri_10 Pri_12 Pri_13 Pri_14  Sec_8 Sec_9 Sec_10 Sec_12 Sec_13 Sec_14",
-			[9] = "[A] Cen_8 Cen_9 Cen_10 Cen_12 Cen_13 Cen_14 [OFF] Pri_8 Pri_9 Pri_10 Pri_12 Pri_13 Pri_14  Sec_8 Sec_9 Sec_10 Sec_12 Sec_13 Sec_14",
+			[4] = "[2] Cen_10 [OFF] Pri_8 Pri_9 Pri_10 Pri_12 Pri_13 Pri_14  Sec_8 Sec_9 Sec_10 Sec_12 Sec_13 Sec_14",
+			[5] = "[2] Cen_9 [OFF] Pri_8 Pri_9 Pri_10 Pri_12 Pri_13 Pri_14  Sec_8 Sec_9 Sec_10 Sec_12 Sec_13 Sec_14",
+			[6] = "[2] Cen_8 [OFF] Pri_8 Pri_9 Pri_10 Pri_12 Pri_13 Pri_14  Sec_8 Sec_9 Sec_10 Sec_12 Sec_13 Sec_14",
+			[7] = "[2] Cen_8 Cen_9 Cen_10 [OFF] Pri_8 Pri_9 Pri_10 Pri_12 Pri_13 Pri_14  Sec_8 Sec_9 Sec_10 Sec_12 Sec_13 Sec_14",
+			[8] = "[2] Cen_12 Cen_13 Cen_14 [OFF] Pri_8 Pri_9 Pri_10 Pri_12 Pri_13 Pri_14  Sec_8 Sec_9 Sec_10 Sec_12 Sec_13 Sec_14",
+			[9] = "[2] Cen_8 Cen_9 Cen_10 Cen_12 Cen_13 Cen_14 [OFF] Pri_8 Pri_9 Pri_10 Pri_12 Pri_13 Pri_14  Sec_8 Sec_9 Sec_10 Sec_12 Sec_13 Sec_14",
 			--[11] = "[A] [OFF] Pri_8 Pri_9 Pri_10 Pri_12 Pri_13 Pri_14  Sec_8 Sec_9 Sec_10 Sec_12 Sec_13 Sec_14",
-			[10] = "[A] Cen_10 Cen_12 [OFF] Pri_8 Pri_9 Pri_10 Pri_12 Pri_13 Pri_14  Sec_8 Sec_9 Sec_10 Sec_12 Sec_13 Sec_14",
-			[11] = "[A] Cen_10 Cen_12 [OFF] Pri_8 Pri_9 Pri_10 Pri_12 Pri_13 Pri_14  Sec_8 Sec_9 Sec_10 Sec_12 Sec_13 Sec_14",
-			[12] = "[A] Cen_9 Cen_10 Cen_12 Cen_13 [OFF] Pri_8 Pri_9 Pri_10 Pri_12 Pri_13 Pri_14  Sec_8 Sec_9 Sec_10 Sec_12 Sec_13 Sec_14",
-			[13] = "[A] Cen_9 Cen_13 [OFF] Pri_8 Pri_9 Pri_10 Pri_12 Pri_13 Pri_14  Sec_8 Sec_9 Sec_10 Sec_12 Sec_13 Sec_14",
-			[14] = "[A] Cen_8 Cen_9 Cen_13 Cen_14 [OFF] Pri_8 Pri_9 Pri_10 Pri_12 Pri_13 Pri_14  Sec_8 Sec_9 Sec_10 Sec_12 Sec_13 Sec_14",
-			[15] = "[A] Cen_8 Cen_14 [OFF] Pri_8 Pri_9 Pri_10 Pri_12 Pri_13 Pri_14  Sec_8 Sec_9 Sec_10 Sec_12 Sec_13 Sec_14",
+			[10] = "[2] Cen_10 Cen_12 [OFF] Pri_8 Pri_9 Pri_10 Pri_12 Pri_13 Pri_14  Sec_8 Sec_9 Sec_10 Sec_12 Sec_13 Sec_14",
+			[11] = "[2] Cen_10 Cen_12 [OFF] Pri_8 Pri_9 Pri_10 Pri_12 Pri_13 Pri_14  Sec_8 Sec_9 Sec_10 Sec_12 Sec_13 Sec_14",
+			[12] = "[2] Cen_9 Cen_10 Cen_12 Cen_13 [OFF] Pri_8 Pri_9 Pri_10 Pri_12 Pri_13 Pri_14  Sec_8 Sec_9 Sec_10 Sec_12 Sec_13 Sec_14",
+			[13] = "[2] Cen_9 Cen_13 [OFF] Pri_8 Pri_9 Pri_10 Pri_12 Pri_13 Pri_14  Sec_8 Sec_9 Sec_10 Sec_12 Sec_13 Sec_14",
+			[14] = "[2] Cen_8 Cen_9 Cen_13 Cen_14 [OFF] Pri_8 Pri_9 Pri_10 Pri_12 Pri_13 Pri_14  Sec_8 Sec_9 Sec_10 Sec_12 Sec_13 Sec_14",
+			[15] = "[2] Cen_8 Cen_14 [OFF] Pri_8 Pri_9 Pri_10 Pri_12 Pri_13 Pri_14  Sec_8 Sec_9 Sec_10 Sec_12 Sec_13 Sec_14",
 		},
 		Sequences = {
 			["LEFT"] = sequence():Sequential(1,6):Stretch(1):Do(4):QuadFlash(7,8):Do(2):DoubleFlash(7,8):Do(4):DoubleFlash(9,0):Do(4),

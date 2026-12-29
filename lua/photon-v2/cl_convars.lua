@@ -22,6 +22,9 @@ CreateClientConVar( "ph2_enable_subtractive_sprites", "1", true, false, "If subt
 CreateClientConVar( "ph2_enable_additive_sprites", "1", true, false, "If additive sprite effects should be enabled (2D lighting)." )
 CreateClientConVar( "ph2_enable_overexposure_sprites", "1", true, false, "If overexposure sprite effects should be enabled (2D lighting)." )
 
+CreateClientConVar( "ph2_enable_doppler", "1", true, false, "If sounds such as sirens should rise in pitch as they approach and fall as they move away (Doppler effect).", 0, 1 )
+CreateClientConVar( "ph2_enable_doppler_own_vehicle", "1", true, false, "If the Doppler effect should also apply to the vehicle you are sitting in. While it does, moving the camera around the vehicle shifts its siren pitch.", 0, 1 )
+
 CreateClientConVar( "ph2_bloom_add_src_passes", "2", true, false, "Number of mesh source additive passes in bloom shader." )
 CreateClientConVar( "ph2_bloom_add_outer_passes", "2", true, false, "Number of outer glow additive passes in bloom shader." )
 CreateClientConVar( "ph2_bloom_add_inner_passes", "4", true, false, "Number of inner glow additive passes in bloom shader." )
@@ -44,4 +47,6 @@ CreateClientConVar( "ph2_bloom_shader_shoulder", "1", true, false, "Shader bloom
 CreateClientConVar( "ph2_bloom_shader_levels", "6", true, false, "Shader bloom: mip chain depth. Clamped so the smallest level is at least 8 pixels.", 1, 8 )
 CreateClientConVar( "ph2_bloom_shader_float", "1", true, false, "Shader bloom: 1 = RGBA16161616F chain targets, 0 = BGRA8888.", 0, 1 )
 CreateClientConVar( "ph2_bloom_shader_refract", "1", true, false, "Shader bloom: refractive lenses that components declare bend and tint the glow of the lights behind them.", 0, 1 )
-CreateClientConVar( "ph2_bloom_shader_debug", "0", true, false, "Shader bloom debug view: 0 normal, 1 capture, 2 bloom, 3 mesh source, 10+i down[i], 20+i up[i].", 0 )
+CreateClientConVar( "ph2_bloom_shader_spill", "0", true, false, "Shader bloom: Color Bleed. Overexposed channels spill part of their excess into the others, shifting the hue near a light's centre. 0 = off.", 0 )
+CreateClientConVar( "ph2_bloom_shader_fringe", "0", true, false, "Shader bloom: Fringe. How much of ph2_bloom_shader_fringe_tint is applied to each channel's spread, tinting the outer glow. 0 = off.", 0 )
+CreateClientConVar( "ph2_bloom_shader_debug", "0", true, false, "Shader bloom debug view: 0 normal, 1 capture, 2 bloom, 3 mesh source, 4 light only, 10+i down[i], 20+i up[i].", 0 )

@@ -101,7 +101,14 @@ COMPONENT.Elements = {
 	[30] = { "HotFoot", Vector( -32.3, 4, -0.67 ), Angle( 0, 100, 0 ), BoneParent = "51_hotfoot_right" },
 }
 
-COMPONENT.StateMap = "[R] 1 3 5 7 9 11 13 15 17 19 21 23 25 27 29 [B] 2 4 6 8 10 12 14 16 18 20 22 24 26 28 30"
+COMPONENT.States = {
+	[1] = "R",
+	[2] = "B",
+	[3] = "A",
+	[4] = "A"
+}
+
+COMPONENT.StateMap = "[1] 1 3 5 7 9 11 13 27 29 [2] 2 4 6 8 10 12 14 28 30 [1/3] 15 17 19 21 23 25 [2/4] 16 18 20 22 24 26"
 
 COMPONENT.Segments = {
 	All = {
@@ -194,7 +201,7 @@ COMPONENT.Segments = {
 			["Flash_Pattern"] = sequence():Alternate(1, 2, 13)
 		}
 	},
-	Traffic = Photon2.SegmentBuilder.SignalMaster(19,21,23,25,26,24,22,20)
+	Traffic = Photon2.SegmentBuilder.SignalMaster(19,21,23,25,26,24,22,20,2)
 }
 
 COMPONENT.Inputs = {

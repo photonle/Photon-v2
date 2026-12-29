@@ -119,7 +119,13 @@ COMPONENT.Elements = {
 	[15] = { "ForwardMarker", Vector( 38.84, 96, 44.3 ), Angle( -23, 180 + ( 180 - 65 ), 0 ) },
 }
 
-COMPONENT.StateMap = "[R] 1 2 3 12 13 [~SW] 4 5 10 11 [~A] 6 7 8 9 [AD] 14 15"
+-- Slots for the reverse (2) and rear signal (1) hideaway flashers.
+COMPONENT.States = {
+	[1] = "R",
+	[2] = "B"
+}
+
+COMPONENT.StateMap = "[R] 1 2 3 12 13 [~SW/2] 4 5 [~SW] 10 11 [~A/1] 6 7 [~A] 8 9 [AD] 14 15"
 
 local sequence = Photon2.SequenceBuilder.New
 
@@ -153,9 +159,9 @@ COMPONENT.Segments = {
 	},
 	ReverseFlasher = {
 		Frames = {
-			[1] = "[B] 4 5",
-			[2] = "[B] 4",
-			[3] = "[B] 5",
+			[1] = "[2] 4 5",
+			[2] = "[2] 4",
+			[3] = "[2] 5",
 		},
 		Sequences = {
 			["ON"] = { 1 },
@@ -164,9 +170,9 @@ COMPONENT.Segments = {
 	},
 	SignalFlasher = {
 		Frames = {
-			[1] = "[R] 6 7",
-			[2] = "[R] 6",
-			[3] = "[R] 7",
+			[1] = "[2] 6 7",
+			[2] = "[2] 6",
+			[3] = "[2] 7",
 		},
 		Sequences = {
 			["ON"] = { 1 },

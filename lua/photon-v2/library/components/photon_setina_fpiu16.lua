@@ -37,7 +37,13 @@ COMPONENT.Elements = {
 	[4] = { "Impaxx", Vector( -22.31, -0.25, 9.95 ), Angle( 0, 90, 90 ) },
 }
 
-COMPONENT.StateMap = "[R] 1 3 [B] 2 4"
+COMPONENT.States = {
+	[1] = "R",
+	[2] = "B",
+	[3] = "W"
+}
+
+COMPONENT.StateMap = "[1/3] 1 [2/3] 2 [1/2] 3 [2/1] 4"
 
 COMPONENT.ElementStates = {}
 
@@ -46,12 +52,12 @@ local sequence = Photon2.SequenceBuilder.New
 COMPONENT.Segments = {
 	Upper = {
 		Frames = {
-			[1] = "[R] 1",
-			[2] = "[B] 2",
-			[3] = "[W] 1",
-			[4] = "[W] 2",
+			[1] = "[1] 1",
+			[2] = "[1] 2",
+			[3] = "[2] 1",
+			[4] = "[2] 2",
 			[5] = "[W] 1 2",
-			[6] = "[R] 1 [B] 2",
+			[6] = "[1] 1 2",
 		},
 		Sequences = {
 			ALL = { 1 },
@@ -67,9 +73,9 @@ COMPONENT.Segments = {
 	},
 	Side = {
 		Frames = {
-			[1] = "[R] 3 4",
-			[2] = "[B] 3 4",
-			[3] = "[R] 3 [B] 4",
+			[1] = "[1] 3 [2] 4",
+			[2] = "[2] 3 [1] 4",
+			[3] = "[1] 3 4",
 		},
 		Sequences = {
 			FLASH = sequence()

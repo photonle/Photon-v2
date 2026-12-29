@@ -47,10 +47,11 @@ COMPONENT.Templates = {
 COMPONENT.States = {
 	[1] = "R",
 	[2] = "B",
-	[3] = "W"
+	[3] = "W",
+	[4] = "A"
 }
 
-COMPONENT.StateMap = "[1/2/3] 1 3 5 7 [2/1/3] 2 4 6 8"
+COMPONENT.StateMap = "[1/2/3/4] 1 3 5 7 [2/1/3/4] 2 4 6 8"
 
 COMPONENT.Elements = {
 	[1] = { "Primary", Vector( 1.7, -2.28, 0 ), Angle( 0, -90, 0 ) },
@@ -112,7 +113,7 @@ COMPONENT.Segments = {
 				:Add( 6, 6, 8, 5, 5, 7, 8, 8, 6, 7, 7, 5 ):Do ( 2 )
 		}
 	},
-	["SignalMaster"] = Photon2.SegmentBuilder.SignalMaster( 7, 5, 3, 1, 2, 4, 6, 8 ),
+	["SignalMaster"] = Photon2.SegmentBuilder.SignalMaster( 7, 5, 3, 1, 2, 4, 6, 8, 4 ),
 
 }
 

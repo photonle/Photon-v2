@@ -63,7 +63,12 @@ COMPONENT.Elements = {
 	[6] = { "Light", Vector( offset * -3, 1.3, -0.0111 ), Angle( 0, 0, 0 ), IntensityGainFactor = 10, IntensityLossFactor = 10,},
 }
 
-COMPONENT.StateMap = "[R] 1 3 5 [B] 2 4 6"
+-- Creates the slot states ("2", "3") that the [~2] / [~3] frames use.
+COMPONENT.ElementStates = {
+	["2D"] = {}
+}
+
+COMPONENT.StateMap = "[2] 1 3 5 [3] 2 4 6"
 
 COMPONENT.ElementGroups = {
 	Light = { 1, 3, 5 },
@@ -78,10 +83,10 @@ COMPONENT.Segments = {
 			[3] = "[3] Light",
 			[4] = "[2] Inner",
 
-			[5] = "[~R] Light",
-			[6] = "[~B] Inner",
-			[7] = "[~B] Light",
-			[8] = "[~R] Inner",
+			[5] = "[~2] Light",
+			[6] = "[~3] Inner",
+			[7] = "[~3] Light",
+			[8] = "[~2] Inner",
 		},
 		Sequences = {
 			ON = { 1 },
@@ -140,10 +145,10 @@ COMPONENT.Segments = {
 			[3] = "[3] 3",
 			[4] = "[2] Inner",
 
-			[5] = "[~R] 3",
-			[6] = "[~B] Inner",
-			[7] = "[~B] 3",
-			[8] = "[~R] Inner",
+			[5] = "[~2] 3",
+			[6] = "[~3] Inner",
+			[7] = "[~3] 3",
+			[8] = "[~2] Inner",
 		},
 		Sequences = {
 			ON = { 1 },
@@ -187,9 +192,9 @@ COMPONENT.Segments = {
 			[3] = "[3] 3",
 			[4] = "",
 
-			[5] = "[~R] 3",
+			[5] = "[~2] 3",
 			[6] = "",
-			[7] = "[~B] 3",
+			[7] = "[~3] 3",
 			[8] = "",
 		},
 		Sequences = {
@@ -235,10 +240,10 @@ COMPONENT.Segments = {
 			[3] = "[3] Light",
 			[4] = "[2] Inner",
 
-			[5] = "[~R] Light",
-			[6] = "[~B] Inner",
-			[7] = "[~B] Light",
-			[8] = "[~R] Inner",
+			[5] = "[~2] Light",
+			[6] = "[~3] Inner",
+			[7] = "[~3] Light",
+			[8] = "[~2] Inner",
 		},
 		Sequences = {
 			ON = { 1 },
@@ -284,10 +289,10 @@ COMPONENT.Segments = {
 			[3] = "[3] Light4",
 			[4] = "[2] Inner",
 
-			[5] = "[~R] Light4",
-			[6] = "[~B] Inner",
-			[7] = "[~B] Light4",
-			[8] = "[~R] Inner",
+			[5] = "[~2] Light4",
+			[6] = "[~3] Inner",
+			[7] = "[~3] Light4",
+			[8] = "[~2] Inner",
 		},
 		Sequences = {
 			ON = { 1 },
@@ -332,10 +337,10 @@ COMPONENT.Segments = {
 			[3] = "[3] 3",
 			[4] = "[2] 2",
 
-			[5] = "[~R] 3",
-			[6] = "[~B] 2",
-			[7] = "[~B] 3",
-			[8] = "[~R] 2",
+			[5] = "[~2] 3",
+			[6] = "[~3] 2",
+			[7] = "[~3] 3",
+			[8] = "[~2] 2",
 		},
 		Sequences = {
 			ON = { 1 },

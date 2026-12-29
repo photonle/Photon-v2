@@ -96,7 +96,12 @@ COMPONENT.ElementStates = {
 	}
 }
 
-COMPONENT.StateMap = "[W] 1 7 13 14 15 16 17 18 19 20 21 22 [R] 2 3 4 5 6 [B] 8 9 10 11 12"
+COMPONENT.States = {
+	[1] = "R",
+	[2] = "B"
+}
+
+COMPONENT.StateMap = "[W] 1 7 13 14 15 16 17 18 19 20 21 22 [1] 2 3 4 5 6 [2] 8 9 10 11 12"
 
 local sequence = Photon2.SequenceBuilder.New
 
@@ -106,8 +111,8 @@ COMPONENT.Segments = {
 			[1] = "1 2 3 4 5 6 7 8 9 10 11 12",
 			[2] = "2 3 4 5 6",
 			[3] = "8 9 10 11 12",
-			[4] = "[~R] 2 3 4 5 6",
-			[5] = "[~B] 8 9 10 11 12",
+			[4] = "[~1] 2 3 4 5 6",
+			[5] = "[~2] 8 9 10 11 12",
 			[6] = "[W] 1 7 13 14 15 16 17 18 19 20 21 22",
 		},
 		Sequences = {

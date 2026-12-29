@@ -85,15 +85,11 @@ end
 function Photon2.ComponentBuilder.SetupAutomaticVehicleLighting( component )
 	local mixin = {
 		VirtualOutputs = {
+			-- The first entry whose conditions all match wins, so PARKING has to come
+			-- before HEADLIGHTS. HEADLIGHTS has no transmission condition so that the
+			-- headlights stay on after an engine-off exit until PlayerExitedLinkedVehicle
+			-- turns Vehicle.Lights off ("coming home" lights).
 			["Vehicle.AutomaticLighting"] = {
-				{
-					Mode = "HEADLIGHTS",
-					Conditions = {
-						--["Vehicle.Transmission"] = { "DRIVE", "REVERSE" },
-						["Vehicle.Ambient"] = { "DARK" },
-						["Vehicle.Lights"] = { "AUTO" }
-					}
-				},
 				{
 					Mode = "PARKING",
 					Conditions = {
@@ -101,6 +97,13 @@ function Photon2.ComponentBuilder.SetupAutomaticVehicleLighting( component )
 						["Vehicle.Lights"] = { "AUTO" },
 						["Vehicle.Engine"] = { "ON" },
 						["Vehicle.Transmission"] = { "PARK" }
+					}
+				},
+				{
+					Mode = "HEADLIGHTS",
+					Conditions = {
+						["Vehicle.Ambient"] = { "DARK" },
+						["Vehicle.Lights"] = { "AUTO" }
 					}
 				},
 				{
@@ -260,33 +263,36 @@ end
 
 Photon2.SegmentBuilder = {}
 
-function Photon2.SegmentBuilder.SignalMaster( _1, _2, _3, _4, _5, _6, _7, _8 )
+-- state: the state every lit element uses. A number is a StateMap index, so the
+-- component's color slots apply. Defaults to "A".
+function Photon2.SegmentBuilder.SignalMaster( _1, _2, _3, _4, _5, _6, _7, _8, state )
+	state = state or "A"
 	local sequence = Photon2.SequenceBuilder.New
 	return {
 		Frames = {
 			-- L
-			[1] = { { _8, "A" } },
-			[2] = { { _8, "A" }, { _7, "A" } },
-			[3] = { { _8, "A" }, { _7, "A" }, { _6, "A" } },
-			[4] = { { _8, "A" }, { _7, "A" }, { _6, "A" }, { _5, "A" } },
-			[5] = { { _8, "A" }, { _7, "A" }, { _6, "A" }, { _5, "A" }, { _4, "A" } },
-			[6] = { { _8, "A" }, { _7, "A" }, { _6, "A" }, { _5, "A" }, { _4, "A" }, { _3, "A" } },
-			[7] = { { _8, "A" }, { _7, "A" }, { _6, "A" }, { _5, "A" }, { _4, "A" }, { _3, "A" }, { _2, "A" } },
-			[8] = { { _8, "A" }, { _7, "A" }, { _6, "A" }, { _5, "A" }, { _4, "A" }, { _3, "A" }, { _2, "A" }, { _1, "A" } },
+			[1] = { { _8, state } },
+			[2] = { { _8, state }, { _7, state } },
+			[3] = { { _8, state }, { _7, state }, { _6, state } },
+			[4] = { { _8, state }, { _7, state }, { _6, state }, { _5, state } },
+			[5] = { { _8, state }, { _7, state }, { _6, state }, { _5, state }, { _4, state } },
+			[6] = { { _8, state }, { _7, state }, { _6, state }, { _5, state }, { _4, state }, { _3, state } },
+			[7] = { { _8, state }, { _7, state }, { _6, state }, { _5, state }, { _4, state }, { _3, state }, { _2, state } },
+			[8] = { { _8, state }, { _7, state }, { _6, state }, { _5, state }, { _4, state }, { _3, state }, { _2, state }, { _1, state } },
 			-- R
-			[9] = { { _1, "A" } },
-			[10] = { { _1, "A" }, { _2, "A" } },
-			[11] = { { _1, "A" }, { _2, "A" }, { _3, "A" } },
-			[12] = { { _1, "A" }, { _2, "A" }, { _3, "A" }, { _4, "A" } },
-			[13] = { { _1, "A" }, { _2, "A" }, { _3, "A" }, { _4, "A" }, { _5, "A" } },
-			[14] = { { _1, "A" }, { _2, "A" }, { _3, "A" }, { _4, "A" }, { _5, "A" }, { _6, "A" } },
-			[15] = { { _1, "A" }, { _2, "A" }, { _3, "A" }, { _4, "A" }, { _5, "A" }, { _6, "A" }, { _7, "A" } },
-			[16] = { { _1, "A" }, { _2, "A" }, { _3, "A" }, { _4, "A" }, { _5, "A" }, { _6, "A" }, { _7, "A" }, { _8, "A" } },
+			[9] = { { _1, state } },
+			[10] = { { _1, state }, { _2, state } },
+			[11] = { { _1, state }, { _2, state }, { _3, state } },
+			[12] = { { _1, state }, { _2, state }, { _3, state }, { _4, state } },
+			[13] = { { _1, state }, { _2, state }, { _3, state }, { _4, state }, { _5, state } },
+			[14] = { { _1, state }, { _2, state }, { _3, state }, { _4, state }, { _5, state }, { _6, state } },
+			[15] = { { _1, state }, { _2, state }, { _3, state }, { _4, state }, { _5, state }, { _6, state }, { _7, state } },
+			[16] = { { _1, state }, { _2, state }, { _3, state }, { _4, state }, { _5, state }, { _6, state }, { _7, state }, { _8, state } },
 			-- CO
-			[17] = { { _4, "A" }, { _5, "A" } },
-			[18] = { { _3, "A" }, { _4, "A" }, { _5, "A" }, { _6, "A" } },
-			[19] = { { _2, "A" }, { _3, "A" }, { _4, "A" }, { _5, "A" }, { _6, "A" }, { _7, "A" } },
-			[20] = { { _1, "A" }, { _2, "A" }, { _3, "A" }, { _4, "A" }, { _5, "A" }, { _6, "A" }, { _7, "A" }, { _8, "A" } }
+			[17] = { { _4, state }, { _5, state } },
+			[18] = { { _3, state }, { _4, state }, { _5, state }, { _6, state } },
+			[19] = { { _2, state }, { _3, state }, { _4, state }, { _5, state }, { _6, state }, { _7, state } },
+			[20] = { { _1, state }, { _2, state }, { _3, state }, { _4, state }, { _5, state }, { _6, state }, { _7, state }, { _8, state } }
 		},
 		Sequences = {
 			["LEFT"] = sequence():Add( 1, 2, 3, 4, 5, 6, 7, 8 ):Stretch( 4 ):Hold( 8 ):Add( 0 ):Hold( 4 ),

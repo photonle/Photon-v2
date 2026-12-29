@@ -136,7 +136,14 @@ COMPONENT.Elements = {
 	
 }
 
-COMPONENT.StateMap = "[R] 2 5 9 10 7 [B] 3 4 8 11 6 [A] 12 [W] 1"
+COMPONENT.States = {
+	[1] = "R",
+	[2] = "B",
+	[3] = "A",
+	[4] = "W"
+}
+
+COMPONENT.StateMap = "[1] 2 5 9 10 7 [2] 3 4 8 11 6 [3] 12 [4] 1"
 
 -- Allows for multiple lights to be treated as one when desired
 COMPONENT.ElementGroups = {

@@ -61,7 +61,7 @@ COMPONENT.Templates = {
 	}
 }
 
-COMPONENT.StateMap = "[~SW] 1 2 3 4 5 6 15 16 [~A*0.5] 7 8 9 10 [~R] 11 12 19 20 21 [~R*0.7] 17 18 [~A] 13 14 [R] 22 23"
+COMPONENT.StateMap = "[~SW] 1 2 3 4 5 6 15 16 [~A*0.5] 7 8 9 10 [~R] 11 12 19 20 21 [~R*0.7] 17 18 [~A] 13 14 [R] 22 23 [1] 24 26 [2] 25 27"
 
 COMPONENT.Elements = {
 	-- Normal headlights
@@ -186,8 +186,8 @@ COMPONENT.Segments = {
 	--these are not turn signals grrrr
 	RearSignalFlasher = {
 		Frames = {
-			[1] = "[W] 24",
-			[2] = "[W] 25",
+			[1] = "24",
+			[2] = "25",
 			[3] = "[OFF] 24 25"
 		},
 		Sequences = {
@@ -199,8 +199,8 @@ COMPONENT.Segments = {
 	ForwardSignalFlasher = {
 		Frames = {
 			[0] = "[OFF] 26 27 [~OFF] 7 8",
-			[1] = "[W] 26 [~OFF] 7 8",
-			[2] = "[W] 27 [~OFF] 7 8",
+			[1] = "26 [~OFF] 7 8",
+			[2] = "27 [~OFF] 7 8",
 			[3] = "[OFF] 26 27 [PASS] 7 8"
 		},
 		Sequences = {
