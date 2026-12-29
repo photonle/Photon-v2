@@ -1,0 +1,10 @@
+"VertexLitGeneric"
+{
+	// The keys: the original buttons texture, as matt as the face round them.
+	"$basetexture"	"noble/photon/fedsig_mb1_controller/buttons"
+	"$bumpmap"	"photon/common/flat"
+	"$phong"	"1"
+	"$phongexponent"	"10"
+	"$phongboost"	"2"
+	"$phongfresnelranges"	"[0.05 0.05 0]"
+}

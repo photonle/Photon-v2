@@ -1,0 +1,14 @@
+"VertexLitGeneric"
+{
+	// The glass over the LCD.
+	"$basetexture"	"schmal/photon/fedsig_visionslr/glass"
+	"$bumpmap"	"photon/common/flat"
+	"$translucent"	"1"
+	"$alpha"	"0.3"
+	"$envmap"	"env_cubemap"
+	"$envmaptint"	"[.015 .015 .015]"
+	"$phong"	"1"
+	"$phongexponent"	"40"
+	"$phongboost"	"1"
+	"$phongfresnelranges"	"[.05 .1 .5]"
+}

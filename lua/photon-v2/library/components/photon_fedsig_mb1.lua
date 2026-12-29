@@ -12,217 +12,146 @@ COMPONENT.Title = [[Federal Signal MB1]]
 COMPONENT.Category = "Matrix"
 COMPONENT.Model = "models/noble/fedsig_mb1.mdl"
 
+--[[
+	Federal Signal MB1 Message Board
+
+	The messages are text, set by Options on a vehicle's equipment entry:
+
+		Options = {
+			Color = "A",								-- "B" (default), "R", "A" or "G"
+			Mode1 = { "SHERIFF", "KEEP", "BACK" },		-- several texts flash one after the other
+			Mode2 = "SHERIFF EMERGENCY  KEEP BACK",		-- text that is too long scrolls
+			Mode3 = { { Text = "ROAD CLOSED", Font = "Standard", Effect = "Flash", On = 0.5 } },
+			Marker = "SHERIFF",
+		}
+
+	Mode1, Mode2, Mode3, Marker, Left, Right and CenterOut are the messages. One in its own table can
+	also set Font ("Standard" or "Bold"), Effect ("Steady", "Flash", "Scroll", "Loop", "Wipe" or
+	"Slide"), Direction, Speed, On, Off and Align: see PhotonMatrixMessage in sh_matrix.lua. Bold fits 8
+	letters and Standard 16. "<<" and ">>" are solid arrows. A text in a table can have its own Effect:
+
+		CenterOut = { "KEEP", "CLEAR", { Text = "<< <<  >> >>", Effect = "Slide", Direction = "Out" } },
+
+	A message can also be changed on one vehicle while the game runs, on the client:
+
+		component.Elements[1]:SetMessage( "MARKER", "K9 UNIT" )
+
+	The control head on the same vehicle shows these messages by itself.
+
+	Bodygroup "brackets": 0 none, 1 the standalone mounting brackets.
+--]]
+
 COMPONENT.Preview = {
-	Position = Vector( 0, 0, -3),
+	Position = Vector( 0, 0, -2 ),
 	Angles = Angle( 0, -90, 0 ),
 	Zoom = 1.4
 }
 
+-- Default messages
+local MESSAGES = {
+	["MODE1"] = { "POLICE", "KEEP", "BACK" },
+	["MODE2"] = { Text = "POLICE  EMERGENCY  KEEP BACK", Effect = "Scroll" },
+	["MODE3"] = { Text = "POLICE  EMERGENCY  KEEP BACK", Effect = "Scroll" },
+	["MARKER"] = "POLICE",
+	-- TA: LEFT ARROW, RIGHT ARROW and SPLIT TRAFFIC
+	["LEFT"] = { Text = "<< << << <<", Effect = "Slide", Direction = "Left" },
+	["RIGHT"] = { Text = ">> >> >> >>", Effect = "Slide", Direction = "Right" },
+	["CENOUT"] = {
+		"SPLIT", "TRAFFIC",
+		{ Text = "<< <<  >> >>", Effect = "Slide", Direction = "Out", On = 1 },
+		On = 0.6
+	},
+	-- NYPD messages
+	["NYPD"] = "N Y P D",
+	["NYPD_ANIM"] = { Text = "DO YOUR PART - STAY 6 FEET APART", Effect = "Scroll" },
+}
+
 COMPONENT.Templates = {
-	-- LegacyRender: these materials scroll their textures with material proxies, which
-	-- the derived material a 2DMesh draws with would not have.
-	["2D"] = {
-		POLICE_ANIM = {
-			Shape = "photon/textures/mb1_police_anim_2d",
-			Width = 35.9,
-			Height = 9,
-			Scale = 0,
-			LegacyRender = true,
-		},
-		POLICE = {
-			Shape = "photon/textures/mb1_police_2d",
-			Width = 35.9,
-			Height = 9,
-			Scale = 0,
-			LegacyRender = true,
-		},
-		KEEP = {
-			Shape = "photon/textures/mb1_keep_2d",
-			Width = 35.9,
-			Height = 9,
-			Scale = 0,
-			LegacyRender = true,
-		},
-		BACK = {
-			Shape = "photon/textures/mb1_back_2d",
-			Width = 35.9,
-			Height = 9,
-			Scale = 0,
-			LegacyRender = true,
-		},
-		ARROW = {
-			Shape = "photon/textures/mb1_arrow_2d",
-			Width = 35.9,
-			Height = 9,
-			Scale = 0,
-			LegacyRender = true,
-		},
-		ARROW_R = {
-			Shape = "photon/textures/mb1_arrow_2d",
-			Width = -35.9,
-			Height = 9,
-			Scale = 0,
-			LegacyRender = true,
-		},
-		SPLIT = {
-			Shape = "photon/textures/mb1_split_2d",
-			Width = 35.9,
-			Height = 9,
-			Scale = 0,
-			LegacyRender = true,
-		},
-		TRAFFIC = {
-			Shape = "photon/textures/mb1_traffic_2d",
-			Width = 35.9,
-			Height = 9,
-			Scale = 0,
-			LegacyRender = true,
-		},
-		NYPD = {
-			Shape = "photon/textures/mb1_nypd_2d",
-			Width = 35.9,
-			Height = 9,
-			Scale = 0,
-			LegacyRender = true,
-		},
-		NYPD_ANIM = {
-			Shape = "photon/textures/mb1_nypd_anim_2d",
-			Width = 35.9,
-			Height = 9,
-			Scale = 0,
-			LegacyRender = true,
-		},
-	},
-	["Sub"] = {
-		SubMaterial = {}
-	},
-	["Mesh"] = {
-		LEDs = {
-			Model = "models/noble/fedsig_mb1_mesh.mdl",
-			States = {
-				["POLICE_ANIM"] = {
-					DrawMaterial = "photon/textures/mb1_police_anim",
-					BloomMaterial = "photon/textures/mb1_police_anim",
-					DrawColor = PhotonColor( 0, 255, 255 ),
-					BloomColor = PhotonColor( 0, 0, 255 ),
-				},
-				["POLICE"] = {
-					DrawMaterial = "photon/textures/mb1_police",
-					BloomMaterial = "photon/textures/mb1_police",
-					DrawColor = PhotonColor( 0, 255, 255 ),
-					BloomColor = PhotonColor( 0, 0, 255 ),
-				},
-				["KEEP"] = {
-					DrawMaterial = "photon/textures/mb1_keep",
-					BloomMaterial = "photon/textures/mb1_keep",
-					DrawColor = PhotonColor( 0, 255, 255 ),
-					BloomColor = PhotonColor( 0, 0, 255 ),
-				},
-				["BACK"] = {
-					DrawMaterial = "photon/textures/mb1_back",
-					BloomMaterial = "photon/textures/mb1_back",
-					DrawColor = PhotonColor( 0, 255, 255 ),
-					BloomColor = PhotonColor( 0, 0, 255 ),
-				},
-				["ARROW"] = {
-					DrawMaterial = "photon/textures/mb1_arrow",
-					BloomMaterial = "photon/textures/mb1_arrow",
-					DrawColor = PhotonColor( 0, 255, 255 ),
-					BloomColor = PhotonColor( 0, 0, 255 ),
-				},
-				["ARROW_R"] = {
-					DrawMaterial = "photon/textures/mb1_arrow_r",
-					BloomMaterial = "photon/textures/mb1_arrow_r",
-					DrawColor = PhotonColor( 0, 255, 255 ),
-					BloomColor = PhotonColor( 0, 0, 255 ),
-				},
-				["SPLIT"] = {
-					DrawMaterial = "photon/textures/mb1_split",
-					BloomMaterial = "photon/textures/mb1_split",
-					DrawColor = PhotonColor( 0, 255, 255 ),
-					BloomColor = PhotonColor( 0, 0, 255 ),
-				},
-				["TRAFFIC"] = {
-					DrawMaterial = "photon/textures/mb1_traffic",
-					BloomMaterial = "photon/textures/mb1_traffic",
-					DrawColor = PhotonColor( 0, 255, 255 ),
-					BloomColor = PhotonColor( 0, 0, 255 ),
-				},
-				["NYPD"] = {
-					DrawMaterial = "photon/textures/mb1_nypd",
-					BloomMaterial = "photon/textures/mb1_nypd",
-					DrawColor = PhotonColor( 0, 255, 255 ),
-					BloomColor = PhotonColor( 0, 0, 255 ),
-				},
-				["NYPD_ANIM"] = {
-					DrawMaterial = "photon/textures/mb1_nypd_anim",
-					BloomMaterial = "photon/textures/mb1_nypd_anim",
-					DrawColor = PhotonColor( 0, 255, 255 ),
-					BloomColor = PhotonColor( 0, 0, 255 ),
-				}
-			}
+	["Matrix"] = {
+		["Board"] = {
+			Model = "models/noble/fedsig_mb1_lights.mdl",
+			MeshName = "noble/photon/fedsig_mb1/light_led",
+			FarMeshName = "noble/photon/fedsig_mb1/light_led_far",
+			Columns = 96,
+			Rows = 7,
+			Color = "B",
+			Messages = MESSAGES,
+			-- Hooks into the controller component to display the same messages.
+			MessageGroup = "fedsig_mb1",
 		}
 	}
 }
 
-COMPONENT.ElementStates = {
-	
-}
+-- A state for each message, of the same name
+COMPONENT.ElementStates = { ["Matrix"] = {} }
+for name in pairs( MESSAGES ) do
+	COMPONENT.ElementStates["Matrix"][name] = { Message = name }
+end
 
 COMPONENT.Elements = {
-	[1] = { "LEDs", Vector( 0, -.05, 0 ), Angle( 0, 0, 0 ), "noble/photon/fedsig_mb1/mesh" },
-
-	[2] = { "POLICE_ANIM", Vector( 0, -.5, 1.97 ), Angle( 0, 180, 0 ) },
-	[3] = { "POLICE", Vector( 0, -.5, 1.97 ), Angle( 0, 180, 0 ) },
-	[4] = { "KEEP", Vector( 0, -.5, 1.97 ), Angle( 0, 180, 0 ) },
-	[5] = { "BACK", Vector( 0, -.5, 1.97 ), Angle( 0, 180, 0 ) },
-
-	[6] = { "ARROW", Vector( 0, -.5, 1.97 ), Angle( 0, 180, 0 ) },
-	[7] = { "ARROW_R", Vector( 0, -.5, 1.97 ), Angle( 0, 180, 0 ) },
-	[8] = { "SPLIT", Vector( 0, -.5, 1.97 ), Angle( 0, 180, 0 ) },
-	[9] = { "TRAFFIC", Vector( 0, -.5, 1.97 ), Angle( 0, 180, 0 ) },
-
-	[10] = { "NYPD", Vector( 0, -.5, 1.97 ), Angle( 0, 180, 0 ) },
-	[11] = { "NYPD_ANIM", Vector( 0, -.5, 1.97 ), Angle( 0, 180, 0 ) }
+	[1] = { "Board" },
 }
 
-local sequence = Photon2.SequenceBuilder.New
+local function messageOption( state, description )
+	return {
+		Arguments = { { "text", "string" } },
+		Description = description,
+		Action = function( self, ... )
+			local message = Photon2.Matrix.FromArguments( ... )
+			if ( message ~= nil ) then self.Elements[1].Messages[state] = message end
+		end
+	}
+end
+
+COMPONENT.DefineOptions = {
+	["Color"] = {
+		Arguments = { { "color", "string" } },
+		Description = "The LEDs' color: \"B\", \"R\", \"A\" or \"G\".",
+		Action = function( self, color ) self.Elements[1].Color = color end
+	},
+	["Mode1"] = messageOption( "MODE1", "The message in stage 1." ),
+	["Mode2"] = messageOption( "MODE2", "The message in stage 2." ),
+	["Mode3"] = messageOption( "MODE3", "The message in stage 3." ),
+	["Marker"] = messageOption( "MARKER", "The message with the marker (cruise) lights." ),
+	["Left"] = messageOption( "LEFT", "The message while directing traffic left." ),
+	["Right"] = messageOption( "RIGHT", "The message while directing traffic right." ),
+	["CenterOut"] = messageOption( "CENOUT", "The message while directing traffic to both sides." ),
+}
 
 COMPONENT.Segments = {
 	LEDs = {
 		Frames = {
-			[1] = "[POLICE_ANIM] 1 2:B",
-			[2] = "[POLICE] 1 3:B",
-			[3] = "[KEEP] 1 4:B",
-			[4] = "[BACK] 1 5:B",
-			[5] = "[ARROW] 1 6:B",
-			[6] = "[ARROW_R] 1 7:B",
-			[7] = "[SPLIT] 1 8:B",
-			[8] = "[TRAFFIC] 1 9:B",
-			[9] = "[NYPD] 1 10:B",
-			[10] = "[NYPD_ANIM] 1 11:B"
+			[1] = "1:MODE1",
+			[2] = "1:MODE2",
+			[3] = "1:MODE3",
+			[4] = "1:MARKER",
+			[5] = "1:LEFT",
+			[6] = "1:RIGHT",
+			[7] = "1:CENOUT",
+			[8] = "1:NYPD",
+			[9] = "1:NYPD_ANIM",
 		},
 		Sequences = {
-			["ANIM"] = { 1 },
-			["ANIM:NYPD"] = { 9 },
-			["ANIM_3"] = { 1 },
-			["ANIM_3:NYPD"] = { 9 },
-			["FLASH"] = sequence():Add(2):Do(24):Add(0):Do(4):Add(3):Do(24):Add(0):Do(4):Add(4):Do(24):Add(0):Do(4),
-			["FLASH:NYPD"] = { 9 },
-			["MARKER"] = { 2 },
-			["MARKER:NYPD"] = { 10 },
+			["MODE1"] = { 1 },
+			["MODE1:NYPD"] = { 9 },
+			["MODE2"] = { 2 },
+			["MODE2:NYPD"] = { 9 },
+			["MODE3"] = { 3 },
+			["MODE3:NYPD"] = { 9 },
+			["MARKER"] = { 4 },
+			["MARKER:NYPD"] = { 8 },
 			["ARROW_LEFT"] = { 5 },
 			["ARROW_RIGHT"] = { 6 },
-			["SPLIT_TRAFFIC"] = sequence():Add(7):Do(14):Add(8):Do(14):Add(0):Do(20),
+			["SPLIT_TRAFFIC"] = { 7 },
 		}
 	}
 }
 
 COMPONENT.Inputs = {
 	["Emergency.Warning"] = {
-		["MODE1"] = { LEDs = "FLASH" },
-		["MODE2"] = { LEDs = "ANIM" },
-		["MODE3"] = { LEDs = "ANIM_3" }
+		["MODE1"] = { LEDs = "MODE1" },
+		["MODE2"] = { LEDs = "MODE2" },
+		["MODE3"] = { LEDs = "MODE3" }
 	},
 	["Emergency.Directional"] = {
 		["LEFT"] = { LEDs = "ARROW_LEFT" },

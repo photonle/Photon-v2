@@ -1,0 +1,6 @@
+"UnlitGeneric"
+{
+	// What glows of the keys, added over them by the component.
+	"$basetexture"	"noble/photon/fedsig_mb1_controller/keys_lit"
+	"$additive"	"1"
+}

@@ -1,0 +1,16 @@
+---@meta
+
+---@class PhotonElementMatrixProperties : PhotonElementMeshProperties
+---@field Columns? integer (Default = `96`) The board's width in pixels.
+---@field Rows? integer (Default = `7`) The board's height in pixels.
+---@field Color? string (Default = `"R"`) The state the text takes its colors from, such as `"B"`.
+---@field Messages? table<string, string | string[] | PhotonMatrixMessage> What the board can show, by name. A state shows one with `Message = "<name>"`.
+---@field MessageGroup? string An LCD without a message of its own shows the one of the board on the same vehicle with the same group.
+---@field DefaultMessages? table<string, string> What an LCD shows if there is no such board, or its message is only arrows.
+---@field Uppercase? boolean (Default = `true`) If the board only has capital letters.
+---@field Display? "LED" | "LCD" (Default = `"LED"`) An LCD has a lit background with dark text, and shows the message's number on a second line.
+---@field FarMeshName? string The mesh to draw from afar, with the pixels joined into solid squares.
+---@field PixelSize? number (Default = `0.4`) How far apart the board's pixels are, in units.
+---@field Margin? integer (Default = `0`) An LCD's empty pixels around its text.
+---@field TextColor? table An LCD's text color.
+---@field BackColor? table An LCD's background color.

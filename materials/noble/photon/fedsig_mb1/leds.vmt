@@ -1,0 +1,10 @@
+"VertexLitGeneric"
+{
+	// The unlit LEDs, shaded as the boards beside them.
+	"$basetexture"	"noble/photon/fedsig_mb1/leds"
+	"$bumpmap"	"noble/photon/fedsig_mb1/leds_nm"
+	"$phong"	"1"
+	"$phongexponent"	"10"
+	"$phongboost"	"2"
+	"$phongfresnelranges"	"[0.05 0.05 0]"
+}

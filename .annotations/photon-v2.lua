@@ -168,6 +168,7 @@ PhotonMaterial = PhotonMaterial
 ---@field ["2DMesh"]? table<string, PhotonElement2DProperties> 2D light data drawn as a mesh light: a quad textured with the Detail (scene) and Shape (bloom) materials.
 ---@field Bone? table<string, PhotonElementBoneProperties> Bone manipulation.
 ---@field Mesh? table<string, PhotonElementMeshProperties> 3D mesh-based light.
+---@field Matrix? table<string, PhotonElementMatrixProperties> Text on a message board or another LED matrix.
 ---@field Projected? table<string, PhotonElementProjectedProperties> Projected texture lighting.
 ---@field Sound? table<string, PhotonElementSoundProperties> Sound.
 ---@field DynamicLight? table<string, PhotonElementDynamicLightProperties> Dynamic lighting.

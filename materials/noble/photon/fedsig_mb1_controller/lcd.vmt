@@ -1,0 +1,8 @@
+"VertexLitGeneric"
+{
+	// The LCD, unlit.
+	"$basetexture"	"noble/photon/fedsig_mb1_controller/screen_off"
+	"$basetexturetransform"	"center .5 .5 scale 1 2 rotate 0 translate 0 0"
+	"$bumpmap"	"photon/common/flat"
+	"$color2"	"{150 150 150}"
+}
