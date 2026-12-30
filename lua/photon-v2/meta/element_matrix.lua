@@ -22,6 +22,7 @@ local info, warn, warnOnce = Photon2.Debug.Declare( "ElementMatrix" )
 ---@field Messages table<string, string | string[] | PhotonMatrixMessage>
 ---@field MessageGroup? string An LCD shows the messages of the board on the same vehicle that has the same group.
 ---@field DefaultMessages table<string, string> What an LCD shows if there is no such board, or its message is only arrows.
+---@field Mirrored table<string, boolean> The messages that are mirrored, by name, unless they set Mirror themselves.
 ---@field Uppercase boolean If the board only has capital letters.
 ---@field Display "LED" | "LCD" An LCD has a lit background with dark text, and two lines.
 ---@field Margin integer An LCD's empty pixels around its text.
@@ -41,6 +42,7 @@ Light.Display = "LED"
 Light.Margin = 0
 Light.PixelSize = 0.4
 Light.DefaultMessages = {}
+Light.Mirrored = {}
 Light.TextColor = { r = 40, g = 60, b = 150 }
 Light.BackColor = { r = 165, g = 195, b = 235 }
 
@@ -101,8 +103,12 @@ function Light:GetMessage( name )
 	return self.OwnMessages[name] or self.Messages[name]
 end
 
--- Compiled messages, by the message itself. A vehicle's copies all share its messages.
-local compiled = setmetatable( {}, { __mode = "k" } )
+-- Compiled messages, by the message itself. A vehicle's copies all share its messages, and vehicles share
+-- the component's, so mirrored ones are apart.
+local compiled = {
+	[true] = setmetatable( {}, { __mode = "k" } ),
+	[false] = setmetatable( {}, { __mode = "k" } ),
+}
 
 ---@param name string
 ---@return PhotonMatrixProgram?
@@ -112,11 +118,12 @@ function Light:GetProgram( name )
 		warnOnce( "Message [%s] is not defined in component [%s].", name, tostring( self.Component and self.Component.Name ) )
 		return nil
 	end
-	if ( not istable( message ) ) then return Photon2.Matrix.Compile( message, self.Columns, self.Uppercase ) end
-	local program = compiled[message]
+	local mirror = self.Mirrored[name] or false
+	if ( not istable( message ) ) then return Photon2.Matrix.Compile( message, self.Columns, self.Uppercase, mirror ) end
+	local program = compiled[mirror][message]
 	if ( ( not program ) or ( program.Columns ~= self.Columns ) ) then
-		program = Photon2.Matrix.Compile( message, self.Columns, self.Uppercase )
-		compiled[message] = program
+		program = Photon2.Matrix.Compile( message, self.Columns, self.Uppercase, mirror )
+		compiled[mirror][message] = program
 	end
 	return program
 end

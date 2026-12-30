@@ -23,11 +23,12 @@ COMPONENT.Model = "models/noble/fedsig_mb1.mdl"
 			Mode2 = "SHERIFF EMERGENCY  KEEP BACK",		-- text that is too long scrolls
 			Mode3 = { { Text = "ROAD CLOSED", Font = "Standard", Effect = "Flash", On = 0.5 } },
 			Marker = "SHERIFF",
+			Mirror = true,								-- reversed, to be read in a mirror (not Left, Right and CenterOut)
 		}
 
 	Mode1, Mode2, Mode3, Marker, Left, Right and CenterOut are the messages. One in its own table can
 	also set Font ("Standard" or "Bold"), Effect ("Steady", "Flash", "Scroll", "Loop", "Wipe" or
-	"Slide"), Direction, Speed, On, Off and Align: see PhotonMatrixMessage in sh_matrix.lua. Bold fits 8
+	"Slide"), Direction, Speed, On, Off, Align and Mirror: see PhotonMatrixMessage in sh_matrix.lua. Bold fits 8
 	letters and Standard 16. "<<" and ">>" are solid arrows. A text in a table can have its own Effect:
 
 		CenterOut = { "KEEP", "CLEAR", { Text = "<< <<  >> >>", Effect = "Slide", Direction = "Out" } },
@@ -108,6 +109,14 @@ COMPONENT.DefineOptions = {
 		Arguments = { { "color", "string" } },
 		Description = "The LEDs' color: \"B\", \"R\", \"A\" or \"G\".",
 		Action = function( self, color ) self.Elements[1].Color = color end
+	},
+	["Mirror"] = {
+		Arguments = { { "mirror", "boolean" } },
+		Description = "Reverses the messages, to be read in a mirror. The traffic arrows stay as they are.",
+		Action = function( self, mirror )
+			if ( mirror == false ) then return end
+			self.Elements[1].Mirrored = { ["MODE1"] = true, ["MODE2"] = true, ["MODE3"] = true, ["MARKER"] = true, ["NYPD"] = true, ["NYPD_ANIM"] = true }
+		end
 	},
 	["Mode1"] = messageOption( "MODE1", "The message in stage 1." ),
 	["Mode2"] = messageOption( "MODE2", "The message in stage 2." ),

@@ -5,6 +5,7 @@
 ---@field Rows? integer (Default = `7`) The board's height in pixels.
 ---@field Color? string (Default = `"R"`) The state the text takes its colors from, such as `"B"`.
 ---@field Messages? table<string, string | string[] | PhotonMatrixMessage> What the board can show, by name. A state shows one with `Message = "<name>"`.
+---@field Mirrored? table<string, boolean> The messages that are mirrored, by name, unless they set Mirror themselves.
 ---@field MessageGroup? string An LCD without a message of its own shows the one of the board on the same vehicle with the same group.
 ---@field DefaultMessages? table<string, string> What an LCD shows if there is no such board, or its message is only arrows.
 ---@field Uppercase? boolean (Default = `true`) If the board only has capital letters.

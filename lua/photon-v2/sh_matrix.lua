@@ -52,6 +52,7 @@ local info, warn, warnOnce = Photon2.Debug.Declare( "Matrix" )
 ---@field On? number (Default = `1`) Seconds each page is shown.
 ---@field Off? number (Default = `0.17`, or `0.5` for Slide) Seconds the board is dark after a page, for Flash, Wipe and Slide.
 ---@field Align? "Center" | "Left" | "Right" (Default = `"Center"`)
+---@field Mirror? boolean Draws everything reversed, to be read in a mirror. The rest of the message is written as for a normal one.
 
 ---@class PhotonMatrixPage
 ---@field Text string
@@ -69,6 +70,7 @@ local info, warn, warnOnce = Photon2.Debug.Declare( "Matrix" )
 ---@class PhotonMatrixProgram A message, ready to draw.
 ---@field Pages PhotonMatrixPage[]
 ---@field Columns integer The board's width.
+---@field Mirror boolean
 ---@field Duration number Seconds until the message starts over.
 
 --[[
@@ -441,10 +443,12 @@ end
 ---@param message string | string[] | PhotonMatrixMessage
 ---@param columns integer The board's width in pixels.
 ---@param uppercase? boolean If the board only has capital letters.
+---@param mirror? boolean If a message that doesn't set Mirror is mirrored.
 ---@return PhotonMatrixProgram
-function Matrix.Compile( message, columns, uppercase )
+function Matrix.Compile( message, columns, uppercase, mirror )
 	local source = Matrix.Normalize( message )
-	local program = { Columns = columns, Pages = {}, Duration = 0 }
+	local program = { Columns = columns, Pages = {}, Duration = 0, Mirror = mirror or false }
+	if ( istable( message ) and ( message.Mirror ~= nil ) ) then program.Mirror = message.Mirror end
 
 	local texts = {}
 	for i = 1, #source.Text do texts[i] = uppercase and upper( source.Text[i] ) or source.Text[i] end
@@ -584,6 +588,7 @@ function Matrix.Draw( program, number, offset, first, last, drawRect )
 	local columns, count = page.Columns, #page.Columns
 	if ( count == 0 ) then return end
 	local loop, middle = page.Effect == "Loop", page.Middle
+	local mirror = program.Mirror and program.Columns
 	-- Each half of a page that moves out from the middle stays on its own side. The right one is as far
 	-- from its place as the left one.
 	local half = middle and ( middle - page.Offset )
@@ -612,7 +617,7 @@ function Matrix.Draw( program, number, offset, first, last, drawRect )
 			if ( lit ) then
 				start = start or x
 			elseif ( start ) then
-				drawRect( start, y, x - start, 1 )
+				drawRect( mirror and ( mirror - x ) or start, y, x - start, 1 )
 				start = nil
 			end
 		end
