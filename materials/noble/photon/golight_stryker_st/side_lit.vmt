@@ -1,0 +1,15 @@
+"VertexLitGeneric"
+{
+	// What the lenses glow by themselves while the light is on. It is nothing from the front, and grows
+	// the further to the side the light is seen from, where the lenses bend some of the black bezel in.
+	// $envmaptint is how bright it is.
+	"$basetexture"	"color/black"
+	"$bumpmap"	"noble/photon/golight_stryker_st/flat_nm"
+	"$additive"	"1"
+	"$envmap"	"noble/photon/golight_stryker_st/side_env"
+	"$envmaptint"	"[0.85 0.85 0.85]"
+	"$envmapfresnel"	"1"
+	"$phong"	"1"
+	"$phongboost"	"0"
+	"$phongfresnelranges"	"[0 1 1]"
+}
