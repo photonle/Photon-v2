@@ -33,6 +33,8 @@ end
 net.Receive( "Photon2:SetPlayerInputControllerTarget", Photon2.cl_Network.OnSetInputController )
 
 function Photon2.cl_Network.OnNetworkVarChanged( ent, name, oldValue, newValue )
+	-- Every NW2 variable change on every entity arrives here. Photon only reads its own.
+	if ( string.sub( name, 1, 7 ) ~= "Photon2" ) then return end
 	-- printf("Network change for [%s]. Name: [%s]  Old: [%s]  New: [%s]", ent, name, oldValue, newValue )
 	if ( not IsValid( ent ) ) then return end
 	

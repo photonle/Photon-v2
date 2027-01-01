@@ -17,47 +17,73 @@ COMPONENT.Title = [[Setina Push Bumper - 2013 Ford Police Utility]]
 COMPONENT.Category = "Bumper"
 COMPONENT.Model = "models/schmal/fpiu13_setina.mdl"
 
+-- Light meshes: models/schmal/light_optics.mdl (source: .src/modelsrc/light_optics)
+-- An element's position is the middle of the light's front. It faces +X at Angle( 0, 0, 0 ).
+-- An Ion light is one half of the head, but its position is the middle of the whole one. The other
+-- half has 180 degrees of roll.
+
 COMPONENT.BodyGroups = {
 	["Side"] = "vertical_ions",
 	["Front"] = "horizontal_ions",
 	["Wrap"] = "wrap"
 }
 
+local impaxxEmissive = PhotonMaterial.New({
+	Name = "photon_fedsig_impaxx_lit",
+	Shader = "UnlitGeneric",
+	Mipmaps = true,
+	Parameters = {
+		["$basetexture"] = "photon/lights/fs_impaxx_mesh.png",
+		["$translucent"] = 0,
+		["$nocull"] = 1,
+		["$additive"] = 0
+	}
+}).MaterialName
+local ionEmissive = PhotonMaterial.New({
+	Name = "photon_whe_ion_lit",
+	Shader = "UnlitGeneric",
+	Mipmaps = true,
+	Parameters = {
+		["$basetexture"] = "photon/lights/whe_ion_mesh.png",
+		["$translucent"] = 0,
+		["$nocull"] = 1,
+		["$additive"] = 0
+	}
+}).MaterialName
+
 COMPONENT.Templates = {
-	["2D"] = {
+	["Mesh"] = {
 		Impaxx = {
-			Detail = PhotonMaterial.GenerateLightQuad("photon/lights/visionslr_sm_detail.png").MaterialName,
-			Shape = PhotonMaterial.GenerateLightQuad("photon/lights/visionslr_sm_shape.png").MaterialName,
-			Width = 5.7,
-			Height = 5.7/2,
+			Model = "models/schmal/light_optics.mdl",
+			MeshName = "schmal/photon/light_optics/fedsig_impaxx",
+			DrawMaterial = impaxxEmissive
 		},
 		Ion = {
-			Detail = PhotonMaterial.GenerateLightQuad("photon/lights/whe_ion_half_detail.png").MaterialName,
-			Shape = PhotonMaterial.GenerateLightQuad("photon/lights/whe_ion_half_shape.png").MaterialName,
-			Width = 2.7,
-			Height = 1.35,
+			Model = "models/schmal/light_optics.mdl",
+			MeshName = "schmal/photon/light_optics/whelen_ion_half",
+			DrawMaterial = ionEmissive
 		}
 	}
 }
 
 COMPONENT.Elements = {
-	[1] = { "Impaxx", Vector( 10.8, 1.3, 17.13 ), Angle( 0, 180, 0 ) },
-	[2] = { "Impaxx", Vector( -10.8, 1.3, 17.13 ), Angle( 0, 180, 0 ) },
+	[1] = { "Impaxx", Vector( 10.807, 1.389, 17.07 ), Angle( 0, -90, 0 ), Scale = 1.048 },
+	[2] = { "Impaxx", Vector( -10.807, 1.389, 17.07 ), Angle( 0, -90, 0 ), Scale = 1.048 },
 	
-	[3] = { "Impaxx", Vector( 22.31, -0.25, 9.95 ), Angle( 0, -90, 90 ) },
-	[4] = { "Impaxx", Vector( -22.31, -0.25, 9.95 ), Angle( 0, 90, 90 ) },
+	[3] = { "Impaxx", Vector( 22.241, -0.196, 9.972 ), Angle( 0, 0, 90 ), Scale = 1.048 },
+	[4] = { "Impaxx", Vector( -22.241, -0.196, 9.972 ), Angle( 0, 180, -90 ), Scale = 1.048 },
 	
-	[5] = { "Ion", Vector( 9.5, 1.4, 17.13 ), Angle( 0, 180, 0 ) },
-	[6] = { "Ion", Vector( 12.15, 1.4, 17.13 ), Angle( 0, 180, 180 ) },
+	[5] = { "Ion", Vector( 10.807, 1.458, 17.116 ), Angle( 0, -90, 180 ), Scale = 0.931 },
+	[6] = { "Ion", Vector( 10.807, 1.458, 17.116 ), Angle( 0, -90, 0 ), Scale = 0.931 },
 
-	[7] = { "Ion", Vector( -9.5, 1.4, 17.13 ), Angle( 0, 180, 0 ) },
-	[8] = { "Ion", Vector( -12.15, 1.4, 17.13 ), Angle( 0, 180, 180 ) },
+	[7] = { "Ion", Vector( -10.807, 1.458, 17.116 ), Angle( 0, -90, 0 ), Scale = 0.931 },
+	[8] = { "Ion", Vector( -10.807, 1.458, 17.116 ), Angle( 0, -90, 180 ), Scale = 0.931 },
 	
-	[9] = { "Ion", Vector( 22.6, -0.23, 11.1 ), Angle( 0, -90, -90 ) },
-	[10] = { "Ion", Vector( 22.6, -0.23, 8.5 ), Angle( 0, -90, 90 ) },
+	[9] = { "Ion", Vector( 22.475, -0.235, 9.768 ), Angle( 0, 0, 90 ), Scale = 0.94 },
+	[10] = { "Ion", Vector( 22.475, -0.235, 9.768 ), Angle( 0, 0, -90 ), Scale = 0.94 },
 
-	[11] = { "Ion", Vector( -22.6, -0.23, 11.1 ), Angle( 0, 90, -90 ) },
-	[12] = { "Ion", Vector( -22.6, -0.23, 8.5 ), Angle( 0, 90, 90 ) },
+	[11] = { "Ion", Vector( -22.475, -0.235, 9.768 ), Angle( 0, 180, 90 ), Scale = 0.94 },
+	[12] = { "Ion", Vector( -22.475, -0.235, 9.768 ), Angle( 0, 180, -90 ), Scale = 0.94 },
 }
 
 COMPONENT.StateMap = "[1/2] 1 2 3 4 6 7 10 11 [2/1] 5 8 9 12"

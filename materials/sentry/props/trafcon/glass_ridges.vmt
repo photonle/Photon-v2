@@ -1,0 +1,24 @@
+"Refract"
+{
+	"$model" 1
+	"$refractamount" "0.0025"
+	"$nowritez" "1"
+	"$refracttint" "{255 255 255}"
+	"$dudvmap" "sentry/props/trafcon/ridges_nm"
+	"$normalmap" "sentry/props/trafcon/ridges_nm"
+	"$envmap" "env_cubemap"
+	"$envmaptint" "[0.125 0.125 0.125]"
+	"$colorfixenabled" "1"
+	"Proxies"
+	{
+		"Equals"
+		{
+			srcVar1 $colorfixenabled
+			resultVar	$color
+		}
+	}
+}
+
+
+
+

@@ -14,6 +14,9 @@ COMPONENT.Title = [[SoundOff Signal mpower Traffic Controller (x8)]]
 COMPONENT.Category = "Traffic"
 COMPONENT.Model = "models/noble/sos_traffic_controller_8x.mdl"
 
+-- Light meshes: models/schmal/light_optics.mdl (source: .src/modelsrc/light_optics)
+-- An element's position is the middle of the light's front. It faces +X at Angle( 0, 0, 0 ).
+
 COMPONENT.Preview = {
 	Position = Vector(),
 	Angles = Angle( 0, 180, 0 ),
@@ -34,17 +37,25 @@ COMPONENT.States = {
     [4] = "A"
 }
 
+-- Shared by name between the mPower components.
+local opticsEmissive = PhotonMaterial.New({
+	Name = "photon_sos_mpower_lit",
+	Shader = "UnlitGeneric",
+	Mipmaps = true,
+	Parameters = {
+		["$basetexture"] = "photon/lights/sos_mpower_mesh.png",
+		["$translucent"] = 0,
+		["$nocull"] = 1,
+		["$additive"] = 0
+	}
+}).MaterialName
+
 COMPONENT.Templates = {
-	["2D"] = {
+	["Mesh"] = {
 		Light = {
-			Shape = PhotonMaterial.GenerateLightQuad("photon/lights/sos_mpf4_shape.png").MaterialName,
-			Detail = PhotonMaterial.GenerateLightQuad("photon/lights/sos_mpf4_detail.png").MaterialName,
-			Width = 6.2,
-			Height = 6,
-			Ratio = 1,
-			Scale = 1.4,
-			ForwardVisibilityOffset = -0.1,
-			ForwardBloomOffset = 0.1,
+			Model = "models/schmal/light_optics.mdl",
+			MeshName = "schmal/photon/light_optics/sos_mpf4",
+			DrawMaterial = opticsEmissive
 		}
 	}
 }
@@ -52,18 +63,18 @@ COMPONENT.Templates = {
 COMPONENT.StateMap = "[1] 7 5 3 1 [2] 2 4 6 8"
 
 COMPONENT.Elements = {
-	[1] = { "Light", Vector(0.5, -2.765, 0), Angle(0, -90, 0) },
-    [2] = { "Light", Vector(0.5, 2.765, 0), Angle(0, -90, 0) },
-    [3] = { "Light", Vector(0.5, -8.3, 0), Angle(0, -90, 0) },
-    [4] = { "Light", Vector(0.5, 8.3, 0), Angle(0, -90, 0) },
-    [5] = { "Light", Vector(0.5, -13.835, 0), Angle(0, -90, 0) },
-    [6] = { "Light", Vector(0.5, 13.835, 0), Angle(0, -90, 0) },
-    [7] = { "Light", Vector(0.5, -19.37, 0), Angle(0, -90, 0) },
-    [8] = { "Light", Vector(0.5, 19.37, 0), Angle(0, -90, 0) },
+	[1] = { "Light", Vector( 0.411, -2.774, 0 ), Angle( 0, 0, 0 ) },
+    [2] = { "Light", Vector( 0.411, 2.774, 0 ), Angle( 0, 0, 0 ) },
+    [3] = { "Light", Vector( 0.411, -8.321, 0 ), Angle( 0, 0, 0 ) },
+    [4] = { "Light", Vector( 0.411, 8.321, 0 ), Angle( 0, 0, 0 ) },
+    [5] = { "Light", Vector( 0.411, -13.868, 0 ), Angle( 0, 0, 0 ) },
+    [6] = { "Light", Vector( 0.411, 13.868, 0 ), Angle( 0, 0, 0 ) },
+    [7] = { "Light", Vector( 0.411, -19.415, 0 ), Angle( 0, 0, 0 ) },
+    [8] = { "Light", Vector( 0.411, 19.415, 0 ), Angle( 0, 0, 0 ) },
 }
 
 COMPONENT.ElementStates = {
-    ["2D"] = {
+    ["Mesh"] = {
         ["1*0.6"] = {
             Inherit = "1",
             Intensity = 0.6,

@@ -13,6 +13,9 @@ COMPONENT.Title = [[Federal Signal SpectraLux ILS]]
 COMPONENT.Category = "Interior"
 COMPONENT.Model = "models/schmal/fedsig_spectralux_ils.mdl"
 
+-- Light meshes: models/schmal/light_optics.mdl (source: .src/modelsrc/light_optics)
+-- An element's position is the middle of the light's front. It faces +X at Angle( 0, 0, 0 ).
+
 COMPONENT.Preview = {
 	Position = Vector( 0, 0, -0.5 ),
 	Angles = Angle( 0, 180, 0 ),
@@ -48,17 +51,26 @@ COMPONENT.DefineOptions = {
 	}
 }
 
+-- Shared by name between the Valor, Integrity, Legend, XStream, ILS and SignalMaster.
+local moduleEmissive = PhotonMaterial.New({
+	Name = "photon_fedsig_valor_module_lit",
+	Shader = "UnlitGeneric",
+	Mipmaps = true,
+	Parameters = {
+		["$basetexture"] = "photon/lights/fs_valor_mesh.png",
+		["$translucent"] = 0,
+		["$nocull"] = 1,
+		["$additive"] = 0
+	}
+}).MaterialName
+
 COMPONENT.Templates = {
-	["2D"] = {
+	["Mesh"] = {
 		Primary = {
-			Width 		= 5.2,
-			Height		= 2,
-			Detail 		= PhotonMaterial.GenerateLightQuad("photon/lights/fs_valor_detail.png").MaterialName,
-			Shape 		= PhotonMaterial.GenerateLightQuad("photon/lights/fs_valor_shape.png").MaterialName,
-			Scale 		= 1.4,
-			Ratio 		= 2,
-			VisibilityRadius = 0.5
-		},
+			Model = "models/schmal/light_optics.mdl",
+			MeshName = "schmal/photon/light_optics/fedsig_ils",
+			DrawMaterial = moduleEmissive
+		}
 	},
 	["Projected"] = {
 		TakedownIllumination = {
@@ -81,17 +93,17 @@ COMPONENT.StateMap = "[1/2] 1 3 5 7 [2/1] 2 4 6 8 [W] 9 10"
 -- yeah... these bones are fucking flipped
 
 COMPONENT.Elements = {
-	[1] = { "Primary", Vector( -5.7, -1.45, -0.63 ), Angle( 0, 180 + 16, 0 ), BoneParent = 2 },
-	[2] = { "Primary", Vector( 5.7, -1.45, -0.63 ), Angle( 0, 180 - 16, 0 ), BoneParent = 1 },
+	[1] = { "Primary", Vector( -5.698, -1.466, -0.712 ), Angle( 0, -73.95, 0 ), BoneParent = 2 },
+	[2] = { "Primary", Vector( 5.698, -1.466, -0.712 ), Angle( 0, -106, 0 ), BoneParent = 1 },
 
-	[3] = { "Primary", Vector( -1.7, -1.1, -0.63 ), Angle( 0, 180 - 6, 0 ), BoneParent = 2 },
-	[4] = { "Primary", Vector( 1.7, -1.1, -0.63 ), Angle( 0, 180 + 6, 0 ), BoneParent = 1 },
+	[3] = { "Primary", Vector( -1.71, -1.135, -0.712 ), Angle( 0, -96.45, 0 ), BoneParent = 2 },
+	[4] = { "Primary", Vector( 1.71, -1.135, -0.712 ), Angle( 0, -83.55, 0 ), BoneParent = 1 },
 
-	[5] = { "Primary", Vector( 2.31, -1.53, -0.63 ), Angle( 0, 180 - 6, 0 ), BoneParent = 2 },
-	[6] = { "Primary", Vector( -2.31, -1.53, -0.63 ), Angle( 0, 180 + 6, 0 ), BoneParent = 1 },
+	[5] = { "Primary", Vector( 2.309, -1.591, -0.712 ), Angle( 0, -96.45, 0 ), BoneParent = 2 },
+	[6] = { "Primary", Vector( -2.308, -1.591, -0.712 ), Angle( 0, -83.55, 0 ), BoneParent = 1 },
 
-	[7] = { "Primary", Vector( 6.55, -1.62, -0.63 ), Angle( 0, 180 + 5, 0 ), BoneParent = 2 },
-	[8] = { "Primary", Vector( -6.55, -1.62, -0.63 ), Angle( 0, 180 - 5, 0 ), BoneParent = 1 },
+	[7] = { "Primary", Vector( 6.527, -1.682, -0.712 ), Angle( 0, -86, 0 ), BoneParent = 2 },
+	[8] = { "Primary", Vector( -6.527, -1.682, -0.712 ), Angle( 0, -94, 0 ), BoneParent = 1 },
 
 	[9] = { "TakedownIllumination", Vector( 0, -1.62, -0.63 ), Angle( 0, 180, 0 ), BoneParent = 2 },
 	[10] = { "TakedownIllumination", Vector( 0, -1.62, -0.63 ), Angle( 0, 180, 0 ), BoneParent = 1 },

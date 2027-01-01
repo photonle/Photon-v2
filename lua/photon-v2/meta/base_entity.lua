@@ -12,6 +12,8 @@ NAME = "PhotonBaseEntity"
 ---@field RenderGroup? RENDERGROUP
 ---@field EquipmentData? table Data from this entity's coresponding equipment entry.
 ---@field IsParentPending? boolean If this entity is to be parented to another but hasn't been setup yet.
+---@field IsStandalone? boolean The entity is shown on its own and never gets a parent (see CreateForUI).
+---@field PreviewEyePosition? Vector Where the preview that shows the entity looks from. Set by the preview panel.
 ---@field UniqueId? number (Internal) Running index of created Photon entities.
 local ENT = exmeta.New()
 
@@ -82,6 +84,8 @@ function ENT:Initialize( ent, controller, uiMode )
 	
 	if ( ent.GetClass and ( ent:GetClass() == "photon_entity" ) ) then
 		debug.setmetatable( ent:GetTable(), { __index = photonEnt } )
+		-- Set before Setup(), as elements look up bones on the model when they initialize.
+		ent:SetModel( self.Model )
 	else
 		photonEnt.IsVirtual = true
 		-- local virtualEnt = setmetatable( {
@@ -107,7 +111,6 @@ end
 
 function ENT:Setup()
 	if ( not self.IsVirtual ) then
-		self.Entity:SetModel( self.Model )
 		self:SetupSubMaterials()
 		self:SetupBodyGroups()
 		self.Entity:SetupBones()
@@ -191,10 +194,11 @@ end
 function ENT:SetupStaticBones()
 	
 	-- TODO: better approach instead of polling
-	if ( ( not IsValid( self:GetParent() ) ) and ( not self.IsVirtual ) ) or ( self.IsParentPending ) then
+	if ( ( not IsValid( self:GetParent() ) ) and ( not self.IsVirtual ) and ( not self.IsStandalone ) ) or ( self.IsParentPending ) then
 		local this = self
 		timer.Simple( 0.001, function()
-			if ( not IsValid( this ) ) then return end
+			-- Remove() leaves the entity valid until the next tick, so IsValid() isn't enough.
+			if ( not IsValid( this ) ) or ( this:IsMarkedForDeletion() ) then return end
 			this:SetupStaticBones()
 		end)
 		return
@@ -227,7 +231,7 @@ function ENT:SetupStaticBones()
 			self:ManipulateBoneScale( boneId, data.Scale )
 		end
 
-		if ( data.Follow ) then
+		if ( data.Follow and ( not self.IsStandalone ) ) then
 			follow = follow or {
 				Parent = self:GetParent() or self
 			}
@@ -314,9 +318,6 @@ function ENT:UpdateMergedBones()
 		for boneId, data in pairs ( self.MergedBones.Bones ) do
 			local boneMatrix = parent:GetBoneMatrix( boneId )
 			local pos, ang = LocalToWorld( Vector( data.Data.Position ) * parent:GetModelScale(), data.Data.Angles, WorldToLocal( boneMatrix:GetTranslation(), boneMatrix:GetAngles(), self:GetPos(), self:GetAngles() ) )
-			print("updating merged bones-bones")
-			print(tostring(pos))
-			print(tostring(ang))
 			-- if ( boneId > 0 ) then
 				self:SetBonePosition( boneId, vectorZero, angleZero )
 				self:ManipulateBonePosition( boneId, pos )
@@ -354,14 +355,25 @@ function ENT:CreateClientside( controller )
 	return ent
 end
 
-function ENT:CreateForUI()
+---@param standalone? boolean The entity never gets a parent, so nothing waits for one: its bones are set now, and those that follow a parent's stay as they are.
+function ENT:CreateForUI( standalone )
 	PHOTON2_ENTITY.RenderGroup = RENDERGROUP_OTHER
-	local ent = self:Initialize( ents.CreateClientside( "photon_entity" ), nil, true )
+	local base = ents.CreateClientside( "photon_entity" )
 	PHOTON2_ENTITY.RenderGroup = nil
-	ent:SetNoDraw( true )
-	ent:SetIK( false )
-	ent:Setup()
-	return ent
+	local success, result = pcall( function()
+		local ent = self:Initialize( base, nil, true )
+		ent.IsStandalone = standalone
+		ent:SetNoDraw( true )
+		ent:SetIK( false )
+		ent:Setup()
+		return ent
+	end )
+	if ( not success ) then
+		-- Don't leave the entity behind if the component fails to set up.
+		base:Remove()
+		error( result, 0 )
+	end
+	return result
 end
 
 -- Creates a component on an existing entity (clientside).
@@ -504,22 +516,18 @@ function ENT:Remove()
 	end
 end
 
+-- Puts back the sub-materials the entity itself sets.
 function ENT:ResetSubMaterials()
 	for i=0, 31 do
-		if ( i ~= index ) then
-			self:SetSubMaterial( i, nil )
-		end
+		self:SetSubMaterial( i, nil )
 	end
+	self:SetupSubMaterials()
 end
 
 function ENT:SoftHighlightSubMaterial( index )
 	local timerId = "Photon2.SubMaterialHighlight[" .. tostring( self.UniqueId ) .."]"
 	local alt = true
-	for i=0, 31 do
-		if ( i ~= index ) then
-			self:SetSubMaterial( i, nil )
-		end
-	end
+	self:ResetSubMaterials()
 	self:SetSubMaterial( index, "photon/common/debug_highlight" )
 	timer.Create( timerId, 0.5, 0, function()
 		if ( not IsValid( self ) ) then
@@ -528,7 +536,7 @@ function ENT:SoftHighlightSubMaterial( index )
 		end
 		if ( alt ) then
 			alt = false
-			self:SetSubMaterial( index, nil )
+			self:ResetSubMaterials()
 		else
 			alt = true
 			self:SetSubMaterial( index, "photon/common/debug_highlight" )
@@ -545,11 +553,10 @@ end
 function ENT:IsolateSubMaterial( index )
 	local timerId = "Photon2.SubMaterialHighlight[" .. tostring( self.UniqueId ) .."]"
 	timer.Destroy( timerId )
+	self:ResetSubMaterials()
 	for i=0, 31 do
 		if ( i ~= index ) then
 			self:SetSubMaterial( i, "photon/common/blank" )
-		else
-			self:SetSubMaterial( i, nil )
 		end
 	end
 end

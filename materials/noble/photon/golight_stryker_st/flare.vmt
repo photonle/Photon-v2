@@ -1,0 +1,9 @@
+"UnlitGeneric"
+{
+	// Fills the window in white from far away, with many faint sheets that come in one after another. The
+	// texture is black in its largest size only, which hides them from close up. $color2 is how solid it is.
+	"$basetexture"	"noble/photon/golight_stryker_st/flare"
+	"$additive"	"1"
+	"$nofog"	"1"
+	"$color2"	"[1 1 1]"
+}

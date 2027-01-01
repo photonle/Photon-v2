@@ -13,6 +13,22 @@ COMPONENT.Title = [[Whelen Legacy (44")]]
 COMPONENT.Category = "Lightbar"
 COMPONENT.Model = "models/schmal/whelen_legacy_44.mdl"
 
+--[[
+	Lights (source: .src/modelsrc/whelen_legacy)
+		The linear modules and the TIR3 alleys are meshes from
+		models/schmal/whelen_legacy_44_lights.mdl: each module's stretch of the reflector
+		trough behind it (each TIR3's three cones), taken from the bar's model, set a
+		little inside it and mapped with the texture the light used to draw as a sprite.
+		Lit, a mesh is drawn opaque with that texture in the light's color. The meshes are
+		modeled in place, so their elements take no position or angle, and they scale with
+		the bar. An element finds its mesh by its template's MeshName and its
+		MeshSubIndex: front modules count 1 to 18 from the center out on each face and
+		round the corner, rear modules go on from 19 round the corner and in to the center
+		(MeshSubIndex = id - 18), TIR3s in id order (the lights model's QC lists them).
+		The TIR3 meshes belong to the alley body group's TIR3 option (0). That model is
+		generated from the bar's; when the bar's lights change, generate it again.
+--]]
+
 COMPONENT.Preview = {
 	Position = Vector( 0, 0, -0.5 ),
 	Angles = Angle( 0, 180, 0 ),
@@ -25,34 +41,54 @@ COMPONENT.States = {
 	[3] = "A"
 }
 
-local priW = 3.1
-local priH = priW / 2
+local lightsModel = "models/schmal/whelen_legacy_44_lights.mdl"
 
-local tirW = 3.2
-local tirH = tirW / 2
+-- What the light meshes are drawn with: the textures of the 2D lights they replaced,
+-- opaque over the reflector they cover, in the light's color. The modules' is the 2D
+-- light's detail lifted off black (.src/modelsrc/whelen_legacy/lit_texture.py makes it),
+-- so the dark of the sprite does not paint the trough black. The 44", 48" and 54"
+-- share these materials by name.
+local function emissive( name, texture )
+	return PhotonMaterial.New({
+		Name = name,
+		Shader = "UnlitGeneric",
+		Mipmaps = true,
+		Parameters = {
+			["$basetexture"] = texture,
+			["$translucent"] = 0,
+			["$nocull"] = 1,
+			["$additive"] = 0
+		}
+	}).MaterialName
+end
+
+local moduleEmissive = emissive( "photon_whe_legacy_module_lit", "photon/lights/legacy_module_mesh.png" )
+local tirEmissive = emissive( "photon_whe_legacy_tir3_lit", "photon/lights/legacy_tir3_shape.png" )
 
 COMPONENT.Templates = {
-	["2D"] = {
+	["Mesh"] = {
+		-- Front face and front corners: MeshSubIndex = id
 		Primary = {
-			Width 	= priW,
-			Height	= priH,
-			Shape = PhotonMaterial.GenerateLightQuad("photon/lights/legacy_module_shape.png").MaterialName,
-			Detail = PhotonMaterial.GenerateLightQuad("photon/lights/legacy_module_detail.png").MaterialName,
-			Scale = 0.9,
-			ForwardVisibilityOffset = 0,
-			VisibilityRadius = 0.6,
+			Model = lightsModel,
+			MeshName = "schmal/photon/whelen_legacy/light_front",
+			DrawMaterial = moduleEmissive,
 			IntensityGainFactor = 3,
-			IntensityLossFactor = 3,
+			IntensityLossFactor = 3
 		},
+		-- Rear face and rear corners: MeshSubIndex = id - 18
+		PrimaryRear = {
+			Model = lightsModel,
+			MeshName = "schmal/photon/whelen_legacy/light_rear",
+			DrawMaterial = moduleEmissive,
+			IntensityGainFactor = 3,
+			IntensityLossFactor = 3
+		},
+		-- Alleys
 		TIR3 = {
-			Width 	= tirW,
-			Height	= tirH,
-			Shape = PhotonMaterial.GenerateLightQuad("photon/lights/legacy_tir3_shape.png").MaterialName,
-			Detail = PhotonMaterial.GenerateLightQuad("photon/lights/legacy_tir3_shape.png").MaterialName,
-			-- Detail = PhotonMaterial.GenerateLightQuad("photon/lights/sm_whe_lib_ii_primary_detail.png").MaterialName,
-			Scale = 1,
-			ForwardVisibilityOffset = 0,
-			VisibilityRadius = 0.6
+			Model = lightsModel,
+			MeshName = "schmal/photon/whelen_legacy/light_tir3",
+			DrawMaterial = tirEmissive,
+			Brightness = 4
 		}
 	},
 	["Projected"] = {
@@ -66,7 +102,7 @@ COMPONENT.Templates = {
 }
 
 COMPONENT.ElementStates = {
-	["2D"] = {
+	["Mesh"] = {
 		["~TA"] = {
 			Inherit = "3",
 			IntensityTransitions = true,
@@ -76,74 +112,63 @@ COMPONENT.ElementStates = {
 	},
 }
 
-function move( vector, angle, distance )
-    local radians = math.rad( angle )
-    local newX = vector.x + math.sin( radians ) * distance
-    local newY = vector.y + math.cos( radians ) * distance
-	local result = Vector( newX, newY, vector.z )
-    print( tostring( result ) )
-	return result
-end
-
-local ang = -45
-
 COMPONENT.Elements = {
-	[1] = { "Primary", Vector( 6.96, 2.3, 1.13 ), Angle( 0, -90, 0 ) },
-	[2] = { "Primary", Vector( 6.96, -2.3, 1.13 ), Angle( 0, -90, 0 ) },
+	[1] = { "Primary", MeshSubIndex = 1 },
+	[2] = { "Primary", MeshSubIndex = 2 },
 
-	[3] = { "Primary", Vector( 6.96, 5.38, 1.13 ), Angle( 0, -90, 0 ) },
-	[4] = { "Primary", Vector( 6.96, -5.38, 1.13 ), Angle( 0, -90, 0 ) },
+	[3] = { "Primary", MeshSubIndex = 3 },
+	[4] = { "Primary", MeshSubIndex = 4 },
 
-	[5] = { "Primary", Vector( 6.96, 8.66, 1.13 ), Angle( 0, -90, 0 ) },
-	[6] = { "Primary", Vector( 6.96, -8.66, 1.13 ), Angle( 0, -90, 0 ) },
+	[5] = { "Primary", MeshSubIndex = 5 },
+	[6] = { "Primary", MeshSubIndex = 6 },
 
-	[7] = { "Primary", Vector( 6.96, 11.74, 1.13 ), Angle( 0, -90, 0 ) },
-	[8] = { "Primary", Vector( 6.96, -11.74, 1.13 ), Angle( 0, -90, 0 ) },
+	[7] = { "Primary", MeshSubIndex = 7 },
+	[8] = { "Primary", MeshSubIndex = 8 },
 
-	[9] = { "Primary", Vector( 6.96, 15.02, 1.13 ), Angle( 0, -90, 0 ) },
-	[10] = { "Primary", Vector( 6.96, -15.02, 1.13 ), Angle( 0, -90, 0 ) },
+	[9] = { "Primary", MeshSubIndex = 9 },
+	[10] = { "Primary", MeshSubIndex = 10 },
 
-	[11] = { "Primary", Vector( 6.96, 18.1, 1.13 ), Angle( 0, -90, 0 ) },
-	[12] = { "Primary", Vector( 6.96, -18.1, 1.13 ), Angle( 0, -90, 0 ) },
+	[11] = { "Primary", MeshSubIndex = 11 },
+	[12] = { "Primary", MeshSubIndex = 12 },
 
-	[13] = { "Primary", Vector( 6.96, 21.37, 1.13 ), Angle( 0, -90, 0 ) },
-	[14] = { "Primary", Vector( 6.96, -21.37, 1.13 ), Angle( 0, -90, 0 ) },
+	[13] = { "Primary", MeshSubIndex = 13 },
+	[14] = { "Primary", MeshSubIndex = 14 },
 
-	[15] = { "Primary", Vector( 5.87, 24, 1.13 ), Angle( 0, -90 + 45, 0 ) },
-	[16] = { "Primary", Vector( 5.87, -24, 1.13 ), Angle( 0, -90 - 45, 0 ) },
+	[15] = { "Primary", MeshSubIndex = 15 },
+	[16] = { "Primary", MeshSubIndex = 16 },
 
-	[17] = { "Primary", Vector( 3.395, 26.475, 1.13 ), Angle( 0, -90 + 45, 0 ), Width = 3.95 },
-	[18] = { "Primary", Vector( 3.395, -26.475, 1.13 ), Angle( 0, -90 - 45, 0 ), Width = 3.95 },
+	[17] = { "Primary", MeshSubIndex = 17 },
+	[18] = { "Primary", MeshSubIndex = 18 },
 
-	[19] = { "Primary", Vector( -3.395, 26.475, 1.13 ), Angle( 0, 90 - 45, 0 ), Width = 3.95 },
-	[20] = { "Primary", Vector( -3.395, -26.475, 1.13 ), Angle( 0, 90 + 45, 0 ), Width = 3.95 },
+	[19] = { "PrimaryRear", MeshSubIndex = 1 },
+	[20] = { "PrimaryRear", MeshSubIndex = 2 },
 
-	[21] = { "Primary", Vector( -5.87, 24, 1.13 ), Angle( 0, 90 - 45, 0 ) },
-	[22] = { "Primary", Vector( -5.87, -24, 1.13 ), Angle( 0, 90 + 45, 0 ) },
+	[21] = { "PrimaryRear", MeshSubIndex = 3 },
+	[22] = { "PrimaryRear", MeshSubIndex = 4 },
 
-	[23] = { "Primary", Vector( -6.96, 21.37, 1.13 ), Angle( 0, 90, 0 ) },
-	[24] = { "Primary", Vector( -6.96, -21.37, 1.13 ), Angle( 0, 90, 0 ) },
+	[23] = { "PrimaryRear", MeshSubIndex = 5 },
+	[24] = { "PrimaryRear", MeshSubIndex = 6 },
 
-	[25] = { "Primary", Vector( -6.96, 18.1, 1.13 ), Angle( 0, 90, 0 ) },
-	[26] = { "Primary", Vector( -6.96, -18.1, 1.13 ), Angle( 0, 90, 0 ) },
+	[25] = { "PrimaryRear", MeshSubIndex = 7 },
+	[26] = { "PrimaryRear", MeshSubIndex = 8 },
 
-	[27] = { "Primary", Vector( -6.96, 15.02, 1.13 ), Angle( 0, 90, 0 ) },
-	[28] = { "Primary", Vector( -6.96, -15.02, 1.13 ), Angle( 0, 90, 0 ) },
+	[27] = { "PrimaryRear", MeshSubIndex = 9 },
+	[28] = { "PrimaryRear", MeshSubIndex = 10 },
 
-	[29] = { "Primary", Vector( -6.96, 11.74, 1.13 ), Angle( 0, 90, 0 ) },
-	[30] = { "Primary", Vector( -6.96, -11.74, 1.13 ), Angle( 0, 90, 0 ) },
+	[29] = { "PrimaryRear", MeshSubIndex = 11 },
+	[30] = { "PrimaryRear", MeshSubIndex = 12 },
 
-	[31] = { "Primary", Vector( -6.96, 8.66, 1.13 ), Angle( 0, 90, 0 ) },
-	[32] = { "Primary", Vector( -6.96, -8.66, 1.13 ), Angle( 0, 90, 0 ) },
+	[31] = { "PrimaryRear", MeshSubIndex = 13 },
+	[32] = { "PrimaryRear", MeshSubIndex = 14 },
 
-	[33] = { "Primary", Vector( -6.96, 5.38, 1.13 ), Angle( 0, 90, 0 ) },
-	[34] = { "Primary", Vector( -6.96, -5.38, 1.13 ), Angle( 0, 90, 0 ) },
+	[33] = { "PrimaryRear", MeshSubIndex = 15 },
+	[34] = { "PrimaryRear", MeshSubIndex = 16 },
 
-	[35] = { "Primary", Vector( -6.96, 2.3, 1.13 ), Angle( 0, 90, 0 ) },
-	[36] = { "Primary", Vector( -6.96, -2.3, 1.13 ), Angle( 0, 90, 0 ) },
+	[35] = { "PrimaryRear", MeshSubIndex = 17 },
+	[36] = { "PrimaryRear", MeshSubIndex = 18 },
 
-	[37] = { "TIR3", Vector( 0, 28, 1.14 ), Angle( 0, 0, 0 ) },
-	[38] = { "TIR3", Vector( 0, -28, 1.14 ), Angle( 0, 180, 0 ) },
+	[37] = { "TIR3", MeshSubIndex = 1, RequiredBodyGroups = { ["alley"] = 0 } },
+	[38] = { "TIR3", MeshSubIndex = 2, RequiredBodyGroups = { ["alley"] = 0 } },
 
 	[39] = { "Illumination", Vector( 7.5, 0, 0.23 ), Angle( 5, -90, 0 ) },
 	[40] = { "Illumination", Vector( 7.5, 0, 0.23 ), Angle( 2, -90, 0 ), FOV = 90, Brightness = 1.5, Material = "photon/flashlight/wide.png" },

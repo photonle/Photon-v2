@@ -1,0 +1,14 @@
+"VertexLitGeneric"
+{
+	// The shell in black (30214ST).
+	"$basetexture"	"noble/photon/golight_stryker_st/white"
+	"$bumpmap"	"noble/photon/golight_stryker_st/flat_nm"
+	"$envmap"	"env_cubemap"
+	"$envmaptint"	"[0.035 0.035 0.035]"
+	"$envmapfresnel"	"1"
+	"$phong"	"1"
+	"$phongexponent"	"18"
+	"$phongboost"	"2"
+	"$phongfresnelranges"	"[0.3 0.6 1]"
+	"$color2"	"{24 24 24}"
+}

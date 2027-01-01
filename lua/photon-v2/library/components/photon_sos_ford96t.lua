@@ -12,14 +12,27 @@ COMPONENT.Title = [[Ford 96T Rear Spoiler Light]]
 COMPONENT.Category = "Special"
 COMPONENT.Model = "models/schmal/ford_96t.mdl"
 
+-- Light meshes: models/schmal/light_optics.mdl (source: .src/modelsrc/light_optics)
+-- An element's position is the middle of the light's front. It faces +X at Angle( 0, 0, 0 ).
+
+local ledsEmissive = PhotonMaterial.New({
+	Name = "photon_sos_ford96t_lit",
+	Shader = "UnlitGeneric",
+	Mipmaps = true,
+	Parameters = {
+		["$basetexture"] = "photon/lights/sos_ford96t_mesh.png",
+		["$translucent"] = 0,
+		["$nocull"] = 1,
+		["$additive"] = 0
+	}
+}).MaterialName
+
 COMPONENT.Templates = {
-	["2D"] = {
+	["Mesh"] = {
 		Light = {
-			Width = 2.75,
-			Height = 1.3525,
-			Detail = PhotonMaterial.GenerateLightQuad( "photon/lights/ford96t_detail.png" ).MaterialName,
-			Shape = PhotonMaterial.GenerateLightQuad( "photon/lights/ford96t_shape.png" ).MaterialName,
-			VisibilityRadius = 0.1
+			Model = "models/schmal/light_optics.mdl",
+			MeshName = "schmal/photon/light_optics/sos_ford96t",
+			DrawMaterial = ledsEmissive
 		}
 	}
 }
@@ -31,20 +44,20 @@ COMPONENT.States = {
 }
 
 COMPONENT.Elements = {
-	[1] = { "Light", Vector( 5.92, -1.25, -.02 ), Angle( 0, 180, 0 ), BoneParent = 0 },
-	[2] = { "Light", Vector( -5.92, -1.25, -.02 ), Angle( 0, 180, 0 ), BoneParent = 1 },
+	[1] = { "Light", Vector( 5.94, -1.235, -0.025 ), Angle( 0, -90, 0 ), BoneParent = 0 },
+	[2] = { "Light", Vector( -5.94, -1.235, -0.025 ), Angle( 0, -90, 0 ), BoneParent = 1 },
 
-	[3] = { "Light", Vector( 2.95, -1.25, -.02 ), Angle( 0, 180, 0 ), BoneParent = 0 },
-	[4] = { "Light", Vector( -2.95, -1.25, -.02 ), Angle( 0, 180, 0 ), BoneParent = 1 },
+	[3] = { "Light", Vector( 2.97, -1.235, -0.025 ), Angle( 0, -90, 0 ), BoneParent = 0 },
+	[4] = { "Light", Vector( -2.97, -1.235, -0.025 ), Angle( 0, -90, 0 ), BoneParent = 1 },
 	
-	[5] = { "Light", Vector( -0, -1.25, -.02 ), Angle( 0, 180, 0 ), BoneParent = 0 },
-	[6] = { "Light", Vector( -0, -1.25, -.02 ), Angle( 0, 180, 0 ), BoneParent = 1 },
+	[5] = { "Light", Vector( 0, -1.235, -0.025 ), Angle( 0, -90, 0 ), BoneParent = 0 },
+	[6] = { "Light", Vector( 0, -1.235, -0.025 ), Angle( 0, -90, 0 ), BoneParent = 1 },
 	
-	[7] = { "Light", Vector( -2.95, -1.25, -.02 ), Angle( 0, 180, 0 ), BoneParent = 0 },
-	[8] = { "Light", Vector( 2.95, -1.25, -.02 ), Angle( 0, 180, 0 ), BoneParent = 1 },
+	[7] = { "Light", Vector( -2.97, -1.235, -0.025 ), Angle( 0, -90, 0 ), BoneParent = 0 },
+	[8] = { "Light", Vector( 2.97, -1.235, -0.025 ), Angle( 0, -90, 0 ), BoneParent = 1 },
 	
-	[9] = { "Light", Vector( -5.92, -1.25, -.02 ), Angle( 0, 180, 0 ), BoneParent = 0 },
-	[10] = { "Light", Vector( 5.92, -1.25, -.02 ), Angle( 0, 180, 0 ), BoneParent = 1 },
+	[9] = { "Light", Vector( -5.94, -1.235, -0.025 ), Angle( 0, -90, 0 ), BoneParent = 0 },
+	[10] = { "Light", Vector( 5.94, -1.235, -0.025 ), Angle( 0, -90, 0 ), BoneParent = 1 },
 }
 
 COMPONENT.StateMap = "[1/2/3] 1 3 5 7 9 [2/1/3] 2 4 6 8 10"

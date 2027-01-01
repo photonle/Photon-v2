@@ -13,6 +13,13 @@ COMPONENT.Title = [[Federal Signal Legend (45")]]
 COMPONENT.Category = "Lightbar"
 COMPONENT.Model = "models/schmal/fedsig_legend_45.mdl"
 
+-- Light meshes: models/schmal/fedsig_legend_45_lights.mdl (source: .src/modelsrc/light_optics)
+-- They are modeled in place on the bar, so elements take no position or angle. An element's
+-- MeshSubIndex is its own number.
+
+-- HotFeet meshes: models/schmal/light_optics.mdl (source: .src/modelsrc/light_optics)
+-- An element's position is the middle of the light's front. It faces +X at Angle( 0, 0, 0 ).
+
 
 -- COMPONENT.Deprecated = {
 -- 	Description = "New model with body-grouped mounting options and mesh tweaks.",
@@ -25,31 +32,41 @@ COMPONENT.Preview = {
 	Zoom = 1
 }
 
+-- Shared by name between the Valor, Integrity, Legend, XStream, ILS and SignalMaster.
+local moduleEmissive = PhotonMaterial.New({
+	Name = "photon_fedsig_valor_module_lit",
+	Shader = "UnlitGeneric",
+	Mipmaps = true,
+	Parameters = {
+		["$basetexture"] = "photon/lights/fs_valor_mesh.png",
+		["$translucent"] = 0,
+		["$nocull"] = 1,
+		["$additive"] = 0
+	}
+}).MaterialName
+local impaxxEmissive = PhotonMaterial.New({
+	Name = "photon_fedsig_impaxx_lit",
+	Shader = "UnlitGeneric",
+	Mipmaps = true,
+	Parameters = {
+		["$basetexture"] = "photon/lights/fs_impaxx_mesh.png",
+		["$translucent"] = 0,
+		["$nocull"] = 1,
+		["$additive"] = 0
+	}
+}).MaterialName
+
 COMPONENT.Templates = {
-	["2D"] = {
+	["Mesh"] = {
 		Main = {
-			Detail = PhotonMaterial.GenerateLightQuad("photon/lights/legend_detail.png").MaterialName,
-			Shape = PhotonMaterial.GenerateLightQuad("photon/lights/legend_shape.png").MaterialName,
-			Width = 6.5,
-			Height = 3.25,
-			Scale = 1.5
-		},
-		Narrow = {
-			Detail = PhotonMaterial.GenerateLightQuad("photon/lights/legend_narrow_detail.png").MaterialName,
-			Shape = PhotonMaterial.GenerateLightQuad("photon/lights/legend_narrow_shape.png").MaterialName,
-			Width = 3.25,
-			Height = 3.25,
-			Scale = 1
+			Model = "models/schmal/fedsig_legend_45_lights.mdl",
+			MeshName = "schmal/photon/light_optics/fedsig_legend",
+			DrawMaterial = moduleEmissive
 		},
 		HotFoot = {
-			Detail = PhotonMaterial.GenerateLightQuad("photon/lights/visionslr_sm_detail.png").MaterialName,
-			Shape = PhotonMaterial.GenerateLightQuad("photon/lights/visionslr_sm_shape.png").MaterialName,
-			Width = 5.7,
-			Height = 5.7/2,
-			Scale = 1,
-			States = {
-				DW = { Inherit = "W", Intensity = 0.4 }
-			}
+			Model = "models/schmal/light_optics.mdl",
+			MeshName = "schmal/photon/light_optics/fedsig_impaxx",
+			DrawMaterial = impaxxEmissive
 		}
 	},
 	["Projected"] = {
@@ -71,50 +88,50 @@ COMPONENT.States = {
 COMPONENT.StateMap = "[1] 3 5 7 9 11 15 17 19 21 23 25 [2] 4 6 8 10 12 16 18 20 22 24 26 [W] 1 2 13 14 27 28 29 30 31 32 33"
 
 COMPONENT.Elements = {
-	[1] = { "Main", Vector( 6.7, 3.85, 0.15 ), Angle( 0, -90, 0 ) },
-	[2] = { "Main", Vector( 6.7, -3.85, 0.15 ), Angle( 0, -90, 0 ) },
+	[1] = { "Main", MeshSubIndex = 1 },
+	[2] = { "Main", MeshSubIndex = 2 },
 
-	[3] = { "Main", Vector( 6.7, 10.6, 0.15 ), Angle( 0, -90, 0 ) },
-	[4] = { "Main", Vector( 6.7, -10.6, 0.15 ), Angle( 0, -90, 0 ) },
+	[3] = { "Main", MeshSubIndex = 3 },
+	[4] = { "Main", MeshSubIndex = 4 },
 
-	[5] = { "Main", Vector( 6.7, 17.4, 0.15 ), Angle( 0, -90, 0 ) },
-	[6] = { "Main", Vector( 6.7, -17.4, 0.15 ), Angle( 0, -90, 0 ) },
+	[5] = { "Main", MeshSubIndex = 5 },
+	[6] = { "Main", MeshSubIndex = 6 },
 
-	[7] = { "Narrow", Vector( 6.49, 22.9, 0.15 ), Angle( 0, -79, 0 ), Width = 2.5 },
-	[8] = { "Narrow", Vector( 6.49, -22.9, 0.15 ), Angle( 0, -101, 0 ), Width = 2.5 },
+	[7] = { "Main", MeshSubIndex = 7 },
+	[8] = { "Main", MeshSubIndex = 8 },
 
-	[9] = { "Narrow", Vector( 5.3, 25.8, 0.15 ), Angle( 0, -56, 0 ), Width = 2.5 },
-	[10] = { "Narrow", Vector( 5.3, -25.8, 0.15 ), Angle( 0, -124, 0 ), Width = 2.5 },
+	[9] = { "Main", MeshSubIndex = 9 },
+	[10] = { "Main", MeshSubIndex = 10 },
 
-	[11] = { "Narrow", Vector( 3.3, 28, 0.15 ), Angle( 0, -28, 0 ), Width = 1.9 },
-	[12] = { "Narrow", Vector( 3.3, -28, 0.15 ), Angle( 0, -152, 0 ), Width = 1.9 },
+	[11] = { "Main", MeshSubIndex = 11 },
+	[12] = { "Main", MeshSubIndex = 12 },
 
-	[13] = { "Narrow", Vector( 0, 28.8, 0.15 ), Angle( 0, 0, 0 ), Width = 2.4 },
-	[14] = { "Narrow", Vector( 0, -28.8, 0.15 ), Angle( 0, -180, 0 ), Width = 2.4 },
+	[13] = { "Main", MeshSubIndex = 13 },
+	[14] = { "Main", MeshSubIndex = 14 },
 
-	[15] = { "Narrow", Vector( -3.3, 28, 0.15 ), Angle( 0, 28, 0 ), Width = 1.9 },
-	[16] = { "Narrow", Vector( -3.3, -28, 0.15 ), Angle( 0, 152, 0 ), Width = 1.9 },
+	[15] = { "Main", MeshSubIndex = 15 },
+	[16] = { "Main", MeshSubIndex = 16 },
 
-	[17] = { "Narrow", Vector( -5.3, 25.8, 0.15 ), Angle( 0, 56, 0 ), Width = 2.5 },
-	[18] = { "Narrow", Vector( -5.3, -25.8, 0.15 ), Angle( 0, 124, 0 ), Width = 2.5 },
+	[17] = { "Main", MeshSubIndex = 17 },
+	[18] = { "Main", MeshSubIndex = 18 },
 
-	[19] = { "Narrow", Vector( -6.49, 22.9, 0.15 ), Angle( 0, 79, 0 ), Width = 2.5 },
-	[20] = { "Narrow", Vector( -6.49, -22.9, 0.15 ), Angle( 0, 101, 0 ), Width = 2.5 },
+	[19] = { "Main", MeshSubIndex = 19 },
+	[20] = { "Main", MeshSubIndex = 20 },
 
-	[21] = { "Main", Vector( -6.7, 17.4, 0.15 ), Angle( 0, 90, 0 ) },
-	[22] = { "Main", Vector( -6.7, -17.4, 0.15 ), Angle( 0, 90, 0 ) },
+	[21] = { "Main", MeshSubIndex = 21 },
+	[22] = { "Main", MeshSubIndex = 22 },
 
-	[23] = { "Main", Vector( -6.7, 10.6, 0.15 ), Angle( 0, 90, 0 ) },
-	[24] = { "Main", Vector( -6.7, -10.6, 0.15 ), Angle( 0, 90, 0 ) },
+	[23] = { "Main", MeshSubIndex = 23 },
+	[24] = { "Main", MeshSubIndex = 24 },
 
-	[25] = { "Main", Vector( -6.7, 3.85, 0.15 ), Angle( 0, 90, 0 ) },
-	[26] = { "Main", Vector( -6.7, -3.85, 0.15 ), Angle( 0, 90, 0 ) },
+	[25] = { "Main", MeshSubIndex = 25 },
+	[26] = { "Main", MeshSubIndex = 26 },
 
-	[27] = { "HotFoot", Vector( 7.2, 28, -2.4 ), Angle( 0, -90, 0 ) },
-	[28] = { "HotFoot", Vector( 7.2, -28, -2.4 ), Angle( 0, -90, 0 ) },
+	[27] = { "HotFoot", Vector( 7.152, 27.798, -2.46 ), Angle( 0, 0, 0 ), Scale = 1.055 },
+	[28] = { "HotFoot", Vector( 7.152, -27.798, -2.459 ), Angle( 0, 0, 0 ), Scale = 1.055 },
 
-	[29] = { "HotFoot", Vector( -4.5, 31, -2.4 ), Angle( 0, -10, 0 ) },
-	[30] = { "HotFoot", Vector( -4.5, -31, -2.4 ), Angle( 0, 190, 0 ) },
+	[29] = { "HotFoot", Vector( -4.542, 30.642, -2.46 ), Angle( 0, 80, 0 ), Scale = 1.055 },
+	[30] = { "HotFoot", Vector( -4.542, -30.642, -2.46 ), Angle( 0, -80, 0 ), Scale = 1.055 },
 
 	[31] = { "TakedownIllumination", Vector( 6.7, 0, 0.15 ), Angle( 0, -90, 0 ) },
 

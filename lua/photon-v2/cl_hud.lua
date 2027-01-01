@@ -1054,7 +1054,7 @@ function Photon2.HUD.DrawPerformanceInfo()
 	draw.DrawText( "2D (" .. tostring( #Photon2.RenderLight2D.Active ) ..")", "BudgetLabel", x, y, userSettings.HighlightColor )
 	x = x + 96
 	draw.DrawText( "CUR: " .. tostring( math.Round( CurTime() ) ), "BudgetLabel", x, y - 22, userSettings.HighlightColor )
-	draw.DrawText( "PTX (" .. tostring( #Photon2.RenderLightProjected.Active ) .. ")", "BudgetLabel", x, y, userSettings.HighlightColor )
+	draw.DrawText( "PTX (" .. tostring( Photon2.RenderLightProjected.CountDrawn() ) .. "/" .. tostring( #Photon2.RenderLightProjected.Active ) .. ")", "BudgetLabel", x, y, userSettings.HighlightColor )
 	x = 16
 	y = y + 18
 	draw.DrawText( "R: " .. tostring( math.Round( ( Photon2.RenderLightMesh.RenderTime / frameTime ) * 100, 2 ) .."%" ), "BudgetLabel", x, y, userSettings.HighlightColor )

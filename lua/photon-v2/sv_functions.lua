@@ -130,13 +130,13 @@ local modelAttachScanRate = 1
 function Photon2.ModelAttachBridgeScan()
 	if ( not ( SGM and SGM.AttachedModels ) ) then return end
 	if ( CurTime() < ( lastModelAttachScanTime + modelAttachScanRate) ) then return end
+	lastModelAttachScanTime = CurTime()
 	for k, ent in pairs( SGM.AttachedModels ) do
 		if ( not ( ent.SyncSubMaterials or ent.Sync ) ) then continue end
 		if ( ent:GetNW2Bool( "Photon2.SyncSubMaterials" ) ) then continue end
 		if not ( IsValid( ent:GetParent() ) and IsValid( ent:GetParent():GetPhotonController() ) ) then return end
 		ent:SetNW2Bool( "Photon2.SyncSubMaterials", true )
 	end
-	lastModelAttachScanTime = CurTime()
 end
 hook.Add( "Think", "Photon2:ModelAttachBridgeScan", Photon2.ModelAttachBridgeScan )
 

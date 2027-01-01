@@ -1,0 +1,10 @@
+"VertexLitGeneric"
+{
+	"$basetexture"	"noble/photon/golight_stryker_st/white"
+	"$bumpmap"	"noble/photon/golight_stryker_st/flat_nm"
+	"$phong"	"1"
+	"$phongexponent"	"10"
+	"$phongboost"	"0.1"
+	"$phongfresnelranges"	"[0.3 1 8]"
+	"$color2"	"{24 24 24}"
+}

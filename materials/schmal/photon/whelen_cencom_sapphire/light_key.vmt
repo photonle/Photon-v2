@@ -1,0 +1,9 @@
+"UnlitGeneric"
+{
+	// Names the keycaps' backlight in models/schmal/whelen_cencom_sapphire_lights.mdl so the
+	// photon_whe_cencom_sapphire component can find their meshes. Photon draws them with
+	// other materials; this one is only seen if the model is spawned by itself.
+	"$basetexture"	"color/white"
+	"$translucent"	"1"
+	"$nocull"	"1"
+}

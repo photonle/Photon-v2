@@ -8,12 +8,7 @@ local util_pixvis = util.PixelVisible
 local print = Photon2.Debug.Print
 local printf = Photon2.Debug.PrintF
 
-local mpEnabledConVar = GetConVar( "ph2_enable_projectedtextures_mp" )
-local game = game
-
-local function renderEnabled()
-	return game.SinglePlayer() or mpEnabledConVar:GetBool()
-end
+local IsValid = IsValid
 
 ---@type PhotonElementProjected 
 local Light = exmeta.New()
@@ -118,7 +113,67 @@ function Light:Initialize( id, component )
 	if ( self.Material ) then
 		self.Texture = Material( self.Material ):GetTexture( "$basetexture" )
 	end
+	-- On the server, Policy stays nil and inputs aren't filtered.
+	self.WantsTexture = false
+	if ( CLIENT ) then
+		self.Policy = manager.GetControllerPolicy( component.PhotonController )
+		self.Policy.Elements[self] = true
+	end
+	local scale = component.Entity:GetModelScale()
+	if ( scale ~= 1 ) then
+		self:SetLightScale( scale )
+	end
 	return self
+end
+
+-- Moves the light with its component's scale. Its range, FOV and brightness stay the same.
+---@param scale number | Vector
+function Light:SetLightScale( scale )
+	self.LocalPosition = nil
+	self.LocalPosition = self.LocalPosition * scale
+end
+
+function Light:AddInput( sequenceId, priority )
+	PhotonElement.AddInput( self, sequenceId, priority )
+	if ( not self.Policy ) then return end
+	local input = self.InputActions[sequenceId]
+	input.Purpose = manager.GetSequencePurpose( sequenceId )
+	input.IsEffect = ( input.Purpose == "Effect" )
+	input.RawState = "PASS"
+end
+
+-- While effects are filtered, their inputs always pass, so the element falls back to whatever is
+-- beneath them (such as steady headlights under a wig-wag).
+function Light:SetInput( sequenceId, stateId )
+	local input = self.InputActions[sequenceId]
+	input.RawState = stateId
+	if ( input.IsEffect and ( not self.Policy.AllowEffects ) ) then stateId = "PASS" end
+	input.State = stateId
+end
+
+-- Called when the light's policy starts or stops allowing effects. The next frame tick resolves
+-- the new state.
+function Light:ApplyEffectFilter()
+	local filter = not self.Policy.AllowEffects
+	local inputs = self.SortedInputActions
+	for i = 1, #inputs do
+		local input = inputs[i]
+		if ( filter and input.IsEffect ) then
+			input.State = "PASS"
+		else
+			input.State = input.RawState or input.State
+		end
+	end
+end
+
+-- Returns the class of the input that decides the light's state. Worked out on every call, so
+-- only use it for debugging.
+function Light:GetPurpose()
+	local inputs = self.SortedInputActions
+	for i = 1, #inputs do
+		if ( inputs[i].State ~= "PASS" ) then return inputs[i].Purpose or "Effect" end
+	end
+	return "None"
 end
 
 ---@param state PhotonElementProjectedState
@@ -143,6 +198,12 @@ function Light:OnStateChange( state )
 		self.Intensity = self.TargetIntensity
 		self.Color:SetIntensity( self.Intensity)
 	end
+
+	-- The texture is made on the first state that isn't OFF, as an element can be activated while
+	-- its state is OFF.
+	if ( state.Name ~= "OFF" ) and ( self.IsActivated ) then
+		self.WantsTexture = true
+	end
 end
 
 function Light:Activate()
@@ -153,7 +214,10 @@ function Light:Activate()
 	self.IsActivated = true
 	if ( SERVER ) then return end
 	manager.Active[#manager.Active+1] = self
-	if ( not renderEnabled() ) then return end
+end
+
+function Light:CreateProjectedTexture()
+	if ( SERVER ) then return end
 	local projectedTexture = ProjectedTexture()
 	projectedTexture:SetTexture( self.Texture )
 	projectedTexture:SetFarZ( self.FarZ )
@@ -163,25 +227,71 @@ function Light:Activate()
 	projectedTexture:SetBrightness( self.Brightness * self.Intensity )
 	projectedTexture:SetEnableShadows( self.EnableShadows )
 	self.ProjectedTexture = projectedTexture
+	return projectedTexture
 end
 
 function Light:DeactivateNow()
 	self.IsActivated = false
 	self.Deactivate = false
+	self.WantsTexture = false
 	if ( IsValid( self.ProjectedTexture ) ) then
 		self.ProjectedTexture:Remove()
 		self.ProjectedTexture = nil
 	end
 end
 
+local function updateIntensity( self )
+	if ( not self.IntensityTransitions ) then return end
+	if ( self.Intensity > self.TargetIntensity ) then
+		self.Intensity = self.Intensity - (RealFrameTime() * self.IntensityLossFactor)
+		if (self.Intensity < self.TargetIntensity) then
+			self.Intensity = self.TargetIntensity
+			-- Fade out support
+			if ( self.CurrentStateId == self.DeactivationState ) then
+				self.Deactivate = true
+			end
+		end
+	else
+		self.Intensity = self.Intensity + (RealFrameTime() * self.IntensityGainFactor)
+		if (self.Intensity > self.TargetIntensity) then
+			self.Intensity = self.TargetIntensity
+			if ( self.CurrentStateId == self.DeactivationState ) then
+				self.Deactivate = true
+			end
+		end
+	end
+	
+end
+
 function Light:DoPreRender()
 	if ( #self.SortedInputActions < 1 ) and ( self.CurrentStateId == "OFF" ) then self.Deactivate = true end
 	if ( self.Deactivate or ( not IsValid( self.Parent ) ) ) then self:DeactivateNow() end
 	if ( not self.IsActivated ) then return end
-	if ( not renderEnabled() ) then return end
 
 	self:UpdateProxyState()
-	
+
+	-- Not lit since it was activated. Returning self keeps the element in the active list.
+	if ( not self.WantsTexture ) then return self end
+
+	local scale = ( self.Policy or manager.LocalPolicy ).Scale
+	local texture = self.ProjectedTexture
+
+	-- Turned off by the user's settings. The element stays active without a texture, so it can come
+	-- back when it's allowed again.
+	if ( scale <= 0 ) then
+		if ( IsValid( texture ) ) then texture:Remove() end
+		self.ProjectedTexture = nil
+		-- Lets a fade-out reach its deactivation state.
+		updateIntensity( self )
+		return self
+	end
+
+	if ( not IsValid( texture ) ) then
+		texture = self:CreateProjectedTexture()
+		if ( not IsValid( texture ) ) then return self end
+	end
+	---@cast texture ProjectedTexture
+
 	if ( self.BoneParent < 0 ) then
 		self.Position = self.Parent:LocalToWorld( self.LocalPosition )
 		self.Angles = self.Parent:LocalToWorldAngles( self.TranslatedLocalAngles )
@@ -191,44 +301,21 @@ function Light:DoPreRender()
 		local matrix = self.Parent:GetBoneMatrix( self.BoneParent )
 		self.Position, self.Angles = LocalToWorld( self.LocalPosition, self.TranslatedLocalAngles, matrix:GetTranslation(), matrix:GetAngles() )
 	end
-		
-	self.ProjectedTexture:SetColor( self.Color:GetColor() )
-	
-	if ( self.IntensityTransitions ) then
-		if ( self.Intensity > self.TargetIntensity ) then
-			self.Intensity = self.Intensity - (RealFrameTime() * self.IntensityLossFactor)
-			if (self.Intensity < self.TargetIntensity) then
-				self.Intensity = self.TargetIntensity
-				-- Fade out support
-				if ( self.CurrentStateId == self.DeactivationState ) then
-					self.Deactivate = true
-				end
-			end
-		else
-			self.Intensity = self.Intensity + (RealFrameTime() * self.IntensityGainFactor)
-			if (self.Intensity > self.TargetIntensity) then
-				self.Intensity = self.TargetIntensity
-				if ( self.CurrentStateId == self.DeactivationState ) then
-					self.Deactivate = true
-				end
-			end
-		end
-		
-	end
 
+	texture:SetColor( self.Color:GetColor() )
+	updateIntensity( self )
 	self.Color:SetIntensity( self.Intensity )
 
 	local fovIntensity = ( ( self.Intensity * ( 1 - self.IntensityFOVFloor ) ) + self.IntensityFOVFloor )
 	local disanceIntensity = ( math.Clamp( self.Intensity * self.IntensityDistanceFactor, 0, 1 ) )
 
-	self.ProjectedTexture:SetHorizontalFOV( self.HorizontalFOV * fovIntensity )
-	self.ProjectedTexture:SetVerticalFOV( self.VerticalFOV * fovIntensity )
-	self.ProjectedTexture:SetFarZ( self.FarZ * disanceIntensity )
-	self.ProjectedTexture:SetBrightness( self.Brightness * self.Intensity )
-	
-	self.ProjectedTexture:SetPos( self.Position )
-	self.ProjectedTexture:SetAngles( self.Angles )
-	self.ProjectedTexture:Update()
+	texture:SetHorizontalFOV( self.HorizontalFOV * fovIntensity )
+	texture:SetVerticalFOV( self.VerticalFOV * fovIntensity )
+	texture:SetFarZ( self.FarZ * disanceIntensity )
+	texture:SetBrightness( self.Brightness * self.Intensity * scale )
+	texture:SetPos( self.Position )
+	texture:SetAngles( self.Angles )
+	texture:Update()
 	return self
 end
 

@@ -14,6 +14,29 @@ local print = Photon2.Debug.Print
 
 -- Modes: OPEN, SAVE, SELECT, BROWSE
 
+--[[
+	Columns. A library type's UI.BrowserColumnSchema replaces the default below.
+	  Label                  Header text.
+	  Property               The entry field the column shows.
+	  Modified               Instead of Property: when the entry's file was last changed
+	                         (PhotonLibraryType:GetModifiedTime), sorted by time.
+	  Search                 Whether the search box matches the column.
+	  MinWidth, MaxWidth     Column width limits.
+	  Visible                false hides the column. Hidden columns must come last.
+	  DefaultSortBy          Sorts by the column when the browser opens.
+	  DefaultSortDescending  With DefaultSortBy: sorts descending, such as newest first.
+
+	Variants. A library type with UI.Variants has a second list in BROWSE mode, below the first,
+	with the variants of the entry selected there. Selecting a variant previews it.
+	  Label                  What the variants are called.
+	  Get                    function( library, entryName ): the variants, as tables with the
+	                         Name of the variant's own entry and what the columns show.
+	  ColumnSchema           The list's columns: Label, Property, MinWidth and MaxWidth.
+--]]
+
+-- Sorts the same as text and as a date.
+local modifiedFormat = "%Y-%m-%d %H:%M"
+
 local columnSchema = {
 	{
 		Label = "Name",
@@ -41,6 +64,9 @@ local columnSchema = {
 function PANEL:SetSizing( width, height, previewPanelWidth )
 	self:SetWidth( math.Clamp( width, 0, ScrW() - 16 ) )
 	self:SetHeight( math.Clamp( height, 0, ScrH() - 16 ) )
+	-- The divider would otherwise use a new panel's width (64) and shrink the preview.
+	self:InvalidateLayout( true )
+	self.MainPanel:InvalidateLayout( true )
 	self.DividerPanel:SetAnchorWidth( previewPanelWidth )
 	self:Center()
 end
@@ -112,6 +138,14 @@ function PANEL:SetupTopControls()
 	this.ActionBar = actions
 end
 
+---@param list EXDListView
+local function addColumn( list, schema )
+	local column = list:AddColumn( schema.Label )
+	if ( schema.MaxWidth ) then column:SetMaxWidth( schema.MaxWidth ) end
+	if ( schema.MinWidth ) then column:SetMinWidth( schema.MinWidth ) end
+	return column
+end
+
 function PANEL:SetupMain()
 	local this = self
 
@@ -135,13 +169,16 @@ function PANEL:SetupMain()
 
 	for i, schema in ipairs( self.ColumnSchema ) do
 		if ( schema.Visible ~= nil and ( schema.Visible == false ) ) then continue end
-		local column = files:AddColumn( schema.Label )
-		if ( schema.MaxWidth ) then column:SetMaxWidth( schema.MaxWidth ) end
-		if ( schema.MinWidth ) then column:SetMinWidth( schema.MinWidth ) end
+		local column = addColumn( files, schema )
 		if ( schema.DefaultSortBy ) then
 			if ( not this.CurrentSortColumn ) then
 				this.CurrentSortColumn = i
+				this.CurrentSortDescending = schema.DefaultSortDescending or false
 			end
+		end
+		if ( i == this.CurrentSortColumn ) then
+			-- A header click sorts by Descending and then flips it.
+			column:SetDescending( not this.CurrentSortDescending )
 		end
 	end
 
@@ -157,12 +194,16 @@ function PANEL:SetupMain()
 
 	files.ActualSortByColumn = files.SortByColumn
 
-	function files:SortByColumn( columnId )
+	function files:SortByColumn( columnId, descending )
 		this.CurrentSortColumn = columnId
-		self:ActualSortByColumn( columnId )
+		this.CurrentSortDescending = descending
+		self:ActualSortByColumn( columnId, descending )
 	end
 
 	this.EntriesPanel = files
+
+	self.VariantsPanel = nil
+	if ( self.UI.Variants and ( self.FileMode == "BROWSE" ) ) then self:SetupVariants( browserPanel ) end
 
 	local previewPanelParent = vgui.Create( "DPanel", main )
 	divider:SetRight( previewPanelParent )
@@ -182,6 +223,68 @@ function PANEL:SetupMain()
 
 	-- divider:SetAnchorWidth( 600 )
 
+end
+
+---@param parent Panel
+function PANEL:SetupVariants( parent )
+	local this = self
+
+	local panel = vgui.Create( "DPanel", parent )
+	panel:SetPaintBackground( false )
+	panel:Dock( BOTTOM )
+	panel:DockMargin( 0, 4, 0, 0 )
+	panel:SetVisible( false )
+	self.VariantsPanel = panel
+
+	function parent:OnSizeChanged( w, h )
+		panel:SetHeight( math.min( 200, math.floor( h * 0.4 ) ) )
+	end
+
+	local label = vgui.Create( "DLabel", panel )
+	label:Dock( TOP )
+	label:SetTextInset( 4, 0 )
+	panel.Label = label
+
+	local list = vgui.Create( "EXDListView", panel )
+	list:Dock( FILL )
+	list:SetDataHeight( 22 )
+	list:SetMultiSelect( false )
+	for _, schema in ipairs( self.UI.Variants.ColumnSchema ) do addColumn( list, schema ) end
+	panel.List = list
+
+	function list:OnRowSelected( lineId, line )
+		this:SetSelected( line.EntryName, true )
+	end
+
+	local sortByColumn = list.SortByColumn
+	function list:SortByColumn( columnId, descending )
+		self.SortColumn, self.SortDescending = columnId, descending
+		sortByColumn( self, columnId, descending )
+	end
+end
+
+function PANEL:PopulateVariants()
+	local panel = self.VariantsPanel
+	if ( ( not IsValid( panel ) ) or ( not self.ListedEntryName ) ) then return end
+	local list, variantsUI = panel.List, self.UI.Variants
+
+	local variants = variantsUI.Get( self.CurrentLibrary, self.ListedEntryName )
+	list:Clear()
+	for _, variant in ipairs( variants ) do
+		local columns = {}
+		for i, schema in ipairs( variantsUI.ColumnSchema ) do
+			columns[i] = self:GetColumnValue( schema, variant.Name, variant ) or ""
+		end
+		local line = list:AddLine( unpack( columns ) )
+		line.EntryName = variant.Name
+		if ( variant.Name == self.SelectedEntryName ) then list:SelectItem( line ) end
+	end
+	if ( list.SortColumn ) then list:SortByColumn( list.SortColumn, list.SortDescending ) end
+
+	local entry = self.CurrentLibrary:TryGetInherited( self.ListedEntryName )
+	panel.Label:SetText( string.format( "%s of %s: %s", variantsUI.Label, entry.Title or self.ListedEntryName, ( #variants > 0 ) and #variants or "none" ) )
+	panel:SetVisible( true )
+	panel:GetParent():InvalidateLayout()
 end
 
 function PANEL:OnItemDoubleClick( value )
@@ -207,7 +310,7 @@ function PANEL:PopulateEntries( isUpdate )
 			for i=1, #self.ColumnSchema do
 				column = self.ColumnSchema[i]
 				if ( not column.Search ) then continue end
-				propertyValue = string.lower( entry[column.Property] or "" )
+				propertyValue = string.lower( self:GetColumnValue( column, name, entry ) or "" )
 				local startPos, endPos, match = string.find(propertyValue, self.SearchFilter, nil, true )
 				-- printf("[%s] ~ [%s] => [%s]", propertyValue, self.SearchFilter, tostring( startPos ~= nil ) )
 				if ( startPos ~= nil ) then
@@ -224,18 +327,25 @@ function PANEL:PopulateEntries( isUpdate )
 			end
 		end
 
-		local columns = {}
+		local columns, sortValues = {}, {}
 		for i=1, #self.ColumnSchema do
-			columns[i] = entry[self.ColumnSchema[i].Property]
+			columns[i], sortValues[i] = self:GetColumnValue( self.ColumnSchema[i], name, entry )
 		end
 
-		
-		local line = files:AddLine( unpack( columns ) )
+		-- A column without a value leaves a hole in the table, so the count is needed.
+		local line = files:AddLine( unpack( columns, 1, #self.ColumnSchema ) )
+		for i, sortValue in pairs( sortValues ) do
+			line:SetSortValue( i, sortValue )
+		end
 		line.EntryName = name
-		if ( name == self.SelectedEntryName ) then
-			if ( isUpdate ) then self.IsComponentReload = true end
-			files:SelectItem( line )
-			self.IsComponentReload = nil
+		if ( name == self.ListedEntryName ) then
+			if ( name == self.SelectedEntryName ) then
+				if ( isUpdate ) then self.IsComponentReload = true end
+				files:SelectItem( line )
+				self.IsComponentReload = nil
+			else
+				line:SetSelected( true )
+			end
 		end
 		if ( self.FileMode =="SAVE" and entry.ReadOnly ) then
 			line.LineDisabled = true
@@ -245,8 +355,25 @@ function PANEL:PopulateEntries( isUpdate )
 	end
 
 	if ( self.CurrentSortColumn ) then
-		files:SortByColumn( self.CurrentSortColumn )
+		files:SortByColumn( self.CurrentSortColumn, self.CurrentSortDescending )
 	end
+
+	self:PopulateVariants()
+end
+
+-- Returns the value a column shows for an entry, and the value it sorts by if that's different.
+---@return any value
+---@return any? sortValue
+function PANEL:GetColumnValue( column, name, entry )
+	if ( column.Modified ) then
+		local time = self.CurrentLibrary:GetModifiedTime( name )
+		if ( not time ) then return "", 0 end
+		return os.date( modifiedFormat, time ), time
+	end
+	local value = entry[column.Property]
+	-- Such as several authors
+	if ( istable( value ) ) then value = table.concat( value, ", " ) end
+	return value
 end
 
 -- Checks if an "open" operation on an entry should succeed.
@@ -262,6 +389,13 @@ end
 function PANEL:AttemptSave( value )
 	local this = self
 	if ( value == nil or value == "" ) then return false end
+	-- The name the file will have, to also catch an existing entry that only differs in case.
+	local name, reason = self.CurrentLibrary:CheckDataEntryName( value )
+	if ( not name ) then
+		Photon2.UI.DialogBox.UserError( reason )
+		return false
+	end
+	value = name
 	if ( self.CurrentLibrary.Repository[value] ) then
 		local entry = self.CurrentLibrary.Repository[value]
 		if ( entry.ReadOnly ) then
@@ -404,15 +538,32 @@ function PANEL:SetupBottom()
 		cancelButton:SetText( "Close" )
 	end
 
+	if ( self.Options.ConfirmText ) then confirmButton:SetText( self.Options.ConfirmText ) end
+	if ( self.Options.CancelText ) then cancelButton:SetText( self.Options.CancelText ) end
+
 	self.BottomPanel = bottom
 end
 
-function PANEL:SetSelected( entryName )
+---@param entryName string
+---@param isVariant? boolean It was selected in the variants list, which then stays as it is.
+function PANEL:SetSelected( entryName, isVariant )
 	self.SelectedEntryName = entryName
+	if ( not isVariant ) then
+		if ( self.ListedEntryName ~= entryName ) then
+			self.ListedEntryName = entryName
+			self:PopulateVariants()
+		elseif ( IsValid( self.VariantsPanel ) ) then
+			self.VariantsPanel.List:ClearSelection()
+		end
+	end
 	local entry = self.CurrentLibrary:GetInherited( entryName )
 	self.SelectedEntry = entry
 	self.FileNameTextBox:SetText( entryName )
 	if ( self.PreviewPanel ) then
+		-- The entry is selected again with every letter typed in the search box, which shouldn't
+		-- restart the preview.
+		if ( ( self.PreviewPanel.BrowserEntryName == entryName ) and ( not self.IsComponentReload ) ) then return end
+		self.PreviewPanel.BrowserEntryName = entryName
 		self.PreviewPanel:SetEntry( entryName, self.IsComponentReload )
 	end
 end
@@ -437,8 +588,10 @@ end
 
 ---@param library string Library type.
 ---@param mode "OPEN" | "SAVE" | "SELECT" | "BROWSE" Mode type.
-function PANEL:Setup( library, mode )
+---@param options? { Title?: string, ConfirmText?: string, CancelText?: string } Text in place of the mode's window title and button labels.
+function PANEL:Setup( library, mode, options )
 	local this = self
+	self.Options = options or {}
 	---@type PhotonLibraryType
 	self.CurrentLibrary = Photon2.Library[library]
 	self.CurrentLibraryName = library
@@ -467,7 +620,7 @@ function PANEL:Setup( library, mode )
 
 	self.FileMode = mode
 
-	title = title .. suffix
+	title = self.Options.Title or ( title .. suffix )
 
 	self:SetTitle( title )
 	
@@ -502,7 +655,7 @@ function PANEL:PostAutoRefresh()
 	if ( self.TopControls ) then self.TopControls:Remove() end
 	if ( self.MainPanel ) then self.MainPanel:Remove() end
 	if ( self.BottomPanel ) then self.BottomPanel:Remove() end
-	self:Setup( self.CurrentLibraryName or "Components", self.FileMode or "OPEN" )
+	self:Setup( self.CurrentLibraryName or "Components", self.FileMode or "OPEN", self.Options )
 end
 
 derma.DefineControl( class, description, PANEL, base )

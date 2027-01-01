@@ -12,6 +12,7 @@ include("sh_functions.lua")
 include("sh_component_builder.lua")
 include("sh_sequence_builder.lua")
 include("sh_vcmod.lua")
+include("sh_matrix.lua")
 
 local info, warn = Photon2.Debug.Declare("Init")
 
@@ -64,6 +65,12 @@ function LoadPhoton2MetaFiles()
 
 	exmeta.LoadFile("photon-v2/meta/light_mesh.lua")
 	exmeta.LoadFile("photon-v2/meta/light_mesh_state.lua")
+
+	-- Subclasses of the mesh classes, so after them.
+	exmeta.LoadFile("photon-v2/meta/element_2dmesh_state.lua")
+	exmeta.LoadFile("photon-v2/meta/element_2dmesh.lua")
+	exmeta.LoadFile("photon-v2/meta/element_matrix_state.lua")
+	exmeta.LoadFile("photon-v2/meta/element_matrix.lua")
 
 	exmeta.LoadFile("photon-v2/meta/base_entity.lua")
 

@@ -71,6 +71,7 @@ function Photon2.SequenceBuilder:Prepend( sequence )
 	for i=1, #temp do
 		self[i] = temp[i]
 	end
+	if ( self.RestartFrame ) then self.RestartFrame = self.RestartFrame + #sequence end
 	-- This will be unintuitive no matter what
 	self._previous = sequence
 	return self
@@ -162,6 +163,15 @@ end
 ---@param shouldRepeat boolean If the sequence should repeat itself.
 function Photon2.SequenceBuilder:SetRepeating( shouldRepeat )
 	self.IsRepeating = shouldRepeat
+	return self
+end
+
+-- Sets the step the sequence goes back to after its last one. The steps before it only play once,
+-- each time the sequence starts. If left `nil`, it's the next step that gets added.
+-- Example: `:Add( 1, 2 ):SetRestartFrame():Add( 3, 4 )` plays `1, 2, 3, 4, 3, 4, 3, 4...`
+---@param index? integer (Default = the next step) Position in the sequence, starting at `1`.
+function Photon2.SequenceBuilder:SetRestartFrame( index )
+	self.RestartFrame = index or ( #self + 1 )
 	return self
 end
 
@@ -285,6 +295,7 @@ function Photon2.SequenceBuilder:StretchAll( amount )
 			result[#result+1] = self[i]
 		end
 	end
+	if ( self.RestartFrame ) then self.RestartFrame = ( self.RestartFrame - 1 ) * amount + 1 end
 	return self:OverwriteAll( result )
 end
 
@@ -388,6 +399,39 @@ end
 
 function Photon2.SequenceBuilder:SetTiming( frameDuration )
 	self.FrameDuration = frameDuration
+	return self
+end
+
+-- Makes the elements drift slightly out of step with each other. They start together, and then every
+-- few seconds each one picks at random whether to play on time or one step late.
+---@param interval? number (Default = `2`) Average seconds between an element's picks.
+function Photon2.SequenceBuilder:SetDrift( interval )
+	self.DriftInterval = interval or 2
+	return self
+end
+
+-- Alternates between two frames with a specified flash count and hold duration for each phase.
+--- @param frameA integer The first frame to alternate.
+--- @param frameB integer The second frame to alternate.
+--- @param flashCount? integer The number of flashes per phase (default 4).
+--- @param hold? integer The number of frames to hold each phase (default 2).
+function Photon2.SequenceBuilder:InterFlash( frameA, frameB, flashCount, hold )
+	flashCount = flashCount or 4
+	hold = (hold or 3) - 1
+	local result = {}
+	local currentFrame = frameA
+	for phase=1, 2 do
+		for i=1, flashCount do
+			result[#result+1] = currentFrame
+			currentFrame = ( currentFrame == frameA ) and frameB or frameA
+		end
+		currentFrame = ( currentFrame == frameA ) and frameB or frameA
+		for i=1, hold do
+			result[#result+1] = currentFrame
+		end
+		currentFrame = frameB
+	end
+	self:Append( result )
 	return self
 end
 

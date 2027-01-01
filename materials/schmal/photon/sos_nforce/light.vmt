@@ -1,0 +1,10 @@
+"UnlitGeneric"
+{
+	// Names the lights in models/schmal/sos_nforce_48_lights.mdl and
+	// models/schmal/sos_nforce_54_lights.mdl so the photon_sos_nforce_48 and
+	// photon_sos_nforce_54 components can find their meshes. Photon draws them with
+	// its own material; this one is only seen if a lights model is spawned by itself.
+	"$basetexture" "color/white"
+	"$translucent" "1"
+	"$nocull" "1"
+}

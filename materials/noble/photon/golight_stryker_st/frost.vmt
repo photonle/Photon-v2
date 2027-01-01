@@ -1,0 +1,60 @@
+"Refract"
+{
+	// The frosted part of the clear molding, between the lenses.
+	//   $frostscale  size of the frost's pattern: 2 is twice as large, 0.5 half as large
+	//   $bend        how far it scatters what is behind it. It is divided by the distance, as the
+	//                shader's offset is in parts of the screen
+	//   $bluramount  softens it (0 or 1)
+	"$frostscale"	"0.1"
+	"$bend"	"-0.24"
+	"$model"	"1"
+	"$bluramount"	"1"
+	"$refractamount"	"-0.01"
+	"$refracttint"	"{232 237 241}"
+	"$dudvmap"	"noble/photon/golight_stryker_st/frost_nm"
+	"$normalmap"	"noble/photon/golight_stryker_st/frost_nm"
+	"$envmap"	"env_cubemap"
+	"$envmaptint"	"[0.25 0.25 0.25]"
+	"$nowritez"	"1"
+	"$distance"	"1"
+	"$one"	"1"
+	"$repeat"	"1"
+	"$colorfix"	"1"
+	"Proxies"
+	{
+		"PlayerProximity"
+		{
+			"scale"	"1"
+			"resultVar"	"$distance"
+		}
+		"Divide"
+		{
+			"srcVar1"	"$bend"
+			"srcVar2"	"$distance"
+			"resultVar"	"$refractamount"
+		}
+		"Clamp"
+		{
+			"min"	"-0.05"
+			"max"	"0"
+			"srcVar1"	"$refractamount"
+			"resultVar"	"$refractamount"
+		}
+		"Divide"
+		{
+			"srcVar1"	"$one"
+			"srcVar2"	"$frostscale"
+			"resultVar"	"$repeat"
+		}
+		"TextureTransform"
+		{
+			"scaleVar"	"$repeat"
+			"resultVar"	"$bumptransform"
+		}
+		"Equals"
+		{
+			"srcVar1"	"$colorfix"
+			"resultVar"	"$color"
+		}
+	}
+}

@@ -12,29 +12,43 @@ COMPONENT.Title = [[Setina Push Bumper - 2016 Ford Police Utility]]
 COMPONENT.Category = "Bumper"
 COMPONENT.Model = "models/schmal/fpiu16_setina.mdl"
 
+-- Light meshes: models/schmal/light_optics.mdl (source: .src/modelsrc/light_optics)
+-- An element's position is the middle of the light's front. It faces +X at Angle( 0, 0, 0 ).
+
 COMPONENT.Preview = {
 	Position = Vector(),
 	Angles = Angle( 0, -90, 0 ),
 	Zoom = 0.3
 }
 
+local impaxxEmissive = PhotonMaterial.New({
+	Name = "photon_fedsig_impaxx_lit",
+	Shader = "UnlitGeneric",
+	Mipmaps = true,
+	Parameters = {
+		["$basetexture"] = "photon/lights/fs_impaxx_mesh.png",
+		["$translucent"] = 0,
+		["$nocull"] = 1,
+		["$additive"] = 0
+	}
+}).MaterialName
+
 COMPONENT.Templates = {
-	["2D"] = {
+	["Mesh"] = {
 		Impaxx = {
-			Detail = PhotonMaterial.GenerateLightQuad("photon/lights/visionslr_sm_detail.png").MaterialName,
-			Shape = PhotonMaterial.GenerateLightQuad("photon/lights/visionslr_sm_shape.png").MaterialName,
-			Width = 5.7,
-			Height = 5.7/2,
+			Model = "models/schmal/light_optics.mdl",
+			MeshName = "schmal/photon/light_optics/fedsig_impaxx",
+			DrawMaterial = impaxxEmissive
 		}
 	}
 }
 
 COMPONENT.Elements = {
-	[1] = { "Impaxx", Vector( 10.8, 1.3, 17.13 ), Angle( 0, 180, 0 ) },
-	[2] = { "Impaxx", Vector( -10.8, 1.3, 17.13 ), Angle( 0, 180, 0 ) },
+	[1] = { "Impaxx", Vector( 10.807, 1.389, 17.07 ), Angle( 0, -90, 0 ), Scale = 1.048 },
+	[2] = { "Impaxx", Vector( -10.807, 1.389, 17.07 ), Angle( 0, -90, 0 ), Scale = 1.048 },
 
-	[3] = { "Impaxx", Vector( 22.31, -0.25, 9.95 ), Angle( 0, -90, 90 ) },
-	[4] = { "Impaxx", Vector( -22.31, -0.25, 9.95 ), Angle( 0, 90, 90 ) },
+	[3] = { "Impaxx", Vector( 22.241, -0.196, 9.972 ), Angle( 0, 0, 90 ), Scale = 1.048 },
+	[4] = { "Impaxx", Vector( -22.241, -0.196, 9.972 ), Angle( 0, 180, -90 ), Scale = 1.048 },
 }
 
 COMPONENT.States = {

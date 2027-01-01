@@ -14,6 +14,9 @@ COMPONENT.PrintName = [[Whelen Inner Edge XLP]]
 
 COMPONENT.Model = "models/sentry/props/inneredgexlp.mdl"
 
+-- Light meshes: models/schmal/light_optics.mdl (source: .src/modelsrc/light_optics)
+-- An element's position is the middle of the light's front. It faces +X at Angle( 0, 0, 0 ).
+
 COMPONENT.RenderGroup = RENDERGROUP_OPAQUE
 
 COMPONENT.DefineOptions = {
@@ -30,68 +33,69 @@ COMPONENT.DefineOptions = {
 	},
 }
 
+local troughEmissive = PhotonMaterial.New({
+	Name = "photon_whe_inneredge_lit",
+	Shader = "UnlitGeneric",
+	Mipmaps = true,
+	Parameters = {
+		["$basetexture"] = "photon/lights/whe_inneredge_mesh.png",
+		["$translucent"] = 0,
+		["$nocull"] = 1,
+		["$additive"] = 0
+	}
+}).MaterialName
+
 COMPONENT.Templates = {
-	["2D"] = {
+	["Mesh"] = {
 		Light_full = {
-		    Width = 2.7,
-			Height = 1.375,
-			Shape = PhotonMaterial.GenerateLightQuad("photon/lights/inneredge_detail.png").MaterialName,
-			Detail = PhotonMaterial.GenerateLightQuad("photon/lights/inneredge_detail.png").MaterialName,
-			Scale = 1,
-			VisibilityRadius = 0.5,
-			ForwardVisibilityOffset = -0.5,
+			Model = "models/schmal/light_optics.mdl",
+			MeshName = "schmal/photon/light_optics/whelen_inneredge",
+			DrawMaterial = troughEmissive
 		},
+		-- Every other LED, for modules lit in two colors.
 		Light = {
-		    Width = 2.7,
-			Height = 1.375,
-			Shape = PhotonMaterial.GenerateLightQuad("photon/lights/inneredge_detail2.png").MaterialName,
-			Detail = PhotonMaterial.GenerateLightQuad("photon/lights/inneredge_detail2.png").MaterialName,
-			Scale = 1,
-			VisibilityRadius = 0.5,
-			ForwardVisibilityOffset = -0.5,
+			Model = "models/schmal/light_optics.mdl",
+			MeshName = "schmal/photon/light_optics/whelen_inneredge_1",
+			DrawMaterial = troughEmissive
 		},
 		Light2 = {
-		    Width = 2.7,
-			Height = 1.375,
-			Shape = PhotonMaterial.GenerateLightQuad("photon/lights/inneredge_detail3.png").MaterialName,
-			Detail = PhotonMaterial.GenerateLightQuad("photon/lights/inneredge_detail3.png").MaterialName,
-			Scale = 1,
-			VisibilityRadius = 0.5,
-			ForwardVisibilityOffset = -0.5,
-		},
-    }
+			Model = "models/schmal/light_optics.mdl",
+			MeshName = "schmal/photon/light_optics/whelen_inneredge_2",
+			DrawMaterial = troughEmissive
+		}
+	}
 }
 
 COMPONENT.Elements = {
-	[1] = { "Light_full", Vector( 6.4399, -0.54376, -2.1988 - 0.5 ), Angle( 90, 0, 0 ), IntensityGainFactor = 10, IntensityLossFactor = 10, BoneParent = "left", },
-	[2] = { "Light", Vector( 3.6149, -0.54376, -1.3364 - 0.5 ), Angle( 90, 0, 0 ), IntensityGainFactor = 10, IntensityLossFactor = 10, BoneParent = "left", },
-	[3] = { "Light", Vector( 0.789, -0.54376, -0.47393 - 0.5 ), Angle( 90, 0, 0 ), IntensityGainFactor = 10, IntensityLossFactor = 10, BoneParent = "left", },
-	[4] = { "Light", Vector( -2.0351, -0.54376, 0.38852 - 0.5 ), Angle( 90, 0, 0 ), IntensityGainFactor = 10, IntensityLossFactor = 10, BoneParent = "left", },
-	[5] = { "Light", Vector( -4.8601, -0.54376, 1.251 - 0.5 ), Angle( 90, 0, 0 ), IntensityGainFactor = 10, IntensityLossFactor = 10, BoneParent = "left", },
-	[6] = { "Light", Vector( -7.6851, -0.54376, 2.1134 - 0.5 ), Angle( 90, 0, 0 ), IntensityGainFactor = 10, IntensityLossFactor = 10, BoneParent = "left", },
+	[1] = { "Light_full", Vector( 6.44, -0.546, -2.735 ), Angle( 90, 90, 0 ), IntensityGainFactor = 10, IntensityLossFactor = 10, BoneParent = "left", },
+	[2] = { "Light", Vector( 3.615, -0.546, -1.873 ), Angle( 90, 90, 0 ), IntensityGainFactor = 10, IntensityLossFactor = 10, BoneParent = "left", },
+	[3] = { "Light", Vector( 0.79, -0.546, -1.01 ), Angle( 90, 90, 0 ), IntensityGainFactor = 10, IntensityLossFactor = 10, BoneParent = "left", },
+	[4] = { "Light", Vector( -2.035, -0.546, -0.148 ), Angle( 90, 90, 0 ), IntensityGainFactor = 10, IntensityLossFactor = 10, BoneParent = "left", },
+	[5] = { "Light", Vector( -4.86, -0.546, 0.715 ), Angle( 90, 90, 0 ), IntensityGainFactor = 10, IntensityLossFactor = 10, BoneParent = "left", },
+	[6] = { "Light", Vector( -7.685, -0.546, 1.577 ), Angle( 90, 90, 0 ), IntensityGainFactor = 10, IntensityLossFactor = 10, BoneParent = "left", },
 
-	[7] = { "Light_full", Vector( -6.4399, -0.54376, -2.1988 - 0.5 ), Angle( 90, 0, 0 ), IntensityGainFactor = 10, IntensityLossFactor = 10, BoneParent = "right", },
-	[8] = { "Light", Vector( -3.6149, -0.54376, -1.3364 - 0.5 ), Angle( 90, 0, 0 ), IntensityGainFactor = 10, IntensityLossFactor = 10, BoneParent = "right", },
-	[9] = { "Light", Vector( -0.789, -0.54376, -0.47393 - 0.5 ), Angle( 90, 0, 0 ), IntensityGainFactor = 10, IntensityLossFactor = 10, BoneParent = "right", },
-	[10] = { "Light", Vector( 2.0351, -0.54376, 0.38852 - 0.5 ), Angle( 90, 0, 0 ), IntensityGainFactor = 10, IntensityLossFactor = 10, BoneParent = "right", },
-	[11] = { "Light", Vector( 4.8601, -0.54376, 1.251 - 0.5 ), Angle( 90, 0, 0 ), IntensityGainFactor = 10, IntensityLossFactor = 10, BoneParent = "right", },
-	[12] = { "Light", Vector( 7.6851, -0.54376, 2.1134 - 0.5 ), Angle( 90, 0, 0 ), IntensityGainFactor = 10, IntensityLossFactor = 10, BoneParent = "right", },
+	[7] = { "Light_full", Vector( -6.44, -0.546, -2.735 ), Angle( 90, 90, 0 ), IntensityGainFactor = 10, IntensityLossFactor = 10, BoneParent = "right", },
+	[8] = { "Light", Vector( -3.615, -0.546, -1.873 ), Angle( 90, 90, 0 ), IntensityGainFactor = 10, IntensityLossFactor = 10, BoneParent = "right", },
+	[9] = { "Light", Vector( -0.79, -0.546, -1.01 ), Angle( 90, 90, 0 ), IntensityGainFactor = 10, IntensityLossFactor = 10, BoneParent = "right", },
+	[10] = { "Light", Vector( 2.035, -0.546, -0.148 ), Angle( 90, 90, 0 ), IntensityGainFactor = 10, IntensityLossFactor = 10, BoneParent = "right", },
+	[11] = { "Light", Vector( 4.86, -0.546, 0.715 ), Angle( 90, 90, 0 ), IntensityGainFactor = 10, IntensityLossFactor = 10, BoneParent = "right", },
+	[12] = { "Light", Vector( 7.685, -0.546, 1.577 ), Angle( 90, 90, 0 ), IntensityGainFactor = 10, IntensityLossFactor = 10, BoneParent = "right", },
 
-	[13] = { "Light2", Vector( 3.6149, -0.54376, -1.3364 - 0.5 ), Angle( 90, 0, 0 ), IntensityGainFactor = 10, IntensityLossFactor = 10, BoneParent = "left", },
-	[14] = { "Light2", Vector( 0.789, -0.54376, -0.47393 - 0.5 ), Angle( 90, 0, 0 ), IntensityGainFactor = 10, IntensityLossFactor = 10, BoneParent = "left", },
-	[15] = { "Light2", Vector( -2.0351, -0.54376, 0.38852 - 0.5 ), Angle( 90, 0, 0 ), IntensityGainFactor = 10, IntensityLossFactor = 10, BoneParent = "left", },
-	[16] = { "Light2", Vector( -4.8601, -0.54376, 1.251 - 0.5 ), Angle( 90, 0, 0 ), IntensityGainFactor = 10, IntensityLossFactor = 10, BoneParent = "left", },
-	[17] = { "Light2", Vector( -7.6851, -0.54376, 2.1134 - 0.5 ), Angle( 90, 0, 0 ), IntensityGainFactor = 10, IntensityLossFactor = 10, BoneParent = "left", },
+	[13] = { "Light2", Vector( 3.615, -0.546, -1.873 ), Angle( 90, 90, 0 ), IntensityGainFactor = 10, IntensityLossFactor = 10, BoneParent = "left", },
+	[14] = { "Light2", Vector( 0.79, -0.546, -1.01 ), Angle( 90, 90, 0 ), IntensityGainFactor = 10, IntensityLossFactor = 10, BoneParent = "left", },
+	[15] = { "Light2", Vector( -2.035, -0.546, -0.148 ), Angle( 90, 90, 0 ), IntensityGainFactor = 10, IntensityLossFactor = 10, BoneParent = "left", },
+	[16] = { "Light2", Vector( -4.86, -0.546, 0.715 ), Angle( 90, 90, 0 ), IntensityGainFactor = 10, IntensityLossFactor = 10, BoneParent = "left", },
+	[17] = { "Light2", Vector( -7.685, -0.546, 1.577 ), Angle( 90, 90, 0 ), IntensityGainFactor = 10, IntensityLossFactor = 10, BoneParent = "left", },
 
-	[18] = { "Light2", Vector( -3.6149, -0.54376, -1.3364 - 0.5 ), Angle( 90, 0, 0 ), IntensityGainFactor = 10, IntensityLossFactor = 10, BoneParent = "right", },
-	[19] = { "Light2", Vector( -0.789, -0.54376, -0.47393 - 0.5 ), Angle( 90, 0, 0 ), IntensityGainFactor = 10, IntensityLossFactor = 10, BoneParent = "right", },
-	[20] = { "Light2", Vector( 2.0351, -0.54376, 0.38852 - 0.5 ), Angle( 90, 0, 0 ), IntensityGainFactor = 10, IntensityLossFactor = 10, BoneParent = "right", },
-	[21] = { "Light2", Vector( 4.8601, -0.54376, 1.251 - 0.5 ), Angle( 90, 0, 0 ), IntensityGainFactor = 10, IntensityLossFactor = 10, BoneParent = "right", },
-	[22] = { "Light2", Vector( 7.6851, -0.54376, 2.1134 - 0.5 ), Angle( 90, 0, 0 ), IntensityGainFactor = 10, IntensityLossFactor = 10, BoneParent = "right", },
+	[18] = { "Light2", Vector( -3.615, -0.546, -1.873 ), Angle( 90, 90, 0 ), IntensityGainFactor = 10, IntensityLossFactor = 10, BoneParent = "right", },
+	[19] = { "Light2", Vector( -0.79, -0.546, -1.01 ), Angle( 90, 90, 0 ), IntensityGainFactor = 10, IntensityLossFactor = 10, BoneParent = "right", },
+	[20] = { "Light2", Vector( 2.035, -0.546, -0.148 ), Angle( 90, 90, 0 ), IntensityGainFactor = 10, IntensityLossFactor = 10, BoneParent = "right", },
+	[21] = { "Light2", Vector( 4.86, -0.546, 0.715 ), Angle( 90, 90, 0 ), IntensityGainFactor = 10, IntensityLossFactor = 10, BoneParent = "right", },
+	[22] = { "Light2", Vector( 7.685, -0.546, 1.577 ), Angle( 90, 90, 0 ), IntensityGainFactor = 10, IntensityLossFactor = 10, BoneParent = "right", },
 }
 
 COMPONENT.ElementStates = {
-	["2D"] = {
+	["Mesh"] = {
 
 	}
 }

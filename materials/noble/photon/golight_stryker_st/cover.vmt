@@ -1,0 +1,16 @@
+"VertexLitGeneric"
+{
+	"$basetexture"	"noble/photon/golight_stryker_st/cover"
+	"$bumpmap"	"noble/photon/golight_stryker_st/cover_nm"
+	"$translucent"	"1"
+	"$envmap"	"env_cubemap"
+	"$envmaptint"	"[0.6 0.6 0.6]"
+	"$envmapfresnel"	"0.5"
+	"$phong"	"1"
+	"$phongexponent"	"70"
+	"$phongboost"	"12"
+	"$phongfresnelranges"	"[0.6 0.8 1]"
+	"$rimlight"	"1"
+	"$rimlightexponent"	"4"
+	"$rimlightboost"	"1.5"
+}

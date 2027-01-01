@@ -12,15 +12,6 @@ COMPONENT.PrintName = [[SoundOff Signal nERGY]]
 
 COMPONENT.Model = "models/sentry/props/sosnergy.mdl"
 
-COMPONENT.ElementStates = {
-	["Mesh"] = {
-		["G"] = {
-			Inherit = "G",
-			Intensity = 0.75,
-		}
-	}
-}
-
 COMPONENT.Templates = {
 	["2D"] = {
 		Light = {
@@ -34,7 +25,8 @@ COMPONENT.Templates = {
 	},
 	["Mesh"] = {
 		Mesh = {
-			Model = "models/sentry/props/sosnergy_mesh.mdl"
+			Model = "models/sentry/props/sosnergy_mesh.mdl",
+			Brightness = 0,
 		},
 	},
 	["Bone"] = {
@@ -52,7 +44,7 @@ COMPONENT.Templates = {
 	},
 }
 
-COMPONENT.StateMap = "[R] 1 2 3 4 8 9 10 11 12 13 14 15 16 [G] 5 6 17 [A] 7 18 19 20 21 22 [M1] 23"
+COMPONENT.StateMap = "[R] 1 2 3 4 8 9 10 11 12 13 14 15 16 [G*0.7] 5 6 17 [A] 7 18 19 20 21 22 [M1] 23"
 
 COMPONENT.Elements = {
 	--stby
@@ -207,7 +199,7 @@ COMPONENT.Segments = {
 	Backlight = {
 		Frames = {
 			[1] = "17",
-			[2] = "[G*0.3] 17",
+			[2] = "[G*0.55] 17",
 		},
 		Sequences = {
 			["ON"] = { 1 },

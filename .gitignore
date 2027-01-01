@@ -2,6 +2,8 @@
 .src/shadersrc/bin/
 # Scratch folder used by .src/shadersrc/build_shaders.ps1
 .src/shadersrc/build/
+# Scratch folder used by .src/modelsrc/build_models.py (studiomdl game folder, build logs)
+.src/modelsrc/build/
 
 CLAUDE.md
 CLAUDE.local.md

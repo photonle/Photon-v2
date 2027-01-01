@@ -1,0 +1,5 @@
+"patch"
+{
+	// The status LED, unlit: an LED of the CenCom Sapphire's.
+	"include"	"materials/schmal/photon/whelen_cencom_sapphire/body.vmt"
+}

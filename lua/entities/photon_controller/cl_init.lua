@@ -100,20 +100,25 @@ function ENT:DoNextFrame()
 	self.Frame = self.Frame + 1
 	self.NextFrameTime = RealTime() + self.FrameDuration
 	local componentArray = self.ComponentArray
-	for i=1,#componentArray do
-		if ( componentArray[i].FrameTick) then componentArray[i]:FrameTick() end -- ***rebuild component array on equipment change *** 
+	for i=1, #componentArray do
+		local component = componentArray[i]
+		local frameTick = component.FrameTick
+		if ( frameTick ) then frameTick( component ) end -- ***rebuild component array on equipment change ***
 	end
 end
 
 function ENT:DoPulse()
 	if ( self.RebuildPulseComponents ) then self:UpdatePulseComponentArray() end
 	self.NextPulse = RealTime() + self.PulseDuration
-	for i=1, #self.CurrentPulseComponents do
-		if ( not ( self.CurrentPulseComponents[i].IsVirtual ) and ( not IsValid( self.CurrentPulseComponents[i] ) ) ) then
+	-- Read after the rebuild above, which replaces the table.
+	local pulseComponents = self.CurrentPulseComponents
+	for i=1, #pulseComponents do
+		local component = pulseComponents[i]
+		if ( not ( component.IsVirtual ) and ( not IsValid( component ) ) ) then
 			self.RebuildPulseComponents = true
 			return
 		end
-		self.CurrentPulseComponents[i]:Pulse()
+		component:Pulse()
 	end
 end
 

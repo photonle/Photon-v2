@@ -60,7 +60,18 @@ end
 function Element:Initialize( id, parent )
 	self = PhotonElement.Initialize( self, id, parent ) --[[@as PhotonElementDynamicLight]]
 	if CLIENT then self.Index = manager.GetNextIndex() end
+	local scale = self.Parent:GetModelScale()
+	if ( scale ~= 1 ) then
+		self:SetLightScale( scale )
+	end
 	return self
+end
+
+-- Moves the light with its component's scale. Its size and brightness stay the same.
+---@param scale number | Vector
+function Element:SetLightScale( scale )
+	self.LocalPosition = nil
+	self.LocalPosition = self.LocalPosition * scale
 end
 
 function Element.NewTemplate( data )
@@ -100,6 +111,7 @@ end
 local angleZero = Angle( 0, 0, 0 )
 
 function Element:DoPreRender()
+	if ( #self.SortedInputActions < 1 ) and ( self.CurrentStateId == "OFF" ) then self.Deactivate = true end
 	if ( self.Deactivate or ( not IsValid( self.Parent ) ) ) then self:DeactivateNow() end
 	if ( not self.IsActivated ) then return end
 
@@ -136,7 +148,7 @@ function Element:DoPreRender()
 		dynamicLight.style = self.Style
 		if ( isangle(self.Angles) ) then
 			-- TODO: unclear if there's any reason to manually override this
-			dynamicLight.dir = Angle()[self.Direction]( self.Angles )
+			dynamicLight.dir = self.Angles[self.Direction]( self.Angles )
 			dynamicLight.innerangle = self.InnerAngle
 			dynamicLight.outerangle = self.OuterAngle
 		end

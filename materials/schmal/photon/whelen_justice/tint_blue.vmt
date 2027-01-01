@@ -1,0 +1,8 @@
+"DecalModulate"
+{
+	// A blue dome's tint: what is seen through the dome is multiplied by this color.
+	// The texture is the house blue of the other bars' colored lenses.
+	"$basetexture"	"schmal/photon/fedsig_visionslr/lens_color_blue"
+	"$model"	"1"
+	"$nocull"	"1"
+}

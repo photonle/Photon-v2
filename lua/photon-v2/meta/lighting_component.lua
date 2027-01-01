@@ -5,10 +5,16 @@ BASE = "PhotonBaseEntity"
 
 local printonly = print
 
-local printf, warn = Photon2.Debug.Declare( "Component" )
+local printf, warn, warnOnce = Photon2.Debug.Declare( "Component" )
 local print = Photon2.Debug.Print
 
 local RealTime = RealTime
+
+-- When true, a component with no active sequence stops updating its elements after one last pass.
+local SKIP_IDLE_FRAME_TICKS = true
+
+-- Compiles 2D templates as 2DMesh, unless they set LegacyRender = true or have no quad to draw.
+local CONVERT_2D_TO_MESH = true
 
 ---@class PhotonLightingComponent : PhotonBaseEntity
 ---@field Name string
@@ -16,6 +22,7 @@ local RealTime = RealTime
 ---@field Descendants table<string, boolean>
 ---@field Children table<string, boolean>
 ---@field Lights table<integer, PhotonElement>
+---@field ElementList PhotonElement[] (Internal) The elements in order of their ids. Ids can have gaps, so loop over this and not `1, #Elements`.
 ---@field Segments table<string, PhotonElementingSegment>
 ---@field InputPriorities table<string, integer>
 ---@field CurrentModes table<string, string>
@@ -36,6 +43,7 @@ local RealTime = RealTime
 ---@field IsPaused boolean If component timing is paused.
 ---@field UseStrictFrameTiming boolean (Default = `true`) If false, frame timing will be never be faster than the client's current FPS. 
 ---@field ManualFrameDuration number Frame duration used in debugging.
+---@field IdleSettled? boolean (Internal) True while the component has no active sequence and its elements hold their resting states. Frame ticks skip it.
 local Component = exmeta.New()
 
 local Builder = Photon2.ComponentBuilder
@@ -58,6 +66,68 @@ Component.ClassMap = {
 
 local dumpLibraryData = false
 
+local BLANK_TEXTURE = "photon/common/blank"
+
+-- Unset, empty and blank textures don't count.
+local function namesTexture( value )
+	if ( value == nil ) then return false end
+	if ( isstring( value ) ) then return ( value ~= "" ) and ( value ~= BLANK_TEXTURE ) end
+	return true
+end
+
+-- Some 2D templates only draw glow sprites (they have no texture, or a size of 0). A 2DMesh would
+-- draw nothing for them.
+---@param template table
+---@return boolean
+local function hasQuad( template )
+	if ( ( template.Width == 0 ) or ( template.Height == 0 ) ) then return false end
+	return namesTexture( template.Shape ) or namesTexture( template.Detail )
+end
+
+-- Moves ["2D"] templates to ["2DMesh"], and gives them a copy of the component's 2D states. Changes
+-- data in place.
+---@param name string
+---@param data PhotonLibraryComponent
+local function convert2DTemplates( name, data )
+	local templates = data.Templates
+	local source = istable( templates ) and templates["2D"]
+	if ( not istable( source ) ) then return end
+
+	local target = templates["2DMesh"] or {}
+	local moved, kept, glowOnly = 0, 0, 0
+	for templateName, template in pairs( source ) do
+		if ( istable( template ) ) then
+			if ( template.LegacyRender ) then
+				kept = kept + 1
+			elseif ( not hasQuad( template ) ) then
+				kept = kept + 1
+				glowOnly = glowOnly + 1
+			-- Left in place, so the duplicate template name error still shows.
+			elseif ( target[templateName] ~= nil ) then
+				kept = kept + 1
+			else
+				target[templateName] = template
+				source[templateName] = nil
+				moved = moved + 1
+			end
+		end
+	end
+	if ( ( moved > 0 ) or ( glowOnly > 0 ) ) then
+		printf( "[%s] %d 2D template(s) compile as 2DMesh, %d stay 2D (%d of them with no quad, only glow sprites).", tostring( name ), moved, kept, glowOnly )
+	end
+	if ( moved == 0 ) then return end
+	templates["2DMesh"] = target
+
+	local elementStates = data.ElementStates
+	if ( istable( elementStates ) and istable( elementStates["2D"] ) ) then
+		local states = table.Copy( elementStates["2D"] )
+		for stateId, state in pairs( elementStates["2DMesh"] or {} ) do
+			states[stateId] = state
+		end
+		elementStates["2DMesh"] = states
+	end
+end
+
 -- [Internal] Compile a Library Component to store in the Index.
 ---@param name string
 ---@param data PhotonLibraryComponent
@@ -69,6 +139,16 @@ function Component.New( name, data )
 	local ancestors = { [name] = true }
 
 	data = Photon2.Library.Components:GetInherited( data )
+
+	-- Before the state slots below, so 2DMesh gets them too.
+	if ( CONVERT_2D_TO_MESH ) then
+		if ( PhotonElement2DMesh ) then
+			convert2DTemplates( name, data )
+		else
+			-- Clients only load new meta files with the map, not on auto-refresh.
+			warnOnce( "PhotonElement2DMesh is not loaded, so 2D templates compile as 2D. It loads with the next map." )
+		end
+	end
 
 	-- pulls from data.Flags for compatibility
 	data.Features = data.Features or data.Flags or {}
@@ -375,7 +455,8 @@ function Component.New( name, data )
 		for key, value in pairs( data.Options ) do
 			if ( component.DefinedOptions[key] ) then
 				if ( not istable( value ) ) then value = { value } end
-				component.DefinedOptions[key].Action( component, unpack( value ) )
+				-- An argument that isn't given leaves a hole, so the last index is needed.
+				component.DefinedOptions[key].Action( component, unpack( value, 1, table.maxn( value ) ) )
 			else
 				warn( "Option [%s] is not defined in the component's .DefineOptions table.", key )
 			end
@@ -563,7 +644,8 @@ function Component:Initialize( ent, controller, uiMode )
 			component.CurrentModes = table.Copy( controller.CurrentModes )
 		end
 	else
-		self.UseControllerModes = false
+		-- Set on this instance, as every copy of the component shares the compiled one.
+		component.UseControllerModes = false
 		component.CurrentModes = {}
 	end
 
@@ -576,6 +658,11 @@ function Component:Initialize( ent, controller, uiMode )
 	-- Process light table
 	for key, light in pairs(self.Elements) do
 		component.Elements[key] = light:Initialize( key, component )
+	end
+
+	component.ElementList = {}
+	for _, element in SortedPairs( component.Elements ) do
+		component.ElementList[#component.ElementList+1] = element
 	end
 
 	-- Process segments
@@ -604,8 +691,9 @@ function Component:Pulse( frameChange )
 	end
 
 	if ( frameChange ) then
-		for i=1, #self.Elements do
-			self.Elements[i]:UpdateState()
+		local elements = self.ElementList
+		for i=1, #elements do
+			elements[i]:UpdateState()
 		end
 	end
 end
@@ -744,6 +832,7 @@ function Component:RegisterActiveSequence( sequence )
 	-- local sequence = self.Segments[segmentName].Sequences[sequence]
 	-- printf("Adding sequence [%s]", sequence.Name)
 	self.ActiveSequences[sequence] = true
+	self.IdleSettled = false
 
 	if ( sequence.AcceptControllerPulse ) then
 		self.ActiveIndependentSequences[sequence] = true
@@ -760,6 +849,7 @@ function Component:RemoveActiveSequence( sequence )
 	self.ActiveSequences[sequence] = nil
 	self.ActiveIndependentSequences[sequence] = nil
 	self.ActiveDependentSequences[sequence] = nil
+	self.IdleSettled = false
 end
 
 function Component:SetFrameIndex( index )
@@ -767,8 +857,9 @@ function Component:SetFrameIndex( index )
 	for sequence, _ in pairs( self.ActiveSequences ) do
 		sequence:IncrementFrame( self.FrameIndex, true )
 	end
-	for i=1, #self.Elements do
-		self.Elements[i]:UpdateState()
+	local elements = self.ElementList
+	for i=1, #elements do
+		elements[i]:UpdateState()
 	end
 end
 
@@ -787,42 +878,50 @@ function Component:IndependentFrameTick( all, change )
 		end
 	end
 
-	for i=1, #self.Elements do
-		self.Elements[i]:UpdateState()
+	local elements = self.ElementList
+	for i=1, #elements do
+		elements[i]:UpdateState()
 	end
 end
 
 ---@param all? boolean If true, all sequences will be ticked. If false, only dependent sequences will be ticked. (I don't remember what this means)
 ---@param noIncrement? boolean If true, the current frame is reapplied and not incremented.
 function Component:FrameTick( all, noIncrement )
+	if ( SKIP_IDLE_FRAME_TICKS and self.IdleSettled and ( not all ) and ( not noIncrement ) ) then return end
+
+	local controller = self.PhotonController
 
 	if ( noIncrement ) then
 		for sequence, _ in pairs( self.ActiveSequences ) do
-			sequence:ApplyCurrentFrame( self.PhotonController.Frame )
+			sequence:ApplyCurrentFrame( controller.Frame )
 		end
 	else
 		if ( all ) then
 			for sequence, _ in pairs( self.ActiveSequences ) do
-				sequence:IncrementFrame( self.PhotonController.Frame )
+				sequence:IncrementFrame( controller.Frame )
 			end
 		else
 			for sequence, _ in pairs( self.ActiveDependentSequences ) do
-				sequence:IncrementFrame( self.PhotonController.Frame )
+				sequence:IncrementFrame( controller.Frame )
 			end
 		end
 	end
 
-	for i=1, #self.Elements do
-		self.Elements[i]:UpdateState()
+	local elements = self.ElementList
+	for i=1, #elements do
+		elements[i]:UpdateState()
 	end
+
+	self.IdleSettled = ( next( self.ActiveSequences ) == nil )
 end
 
 function Component:RemoveVirtual()
 	if ( not self.IsVirtual ) then
 		error("Cannot call Component:VirtualRemove() on non-virtual components.")
 	end
-	for i=1, #self.Elements do
-		self.Elements[i]:DeactivateNow()
+	local elements = self.ElementList
+	for i=1, #elements do
+		elements[i]:DeactivateNow()
 	end
 end
 

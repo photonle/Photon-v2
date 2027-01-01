@@ -1,0 +1,6 @@
+"UnlitGeneric"
+{
+	// Keeps the lenses' side glow hidden. The component swaps in side_lit while the light is on.
+	"$basetexture"	"color/black"
+	"$no_draw"	"1"
+}

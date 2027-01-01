@@ -1,0 +1,11 @@
+"VertexlitGeneric"
+{
+	// ALPR camera kit (alpr bodygroup). Mesh and normal map: Paolo / CEFR (normal map by SGM).
+	"$basetexture"	"schmal/misc/lb_alpr"
+	"$bumpmap"	"schmal/photon/whelen_liberty/alpr_n"
+	"$phong"	"1"
+	"$phongexponent"	"7"
+	"$phongboost"	"4"
+	"$phongfresnelranges"	"[.05 .3 1]"
+	"$nodecal"	"1"
+}

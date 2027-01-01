@@ -51,6 +51,12 @@ PhotonElementMesh = PhotonElementMesh
 ---@type PhotonElementMeshState
 PhotonElementMeshState = PhotonElementMeshState
 
+---@type PhotonElement2DMesh
+PhotonElement2DMesh = PhotonElement2DMesh
+
+---@type PhotonElement2DMeshState
+PhotonElement2DMeshState = PhotonElement2DMeshState
+
 ---@type PhotonElementSound
 PhotonElementSound = PhotonElementSound
 
@@ -117,7 +123,7 @@ PhotonMaterial = PhotonMaterial
 ---@field StateMap table<integer, string[]> | string
 ---@field Phase string|number Pattern variant identifier.
 ---@field Segments table<string, PhotonLibraryComponentSegment>
----@field ElementGroups table<string, table<number>>
+---@field ElementGroups table<string, table<number>> Names for lights, and the ids of the elements each one stands for. A name can be a number ("1", "1.2"): in the text of a frame or a StateMap, a group's name comes before an element's id.
 ---@field ElementStates { SubMat: table, Mesh: table } Light states.
 ---@field States table<integer, string> Pre-defined state slots.
 ---@field RenderGroup RENDERGROUP
@@ -158,9 +164,11 @@ PhotonMaterial = PhotonMaterial
 ---@field AutomaticHeadlights? boolean Injects component code to setup automatic headlight on/off behavior.
 
 ---@class PhotonLibraryComponentTemplates
----@field ["2D"]? table<string, PhotonElement2DProperties> 2D sprite-based light.
+---@field ["2D"]? table<string, PhotonElement2DProperties> 2D sprite-based light. Compiles as `2DMesh` unless the template sets `LegacyRender = true` or has no quad to draw (no `Shape` or `Detail` texture, or a `Width` or `Height` of `0`).
+---@field ["2DMesh"]? table<string, PhotonElement2DProperties> 2D light data drawn as a mesh light: a quad textured with the Detail (scene) and Shape (bloom) materials.
 ---@field Bone? table<string, PhotonElementBoneProperties> Bone manipulation.
 ---@field Mesh? table<string, PhotonElementMeshProperties> 3D mesh-based light.
+---@field Matrix? table<string, PhotonElementMatrixProperties> Text on a message board or another LED matrix.
 ---@field Projected? table<string, PhotonElementProjectedProperties> Projected texture lighting.
 ---@field Sound? table<string, PhotonElementSoundProperties> Sound.
 ---@field DynamicLight? table<string, PhotonElementDynamicLightProperties> Dynamic lighting.
@@ -207,6 +215,12 @@ PhotonMaterial = PhotonMaterial
 
 ---@class PhotonSiren : PhotonLibrarySiren
 
+-- Settings saved from the bloom tone mapping window (`ph2_bloom_tonemap`).
+---@class PhotonLibraryBloomConfiguration
+---@field Name string (Internal) Overwritten by the filename.
+---@field Bloom "Shader" | "Legacy" The bloom the settings are for. Loading the configuration switches to it.
+---@field Values table<string, string> Setting values by convar name, as the window copies them (`"6"`, `"0.2 0.01"`). Only the settings of `Bloom` are saved. A value is checked when loaded as a pasted one is: a number is limited to its slider's range, and a value that is not valid is skipped.
+
 ---@class PhotonEquipmentTable
 -- Photon Components.
 ---@field Components? PhotonEquipmentComponentEntry[]
@@ -241,7 +255,7 @@ PhotonMaterial = PhotonMaterial
 ---@class PhotonEquipmentEntityProperties : PhotonEquipmentEntryProperties
 ---@field Position Vector Local position.
 ---@field Angles Angle Local angles.
----@field Scale? number Entity scale.
+---@field Scale? number|Vector Entity scale. A Vector scales each axis separately.
 ---@field SubMaterials? table<integer | string, string>
 ---@field BodyGroups? table<string, integer | string>
 ---@field PoseParameters? table<string, number>

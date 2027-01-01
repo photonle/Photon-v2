@@ -1,0 +1,15 @@
+"patch"
+{
+	// A blue dome top: the clear one with its own color, shine and reflections
+	// turned blue. Its tint (tint_blue) colors what is seen through it.
+	"include"	"materials/schmal/photon/whelen_justice/lens.vmt"
+	"insert"
+	{
+		"$color2"	"[.15 .6 2.4]"
+	}
+	"replace"
+	{
+		"$phongtint"	"[.5 .7 1]"
+		"$envmaptint"	"[.15 .25 .45]"
+	}
+}

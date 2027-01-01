@@ -21,6 +21,7 @@ local printf = Photon2.Debug.PrintF
 ---@field RequiredBodyGroups? table<number | string, number | table<number>>
 ---@field HasBodyGroupRequirements boolean
 ---@field UIMode? boolean
+---@field ScreenPosition? { x: number, y: number } Where DrawDebug draws the element's number. Set by the component preview.
 --@field Initialize fun(self: PhotonElement, id: number, component: PhotonLightingComponent): PhotonElement
 --@field CheckBodyGroupRequirements fun(self: PhotonElement): boolean
 --@field OnStateChange fun(self: PhotonElement)
@@ -45,17 +46,9 @@ function Light:Initialize( id, component )
 		UIMode = component.UIMode
 	}
 
-	if CLIENT then
-		if ( isstring( self.BoneParent ) ) then
-			local boneName = self.BoneParent
-			self.BoneParent = 0
-			-- has to be delayed because the entity may not be valid 
-			-- in the same tick
-			timer.Simple( 0.01, function() 
-				if ( not IsValid( light.Parent ) ) then return end
-				self.BoneParent = light.Parent:LookUpBoneOrError( boneName )
-			end)
-		end
+	-- Stored on the instance, as `self` is the template that every copy of the component shares.
+	if ( CLIENT and isstring( self.BoneParent ) ) then
+		light.BoneParent = light.Parent:LookUpBoneOrError( self.BoneParent )
 	end
 
 	return setmetatable( light, { __index = self } )
@@ -104,10 +97,8 @@ function Light:CheckBodyGroupRequirements()
 					result[index] = newSelectionTable
 				end
 
-				self.RequiredBodyGroups = result
-
-				metaTable.Processed = true
-				setmetatable( self.RequiredBodyGroups, metaTable )
+				-- The original table's metatable may be shared by every copy of the component.
+				self.RequiredBodyGroups = setmetatable( result, { Processed = true } )
 			end
 		else
 			self.HasBodyGroupRequirements = false
@@ -186,7 +177,7 @@ end
 function Light:VerifyStateForGeneration( stateId )
 	if ( not self.States[stateId] ) then return false end
 
-	local fromTemplate = getmetatable( self.States ).__index[stateid]
+	local fromTemplate = getmetatable( self.States ).__index[stateId]
 	local fromSelf = rawget( self.States, stateId )
 
 	-- The extra if check is to rule out a misleading micro-optimization
@@ -325,7 +316,7 @@ end
 function Light:UpdateProxyState()
 	if ( not self.StateProxy ) then return false end
 	local currentState = self.States[self.CurrentStateId]
-	local proxyTarget, proxyState
+	local proxyTarget, proxyStateId
 	
 	if ( self.StateProxy.Type == "FROM_LIGHT" ) then
 		proxyTarget = self.Parent.Elements
@@ -382,6 +373,23 @@ function Light:GetProxy( id )
 	return self.Parent--[[@as PhotonLightingComponent]].Elements[proxy[1]][proxy[2]]
 end
 
-function Light:DrawDebug()
+-- Returns where to draw the element's number in the component preview, or nil if the element
+-- isn't in one place.
+---@return Vector?
+function Light:GetIndicatorPosition() end
 
+-- Draws the element's number in the component preview. Numbers of unlit elements are faint.
+function Light:DrawDebug()
+	local position = self.ScreenPosition
+	if ( not position ) then return end
+	local alpha = math.min( 90 + 255 * ( self.Intensity or 0 ), 255 )
+	local text = tostring( self.Id )
+	surface.SetFont( "DebugOverlay" )
+	local width, height = surface.GetTextSize( text )
+	local x, y = math.Round( position.x - width * 0.5 ), math.Round( position.y - height * 0.5 )
+	surface.SetDrawColor( 0, 0, 0, alpha * 0.7 )
+	surface.DrawRect( x - 2, y, width + 4, height )
+	surface.SetTextColor( 255, 255, 255, alpha )
+	surface.SetTextPos( x, y )
+	surface.DrawText( text )
 end

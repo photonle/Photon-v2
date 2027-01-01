@@ -13,6 +13,9 @@ COMPONENT.Title = [[SoundOff Signal mpower Fascia 4"]]
 COMPONENT.Category = "Perimeter"
 COMPONENT.Model = "models/sentry/props/soundofffascia.mdl"
 
+-- Light meshes: models/schmal/light_optics.mdl (source: .src/modelsrc/light_optics)
+-- An element's position is the middle of the light's front. It faces +X at Angle( 0, 0, 0 ).
+
 COMPONENT.Preview = {
 	Position = Vector(),
 	Angles = Angle( 0, 180, 0 ),
@@ -37,19 +40,25 @@ COMPONENT.States = {
 	[3] = "W"
 }
 
-local s = 1.6
+-- Shared by name between the mPower components.
+local opticsEmissive = PhotonMaterial.New({
+	Name = "photon_sos_mpower_lit",
+	Shader = "UnlitGeneric",
+	Mipmaps = true,
+	Parameters = {
+		["$basetexture"] = "photon/lights/sos_mpower_mesh.png",
+		["$translucent"] = 0,
+		["$nocull"] = 1,
+		["$additive"] = 0
+	}
+}).MaterialName
 
 local templates = {
-	["2D"] = {
+	["Mesh"] = {
 		Light = {
-			Shape = PhotonMaterial.GenerateLightQuad("photon/lights/sos_mpf4_shape.png").MaterialName,
-			Detail = PhotonMaterial.GenerateLightQuad("photon/lights/sos_mpf4_detail.png").MaterialName,
-			Width = 6,
-			Height = 6,
-			Ratio = 1,
-			Scale = 1.4,
-			ForwardVisibilityOffset = -0.1,
-			ForwardBloomOffset = 0.1,
+			Model = "models/schmal/light_optics.mdl",
+			MeshName = "schmal/photon/light_optics/sos_mpf4",
+			DrawMaterial = opticsEmissive
 		}
 	},
 	["Projected"] = {
@@ -66,7 +75,7 @@ COMPONENT.Templates = templates
 COMPONENT.StateMap = "[1/2/3] 1"
 
 COMPONENT.Elements = {
-	[1] = { "Light", Vector(0.5, 0, 0), Angle(0, -90, 0) },
+	[1] = { "Light", Vector( 0.411, 0, 0 ), Angle( 0, 0, 0 ) },
 }
 
 local sequence = Photon2.SequenceBuilder.New
@@ -187,8 +196,8 @@ COMPONENT.States = { "R", "B", "W" }
 COMPONENT.StateMap = "[1/2/3] 1 2"
 
 COMPONENT.Elements = {
-	[1] = { "Light", Vector(0.5, 0, 0), Angle(0, -90, 0), BoneParent = 1 },
-	[2] = { "Light", Vector(0.5, 0, 0), Angle(0, -90, 0), BoneParent = 2 },
+	[1] = { "Light", Vector( 0.411, 0, 0 ), Angle( 0, 0, 0 ), BoneParent = 1 },
+	[2] = { "Light", Vector( 0.411, 0, 0 ), Angle( 0, 0, 0 ), BoneParent = 2 },
 }
 
 COMPONENT.Segments = {
@@ -264,10 +273,10 @@ COMPONENT.Features = {
 }
 
 COMPONENT.Elements = {
-	[1] = { "Light", Vector(0.5, 0, 0), Angle(0, -90, 0), BoneParent = 1 },
-	[2] = { "Light", Vector(0.5, 0, 0), Angle(0, -90, 0), BoneParent = 2 },
-	[3] = { "Light", Vector(0.5, 0, 0), Angle(0, -90, 0), BoneParent = 3 },
-	[4] = { "Light", Vector(0.5, 0, 0), Angle(0, -90, 0), BoneParent = 4 },
+	[1] = { "Light", Vector( 0.411, 0, 0 ), Angle( 0, 0, 0 ), BoneParent = 1 },
+	[2] = { "Light", Vector( 0.411, 0, 0 ), Angle( 0, 0, 0 ), BoneParent = 2 },
+	[3] = { "Light", Vector( 0.411, 0, 0 ), Angle( 0, 0, 0 ), BoneParent = 3 },
+	[4] = { "Light", Vector( 0.411, 0, 0 ), Angle( 0, 0, 0 ), BoneParent = 4 },
 	[5] = { "Illumination", Vector( 0, 0, 0 ), Angle( 0, 0, 0 ), HorizontalFOV = 160, VerticalFOV = 90 },
 }
 

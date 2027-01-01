@@ -1,0 +1,18 @@
+"VertexlitGeneric"
+{
+	// The clear, fluted rods down the linear and corner modules
+	"$basetexture"	"schmal/photon/whelen_justice/optic"
+	"$bumpmap"	"schmal/photon/whelen_justice/optic_nm"
+	"$translucent"	"1"
+	"$phong"	"1"
+	"$phongtint"	"[1 1 1]"
+	"$phongexponent"	"5"
+	"$phongboost"	"2"
+	"$phongfresnelranges"	"[1 1 1]"
+	"$rimlight"	"1"
+	"$rimlightexponent"	"1"
+	"$rimlightboost"	"10"
+	"$envmap"	"env_cubemap"
+	"$envmaptint"	"[.4 .4 .4]"
+	"$nodecal"	"1"
+}

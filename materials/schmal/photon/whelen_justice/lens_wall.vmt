@@ -1,0 +1,19 @@
+"VertexlitGeneric"
+{
+	// The dome walls: the rounded ends' upright flutes, and the sides' comb of teeth
+	// under the roll and upright ribs
+	"$basetexture"	"schmal/photon/whelen_justice/lens_wall"
+	"$bumpmap"	"schmal/photon/whelen_justice/lens_wall_nm"
+	"$translucent"	"1"
+	"$phong"	"1"
+	"$phongtint"	"[1 1 1]"
+	"$phongexponent"	"5"
+	"$phongboost"	"1.5"
+	"$phongfresnelranges"	"[1 1 1]"
+	"$rimlight"	"1"
+	"$rimlightexponent"	"1"
+	"$rimlightboost"	"7.5"
+	"$envmap"	"env_cubemap"
+	"$envmaptint"	"[.45 .45 .45]"
+	"$nodecal"	"1"
+}

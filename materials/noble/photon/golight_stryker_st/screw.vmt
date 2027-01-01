@@ -1,0 +1,14 @@
+"VertexLitGeneric"
+{
+	"$basetexture"	"noble/photon/golight_stryker_st/screw"
+	"$bumpmap"	"noble/photon/golight_stryker_st/screw_nm"
+	"$envmap"	"env_cubemap"
+	"$envmaptint"	"[0.15 0.15 0.15]"
+	"$envmapfresnel"	"1"
+	"$normalmapalphaenvmapmask"	"1"
+	"$phong"	"1"
+	"$phongexponent"	"20"
+	"$phongboost"	"2"
+	"$phongfresnelranges"	"[0.3 0.6 1]"
+	"$color2"	"{70 70 72}"
+}

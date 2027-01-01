@@ -18,23 +18,34 @@ COMPONENT.States = {
 COMPONENT.Category = "Interior"
 COMPONENT.Model = "models/sentry/props/dominator2.mdl"
 
+-- Light meshes: models/schmal/light_optics.mdl (source: .src/modelsrc/light_optics)
+-- An element's position is the middle of the light's front. It faces +X at Angle( 0, 0, 0 ).
+
 COMPONENT.Preview = {
 	Position = Vector( 0, 0, -2),
 	Angles = Angle( 0, -90, 0 ),
 	Zoom = 1.8
 }
 
+local headEmissive = PhotonMaterial.New({
+	Name = "photon_whe_dominator_lit",
+	Shader = "UnlitGeneric",
+	Mipmaps = true,
+	Parameters = {
+		["$basetexture"] = "photon/lights/whe_dominator_mesh.png",
+		["$translucent"] = 0,
+		["$nocull"] = 1,
+		["$additive"] = 0
+	}
+}).MaterialName
+
 COMPONENT.Templates = {
-	["2D"] = {
+	["Mesh"] = {
 		Light = {
-			Width 	= 3.7,
-			Height	= 1.85,
-			Detail = PhotonMaterial.GenerateLightQuad("photon/lights/whe_dominator_detail.png").MaterialName,
-			Shape = PhotonMaterial.GenerateLightQuad("photon/lights/whe_dominator_shape.png").MaterialName,
-			Scale = 1.25,
-			ForwardBloomOffset = 0.1,
-			ForwardVisibilityOffset = -0.3
-		},
+			Model = "models/schmal/light_optics.mdl",
+			MeshName = "schmal/photon/light_optics/whelen_dominator",
+			DrawMaterial = headEmissive
+		}
 	},
 	["Projected"] = {
 		Illumination = {
@@ -48,8 +59,8 @@ COMPONENT.Templates = {
 COMPONENT.StateMap = "[1/3] 1 [2/4] 2"
 
 COMPONENT.Elements = {
-	[1] = { "Light", Vector( -2.04, 0.2, 0 ), Angle( 0, 180, 0 ) },
-	[2] = { "Light", Vector( 2.04, 0.2, 0 ), Angle( 0, 180, 0 ) },
+	[1] = { "Light", Vector( -2.134, 0.233, 0 ), Angle( 0, -90, 0 ) },
+	[2] = { "Light", Vector( 2.074, 0.233, 0 ), Angle( 0, -90, 0 ) },
 }
 
 local sequence = Photon2.SequenceBuilder.New
@@ -88,8 +99,8 @@ COMPONENT.Model = "models/sentry/props/dominator4.mdl"
 COMPONENT.Base = "photon_whe_dominator_2"
 COMPONENT.StateMap = "[1/3] 1 3 [2/4] 2 4"
 COMPONENT.Elements = {
-	[3] = { "Light", Vector( -6.3, 0.2, 0 ), Angle( 0, 180, 0 ) },
-	[4] = { "Light", Vector( 6.3, 0.2, 0 ), Angle( 0, 180, 0 ) },
+	[3] = { "Light", Vector( -6.342, 0.233, 0 ), Angle( 0, -90, 0 ) },
+	[4] = { "Light", Vector( 6.282, 0.233, 0 ), Angle( 0, -90, 0 ) },
 }
 
 COMPONENT.Segments = {
@@ -113,8 +124,8 @@ COMPONENT.Model = "models/sentry/props/dominator6.mdl"
 COMPONENT.Base = "photon_whe_dominator_4"
 COMPONENT.StateMap = "[1/3] 1 3 5 [2/4] 2 4 6"
 COMPONENT.Elements = {
-	[5] = { "Light", Vector( -10.5, 0.2, 0 ), Angle( 0, 180, 0 ) },
-	[6] = { "Light", Vector( 10.5, 0.2, 0 ), Angle( 0, 180, 0 ) },
+	[5] = { "Light", Vector( -10.55, 0.233, 0 ), Angle( 0, -90, 0 ) },
+	[6] = { "Light", Vector( 10.49, 0.233, 0 ), Angle( 0, -90, 0 ) },
 
 	[7] = { "Illumination", Vector( 0, 0.2, 0 ), Angle( 0, 180, 0 ) },
 }
@@ -186,8 +197,8 @@ COMPONENT.Model = "models/sentry/props/dominator8.mdl"
 COMPONENT.Base = "photon_whe_dominator_6"
 COMPONENT.StateMap = "[1/3] 1 3 5 7 [2/4] 2 4 6 8"
 COMPONENT.Elements = {
-	[7] = { "Light", Vector( -14.7, 0.2, 0 ), Angle( 0, 180, 0 ) },
-	[8] = { "Light", Vector( 14.7, 0.2, 0 ), Angle( 0, 180, 0 ) },
+	[7] = { "Light", Vector( -14.758, 0.233, 0 ), Angle( 0, -90, 0 ) },
+	[8] = { "Light", Vector( 14.698, 0.233, 0 ), Angle( 0, -90, 0 ) },
 }
 
 COMPONENT.ElementGroups = {

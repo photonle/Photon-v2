@@ -1,0 +1,43 @@
+"Refract"
+{
+	// The ten lenses. $bend is how strongly they enlarge what is behind them (0 for not at all). It is
+	// divided by the distance, as the shader's offset is in parts of the screen. $bluramount softens it (0 or 1).
+	"$model"	"1"
+	"$bluramount"	"1"
+	"$refractamount"	"-0.01"
+	"$refracttint"	"{222 228 233}"
+	"$dudvmap"	"noble/photon/golight_stryker_st/lens_nm"
+	"$normalmap"	"noble/photon/golight_stryker_st/lens_nm"
+	"$envmap"	"env_cubemap"
+	"$envmaptint"	"[0.4 0.4 0.4]"
+	"$nowritez"	"1"
+	"$distance"	"1"
+	"$bend"	"-0.8"
+	"$colorfix"	"1"
+	"Proxies"
+	{
+		"PlayerProximity"
+		{
+			"scale"	"1"
+			"resultVar"	"$distance"
+		}
+		"Divide"
+		{
+			"srcVar1"	"$bend"
+			"srcVar2"	"$distance"
+			"resultVar"	"$refractamount"
+		}
+		"Clamp"
+		{
+			"min"	"-0.05"
+			"max"	"0"
+			"srcVar1"	"$refractamount"
+			"resultVar"	"$refractamount"
+		}
+		"Equals"
+		{
+			"srcVar1"	"$colorfix"
+			"resultVar"	"$color"
+		}
+	}
+}

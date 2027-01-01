@@ -1,0 +1,15 @@
+"VertexLitGeneric"
+{
+	// Zinc-plated Phillips screws.
+	"$basetexture"	"noble/photon/fedsig_mb1/screw"
+	"$bumpmap"	"noble/photon/fedsig_mb1/screw_nm"
+	"$envmap"	"env_cubemap"
+	"$envmaptint"	"[0.15 0.15 0.15]"
+	"$envmapfresnel"	"1"
+	"$normalmapalphaenvmapmask"	"1"
+	"$phong"	"1"
+	"$phongexponent"	"20"
+	"$phongboost"	"2"
+	"$phongfresnelranges"	"[0.3 0.6 1]"
+	"$color2"	"{160 160 160}"
+}

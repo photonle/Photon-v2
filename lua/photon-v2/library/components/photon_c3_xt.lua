@@ -9,23 +9,29 @@ COMPONENT.Credits = {
 	Code = "Schmal"
 }
 
-COMPONENT.Preview = {
-	Position = Vector(),
-	Angles = Angle( 0, 90, 0 ),
-	Zoom = 3
-}
-
 COMPONENT.Model = "models/schmal/code3_xt3.mdl"
 
-local size = 3
+-- Light meshes: models/schmal/light_optics.mdl (source: .src/modelsrc/light_optics)
+-- An element's position is the middle of the light's front. It faces +X at Angle( 0, 0, 0 ).
+
+local cupsEmissive = PhotonMaterial.New({
+	Name = "photon_code3_xt_lit",
+	Shader = "UnlitGeneric",
+	Mipmaps = true,
+	Parameters = {
+		["$basetexture"] = "photon/lights/code3_xt_mesh.png",
+		["$translucent"] = 0,
+		["$nocull"] = 1,
+		["$additive"] = 0
+	}
+}).MaterialName
 
 COMPONENT.Templates = {
-	["2D"] = {
+	["Mesh"] = {
 		Light = {
-			Width  = size,
-			Height = size/2,
-			Detail = PhotonMaterial.GenerateLightQuad("photon/lights/code3_xt3_detail.png").MaterialName,
-			Shape = PhotonMaterial.GenerateLightQuad("photon/lights/code3_xt3_shape.png").MaterialName,
+			Model = "models/schmal/light_optics.mdl",
+			MeshName = "schmal/photon/light_optics/code3_xt3",
+			DrawMaterial = cupsEmissive
 		}
 	}
 }
@@ -39,7 +45,7 @@ COMPONENT.States = {
 COMPONENT.StateMap = "[1/2/3] 1"
 
 COMPONENT.Elements = {
-	[1] = { "Light", Vector( 0.5, 0, 0 ), Angle( 0, -90, 0 ) }
+	[1] = { "Light", Vector( 0.506, 0, 0 ), Angle( 0, 0, 0 ) }
 }
 
 COMPONENT.ElementGroups = {
@@ -106,25 +112,18 @@ COMPONENT.Base = "photon_code3_xt3"
 COMPONENT.Model = "models/schmal/code3_xt4.mdl"
 
 COMPONENT.Elements = {
-	[1] = { "Light", Vector( 0.5, -0.9, 0 ), Angle( 0, -90, 0 ) },
-	[2] = { "Light", Vector( 0.5, 0.9, 0 ), Angle( 0, -90, 0 ) },
+	[1] = { "Light", Vector( 0.506, -0.88, 0 ), Angle( 0, 0, 0 ) },
+	[2] = { "Light", Vector( 0.506, 0.88, 0 ), Angle( 0, 0, 0 ) },
 }
 
 COMPONENT.ElementGroups = {
 	Light = { 1, 2 }
 }
 
-size = 3
-
 COMPONENT.Templates = {
-	["2D"] = {
+	["Mesh"] = {
 		Light = {
-			Width  = size,
-			Height = size/2,
-			Detail = PhotonMaterial.GenerateLightQuad("photon/lights/code3_xt2_detail.png").MaterialName,
-			Shape = PhotonMaterial.GenerateLightQuad("photon/lights/code3_xt2_shape.png").MaterialName,
-			Ratio = 1.5,
-			Scale = 1.3
+			MeshName = "schmal/photon/light_optics/code3_xt2"
 		}
 	}
 }
@@ -165,24 +164,17 @@ COMPONENT.Name = "photon_code3_xt6"
 COMPONENT.Base = "photon_code3_xt4"
 COMPONENT.Model = "models/schmal/code3_xt6.mdl"
 
-size = 3
-
 COMPONENT.Templates = {
-	["2D"] = {
+	["Mesh"] = {
 		Light = {
-			Width  = size,
-			Height = size/2,
-			Detail = PhotonMaterial.GenerateLightQuad("photon/lights/code3_xt3_detail.png").MaterialName,
-			Shape = PhotonMaterial.GenerateLightQuad("photon/lights/code3_xt3_shape.png").MaterialName,
-			Ratio = 1,
-			Scale = 1
+			MeshName = "schmal/photon/light_optics/code3_xt3"
 		}
 	}
 }
 
 COMPONENT.Elements = {
-	[1] = { "Light", Vector( 0.5, -1.32, 0 ), Angle( 0, -90, 0 ) },
-	[2] = { "Light", Vector( 0.5, 1.32, 0 ), Angle( 0, -90, 0 ) },
+	[1] = { "Light", Vector( 0.506, -1.32, 0 ), Angle( 0, 0, 0 ) },
+	[2] = { "Light", Vector( 0.506, 1.32, 0 ), Angle( 0, 0, 0 ) },
 }
 
 COMPONENT.ElementGroups = {

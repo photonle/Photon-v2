@@ -62,7 +62,8 @@ local drawColorModInner = false
 local drawColorModOuter = false
 
 ---@param additive boolean Additive bloom pass.
-function Photon2.RenderBloom.Render( additive )
+---@param view? PhotonPreviewView Draws a preview's bloom instead of the world's.
+function Photon2.RenderBloom.Render( additive, view )
 
 	-- updateColorMaterialParams()
 
@@ -75,7 +76,7 @@ function Photon2.RenderBloom.Render( additive )
 		render.Clear( 255, 255, 255, 255, false, true )
 	end
 
-	cam.Start3D()
+	Photon2.Render.StartCamera( view )
 
 
 		render.SetStencilEnable( true )
@@ -88,12 +89,12 @@ function Photon2.RenderBloom.Render( additive )
 		render.SetStencilFailOperation( STENCIL_KEEP )
 		render.SetStencilZFailOperation( STENCIL_KEEP )
 
-		Photon2.RenderLightMesh.Render()
+		Photon2.RenderLightMesh.DrawLights( view )
 		render.CopyRenderTargetToTexture( rtMeshSource )
 
 		-- RENDER MESHES
-		Photon2.RenderLightMesh.DrawBloom()
-		Photon2.RenderLight2D.DrawBloom()
+		Photon2.RenderLightMesh.DrawBloom( false, view )
+		Photon2.RenderLight2D.DrawBloom( nil, view )
 
 		render.SetStencilCompareFunction( STENCIL_EQUAL )
 		render.SetStencilPassOperation( STENCIL_KEEP )
@@ -192,19 +193,28 @@ end
 -- hook.Remove( "PreDrawViewModels", "Photon2.RenderBloom:Draw" )
 -- hook.Remove( "PostDrawEffects", "Photon2.RenderBloom:Draw" )
 
-hook.Add( "PostDrawEffects", "Photon2.RenderBloom:Draw", function( depth, sky )
-	if ( ( #Photon2.RenderLightMesh.Active < 1 ) and ( #Photon2.RenderLight2D.Active < 1 ) ) then return end
-	local start = SysTime()
+-- Adds the bloom of the active lights to the current render target. With a view, only the bloom
+-- of its component's lights is added, inside the view's Clip.
+---@param view? PhotonPreviewView Draws a preview's bloom instead of the world's.
+function Photon2.RenderBloom.Draw( view )
 	-- Experimental shader path (cl_render_bloom_shader.lua). Render() returns false, having
 	-- drawn nothing, when its chain is not usable, and the standard path runs instead.
 	local shaderBloom = Photon2.RenderBloomShader
-	local drewShaderBloom = false
 	if ( shaderBloom and shaderBloom.IsEnabled() and ( shaderBloom.Ready ~= false ) ) then
-		drewShaderBloom = shaderBloom.Render()
+		if ( shaderBloom.Render( view ) ) then return end
 	end
-	if ( not drewShaderBloom ) then
-		Photon2.RenderBloom.Render( true )
-		Photon2.RenderBloom.DrawAdditive()
+	Photon2.RenderBloom.Render( true, view )
+	if ( view ) then
+		local clip = view.Clip
+		render.SetScissorRect( clip[1], clip[2], clip[3], clip[4], true )
 	end
+	Photon2.RenderBloom.DrawAdditive()
+	if ( view ) then render.SetScissorRect( 0, 0, 0, 0, false ) end
+end
+
+hook.Add( "PostDrawEffects", "Photon2.RenderBloom:Draw", function( depth, sky )
+	if ( ( #Photon2.RenderLightMesh.Active < 1 ) and ( #Photon2.RenderLight2D.Active < 1 ) ) then return end
+	local start = SysTime()
+	Photon2.RenderBloom.Draw()
 	Photon2.RenderBloom.DrawTime = SysTime() - start
 end )

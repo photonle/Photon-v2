@@ -1,0 +1,9 @@
+"DecalModulate"
+{
+	// The right end section's tint, shown by its bodygroup (tint_r)
+	// when its dome is colored: a vehicle swaps it for its dome's color (tint_red,
+	// tint_blue, tint_amber)
+	"$basetexture"	"schmal/photon/fedsig_visionslr/lens_color_blue"
+	"$model"	"1"
+	"$nocull"	"1"
+}

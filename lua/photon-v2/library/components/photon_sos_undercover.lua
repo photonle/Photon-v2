@@ -12,6 +12,9 @@ COMPONENT.Title = [[SoundOff Signal Universal Undercover]]
 COMPONENT.Category = "Perimeter"
 COMPONENT.Model = "models/schmal/sos_undercover.mdl"
 
+-- Light meshes: models/schmal/light_optics.mdl (source: .src/modelsrc/light_optics)
+-- An element's position is the middle of the light's front. It faces +X at Angle( 0, 0, 0 ).
+
 COMPONENT.Preview = {
 	Position = Vector( 0, 0, -4),
 	Angles = Angle( 0, 0, 0 ),
@@ -20,16 +23,19 @@ COMPONENT.Preview = {
 
 COMPONENT.States = { "R", "B", "W" }
 
+local ledsEmissive = PhotonMaterial.New({
+	Name = "photon_sos_undercover_lit",
+	Shader = "UnlitGeneric",
+	Mipmaps = true,
+	Parameters = {
+		["$basetexture"] = "photon/lights/sos_undercover_mesh.png",
+		["$translucent"] = 0,
+		["$nocull"] = 1,
+		["$additive"] = 0
+	}
+}).MaterialName
+
 COMPONENT.Templates = {
-	["2D"] = {
-		Mid = {
-			Width = 3,
-			Height = 3,
-			Scale = 4,
-			Detail = PhotonMaterial.GenerateLightQuad("photon/lights/sos_undercover_detail.png").MaterialName,
-			Shape = PhotonMaterial.GenerateLightQuad("photon/lights/sos_undercover_bloom.png").MaterialName,
-		}
-	},
 	["Sub"] = {
 		LED = {
 			States = {
@@ -51,6 +57,11 @@ COMPONENT.Templates = {
 		}
 	},
 	["Mesh"] = {
+		Mid = {
+			Model = "models/schmal/light_optics.mdl",
+			MeshName = "schmal/photon/light_optics/sos_undercover",
+			DrawMaterial = ledsEmissive
+		},
 		Model = {
 			Model = "models/schmal/sos_undercover.mdl"
 		}
@@ -60,7 +71,7 @@ COMPONENT.Templates = {
 COMPONENT.Elements = {
 	[1] = { "LED", Indexes = { 2 } },
 	[2] = { "Lens", Indexes = { 3 } }, -- lens,
-	[3] = { "Mid", Vector( 0, 0, 1.2 ), Angle( -90, 0, 0 ) },
+	[3] = { "Mid", Vector( 0, 0, 1.013 ), Angle( -90, 90, 0 ) },
 	[4] = { "Model", Vector( 0, 0, 0 ), Angle( 0, 0, 0 ), "schmal/photon/sos_underco/glass", DrawMaterial = "photon/common/glow_gradient_additive_a" }
 }
 

@@ -1,0 +1,7 @@
+"UnlitGeneric"
+{
+	// Names the LCD in fedsig_mb1_controller_lights.mdl so that Photon can find their mesh. Photon draws them with other materials.
+	"$basetexture"	"color/white"
+	"$translucent"	"1"
+	"$nocull"	"1"
+}
